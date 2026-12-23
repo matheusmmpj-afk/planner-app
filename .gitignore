@@ -1,0 +1,7 @@
+node_modules/
+icon.js
+testes/saida/
+*.log
+privado/
+*mudanca*.json
+planner-copia-*.json

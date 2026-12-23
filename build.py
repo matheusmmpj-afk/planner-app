@@ -1,0 +1,56 @@
+import re,subprocess,json,shutil,hashlib,os
+s=open('src/planner.html',encoding='utf8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s);s=re.sub(r'<link rel="preconnect"[^>]*>\n<link rel="stylesheet"[^>]*>\n','',s)
+sub("matchMedia('(pointer:coarse)').matches;\nlet modoFs","matchMedia('(pointer:coarse)').matches&&!matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;\nlet modoFs")
+sub('data-v="cartoes"\')}</div></section>`}','data-v="cartoes"\')}</div></section>`+(window.contaNuvem?.()||\'\')}')
+sub('Entre na sua conta do Claude para abrir seu planner.','Entre para abrir seu planner.')
+css=re.search(r'<style>\n(.*?)</style>',s,re.S);js=re.search(r'<script>\n(.*?)</script>',s,re.S)
+body=s[s.index('<body>')+6:js.start()]
+assert 'claude.ai' not in s and s.count('<style')==1 and s.count('<script')==1
+os.makedirs('docs',exist_ok=True)
+W=lambda n,t:open('docs/'+n,'w',encoding='utf8').write(t)
+W('app.css',css[1]+open('src/extra.css',encoding='utf8').read());W('app.js',js[1])
+subprocess.run(['npx','esbuild','src/cloud.js','--bundle','--minify','--format=iife','--target=chrome110','--legal-comments=none','--outfile=docs/cloud.js','--log-level=warning'],check=True)
+shutil.copy('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2','docs/inter.woff2')
+shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
+csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'"
+W('index.html',f'''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#242938">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="config.js" defer></script>
+<script src="cloud.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="net" role="status" hidden></div>
+<div id="entra" hidden></div>{body}</body>
+</html>
+''')
+W('manifest.webmanifest',json.dumps({"id":"./","name":"Planner","short_name":"Planner","description":"Planner financeiro pessoal","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#1a1d29","theme_color":"#242938","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},indent=1))
+if not os.path.exists('docs/icon-512.png'):
+    open('icon.js','w').write('''const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage();for(const[n,s,r,k]of[['icon-192',192,.22,.56],['icon-512',512,.22,.56],['icon-mask',512,0,.44]]){await p.setViewportSize({width:s,height:s});await p.setContent(`<body style="margin:0;background:transparent"><div style="width:${s}px;height:${s}px;border-radius:${s*r}px;background:#2447e6;display:grid;place-items:center"><svg width="${s*k}" viewBox="0 0 100 90"><rect x="6" y="42" width="24" height="42" rx="7" fill="#a3b5ff"/><rect x="38" y="6" width="24" height="78" rx="7" fill="#fff"/><rect x="70" y="26" width="24" height="58" rx="7" fill="#a3b5ff"/></svg></div>`);await p.screenshot({path:__dirname+'/docs/'+n+'.png',omitBackground:true})}await b.close()})()''')
+    subprocess.run(['node','icon.js'],check=True)
+F=['index.html','app.css','app.js','cloud.js','config.js','inter.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
+v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
+W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Seus dados não passam por aqui.
+const V='planner-{v}',F={json.dumps(['./']+F[1:])};
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{{cache:'reload'}})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('planner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+  e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{{ignoreSearch:true}})).then(r=>r||fetch(e.request)))}});
+''')
+print('ok',v,{f:os.path.getsize('docs/'+f)//1024 for f in F})

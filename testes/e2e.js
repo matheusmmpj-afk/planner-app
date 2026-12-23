@@ -1,0 +1,25 @@
+const{chromium}=require('playwright'),fs=require('fs');const U='http://localhost:5055/planner/',P='teste-longo-123';let bad=0;const ok=(n,c)=>{if(!c)bad++;console.log(c?'ok   ':'FALHA',n)};
+(async()=>{const b=await chromium.launch(),novo=async()=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,locale:'pt-BR',timezoneId:'America/Sao_Paulo'}),p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>/Content Security/.test(m.text())&&!/cleardot/.test(m.text())&&p.errs.push(m.text()));p.setDefaultTimeout(9000);await p.goto(U);return p};
+const conta=(p,n)=>p.locator('#main .cc').count().then(x=>x===n);
+const cartao=async(p,n)=>{await p.click('.bn [data-v=cartoes]');await p.locator('#main [data-a=card]:not([data-id])').first().click();await p.fill('#name',n);await p.fill('#close','5');await p.fill('#due','12');await p.click('#dlg .fa .pri')};
+const pronto=p=>p.waitForFunction(()=>document.querySelector('#msg').hidden&&document.querySelector('#entra').hidden);
+let p=await novo();await p.waitForSelector('#lgf');await p.screenshot({path:'testes/saida/s-login.png'});
+await p.fill('#em','eu@ex.com');await p.fill('#pw','errada12345');await p.click('#lgb');await p.waitForFunction(()=>document.querySelector('#lge').textContent);ok('senha errada é recusada',/não conferem/.test(await p.innerText('#lge')));
+await p.click('[data-n=troca]');await p.fill('#pw','curta');await p.fill('#pw2','curta');await p.click('#lgb');ok('senha curta é recusada',/10/.test(await p.innerText('#lge')));
+await p.fill('#pw',P);await p.fill('#pw2',P);await p.click('#lgb');await pronto(p);ok('cria acesso e abre vazio',true);
+await cartao(p,'Nubank 1234');await p.waitForSelector('#main .cc .plas');ok('grava cartão com desenho',await conta(p,1));
+let q=await novo();await q.waitForSelector('#lgf');await q.fill('#em','eu@ex.com');await q.fill('#pw',P);await q.click('#lgb');await pronto(q);await q.click('.bn [data-v=cartoes]');await q.waitForTimeout(300);ok('outro aparelho vê o cartão',await conta(q,1));
+await cartao(q,'Bradesco 5678');await p.waitForFunction(()=>document.querySelectorAll('#main .cc').length===2).catch(()=>{});ok('sincroniza ao vivo',await conta(p,2));
+await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(500);await p.context().setOffline(true);
+await p.reload();await pronto(p);await p.click('.bn [data-v=cartoes]');await p.waitForTimeout(300);ok('abre sem internet com os dados',await conta(p,2));ok('avisa que está sem internet',/Sem internet/.test(await p.innerText('#net')));
+await cartao(p,'Loja 9999');await p.waitForTimeout(500);ok('lança sem internet',await conta(p,3)&&!await p.evaluate(()=>document.querySelector('#dlg').open));await p.screenshot({path:'testes/saida/s-off.png'});
+await p.context().setOffline(false);await q.waitForFunction(()=>document.querySelectorAll('#main .cc').length===3,null,{timeout:20000}).catch(()=>{});ok('sobe quando a internet volta',await conta(q,3));
+await p.click('.bn [data-a=mais]');await p.click('#mais [data-v=ajustes]');await p.locator('[data-n=copia]').scrollIntoViewIfNeeded();await p.screenshot({path:'testes/saida/s-aj.png'});
+const[d]=await Promise.all([p.waitForEvent('download'),p.click('[data-n=copia]')]);await d.saveAs('testes/saida/copia.json');const j=JSON.parse(fs.readFileSync('testes/saida/copia.json'));ok('cópia tem os 3 cartões',Object.keys(j.dados.card).length===3);
+let r=await novo();await r.waitForSelector('#lgf');await r.click('[data-n=troca]');await r.fill('#em','outra@ex.com');await r.fill('#pw',P);await r.fill('#pw2',P);await r.click('#lgb');await pronto(r);await r.click('.bn [data-v=cartoes]');await r.waitForTimeout(300);ok('outra conta não vê nada',await conta(r,0));
+r.on('dialog',x=>x.accept());await r.click('.bn [data-a=mais]');await r.click('#mais [data-v=ajustes]');
+fs.writeFileSync('testes/saida/ruim.json','{"app":"planner","v":1,"dados":{"tx":{"../a":{}}}}');for(const[f,t]of[['testes/saida/ruim.json','não é uma cópia'],['testes/saida/copia.json','restaurada: 3']]){const[fc]=await Promise.all([r.waitForEvent('filechooser'),r.click('[data-n=volta]')]);await fc.setFiles(f);await r.waitForFunction(t=>document.querySelector('#net').textContent.includes(t),t).catch(()=>{});ok('restaurar: '+t,(await r.innerText('#net')).includes(t))}
+await r.click('.bn [data-v=cartoes]');await r.waitForTimeout(300);ok('cartões restaurados',await conta(r,3));
+await r.click('.bn [data-a=mais]');await r.click('#mais [data-v=ajustes]');await r.click('[data-n=sair]');await r.waitForSelector('#lgf');ok('sair volta ao login',true);ok('sair limpa o aparelho',await r.evaluate(async()=>!(await indexedDB.databases()).some(d=>/firestore/.test(d.name))&&!Object.keys(localStorage).some(k=>k.startsWith('n:'))));
+for(const[n,x]of[['p',p],['q',q],['r',r]]){ok('sem erros '+n,!x.errs.length);if(x.errs.length)console.log(x.errs)}
+await b.close();console.log(bad?bad+' falhas':'tudo certo');process.exit(bad?1:0)})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});

@@ -1,0 +1,13 @@
+{
+  "name": "planner-app",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py"
+  },
+  "devDependencies": {
+    "firebase": "^13.5.1",
+    "esbuild": "^0.28.2",
+    "@fontsource-variable/inter": "*",
+    "@firebase/rules-unit-testing": "*"
+  }
+}

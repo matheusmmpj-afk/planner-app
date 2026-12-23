@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#242938">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="config.js" defer></script>
+<script src="cloud.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="net" role="status" hidden></div>
+<div id="entra" hidden></div>
+<aside class="sb" id="side"></aside>
+<div class="pg">
+<header class="hd" id="hd"></header>
+<div id="msg" class="big load" role="status"><p>Carregando seus dados…</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<main id="main"></main>
+</div>
+<nav class="bn" id="bn" aria-label="Principal"></nav>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<dialog id="mais" aria-labelledby="mst"></dialog>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada conta só lê e grava dentro da própria pasta. Todo o resto é negado.
+    match /users/{uid}/{colecao}/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && colecao in ['tx', 'acc', 'card', 'cat', 'bud', 'inv', 'goal', 'gmov', 'inve'];
+    }
+  }
+}

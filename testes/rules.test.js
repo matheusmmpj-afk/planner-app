@@ -1,0 +1,7 @@
+const{initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');const{doc,setDoc,getDoc,getDocs,deleteDoc,collection,collectionGroup}=require('firebase/firestore');
+(async()=>{const e=await initializeTestEnvironment({projectId:'demo-r',firestore:{host:'127.0.0.1',port:8080,rules:require('fs').readFileSync('firestore.rules','utf8')}});
+const a=e.authenticatedContext('ana').firestore(),b=e.authenticatedContext('bia').firestore(),n=e.unauthenticatedContext().firestore();const C=[
+['dono grava',1,()=>setDoc(doc(a,'users/ana/tx/1'),{v:1})],['dono lê',1,()=>getDocs(collection(a,'users/ana/tx'))],
+['outro não lê',0,()=>getDoc(doc(b,'users/ana/tx/1'))],['outro não lista',0,()=>getDocs(collection(b,'users/ana/tx'))],['outro não grava',0,()=>setDoc(doc(b,'users/ana/tx/1'),{v:2})],['outro não apaga',0,()=>deleteDoc(doc(b,'users/ana/tx/1'))],
+['sem login não lê',0,()=>getDoc(doc(n,'users/ana/tx/1'))],['sem login não grava',0,()=>setDoc(doc(n,'users/ana/tx/1'),{v:2})],['busca geral negada',0,()=>getDocs(collectionGroup(b,'tx'))],['fora da pasta negado',0,()=>setDoc(doc(a,'x/1'),{v:1})],['coleção estranha negada',0,()=>setDoc(doc(a,'users/ana/zzz/1'),{v:1})],['dono apaga',1,()=>deleteDoc(doc(a,'users/ana/tx/1'))]];
+for(const[t,ok,f]of C)try{await(ok?assertSucceeds:assertFails)(f());console.log('ok    regra:',t)}catch(x){console.log('FALHA regra:',t,x.message)}await e.cleanup();process.exit()})();
