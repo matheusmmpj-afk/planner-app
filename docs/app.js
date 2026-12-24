@@ -398,9 +398,9 @@ inicio(){
   const gs=live('goal'),cofres=`<section class="sec">${hd('Seus cofrinhos','O dinheiro continua nas contas e só sai do valor por dia',gs.length&&xok()?lk('cofres','Ver cofrinhos'):'','pig')}${!xok()||!gs.length?cofreVazio():`<div class="g3 car">${gs.map(g=>goalMini(g)).join('')}</div>`}</section>`;
   const is=invs(),investe=`<section class="sec">${hd('Seus investimentos','Fora do saldo das contas',is.length&&iok()?lk('invest','Ver carteira'):'','up')}${!iok()||!is.length?investVazio():carteira(is)}</section>`;
   if(fresh&&!y){const lim=cats('d').map(c=>[c,budget(c.id,ym)]).filter(x=>x[1]);
-    return pendVal()+pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
+    return(window.agBanda?.()||'')+pendVal()+pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
   const its=ms.flatMap(items),comp=ms.flatMap(m=>month(m).filter(o=>o.card)),rec=[...its.filter(o=>!o.inv&&o.paid),...comp].filter(o=>o.date<=td).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,6);
-  return pendVal()+pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
+  return(window.agBanda?.()||'')+pendVal()+pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
   +`<div class="h2"><section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(ms.flatMap(month),'Os gastos deste período aparecem aqui, separados por categoria.')}</section><section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section></div>`
   +(y?'':resumo())},
 
@@ -724,15 +724,15 @@ tx({id,k,m,p}){
   ${money('<span id="vl">Valor</span>',o?campo(Math.abs(o.val)):'')}
   <label>Descrição<input id="desc" maxlength="120" autocomplete="off" value="${esc(o?.desc)}" placeholder="${{f:'Ex.: Aluguel',v:'Ex.: Mercado',r:'Ex.: Salário'}[p]||''}"></label>
   <label id="catL">Categoria<select id="cat" data-s="${esc(o?(o.cat||'')+'|'+(o.sub||''):'')}"></select>${btn('escolhe','','cpk','aria-label="Escolher categoria" aria-haspopup="dialog"')}<small id="catS" class="hint" hidden>Sugerida pelo nome. Se não for, é só trocar.</small></label>
-  <div class="f2"><label>${p==='f'?'1º vencimento':'Data'}<input id="date" type="date" value="${esc(d)}" required></label>
+  <div id="duL" class="dul" data-n="${t&&!t.rep?1:''}" hidden><label>Dia do recebimento<select id="du"><option value="">Em uma data (escolha abaixo)</option>${[1,2,3,4,5,6,7,8,9,10,-1].map(n=>opt(n,n<0?'Último dia útil, todo mês':n+'º dia útil, todo mês',t?.du||'')).join('')}</select></label>
+  <div id="dusL"><label class="ck"><input type="checkbox" id="dus" ${t?.dus?'checked':''}><span>Contar sábado como dia útil<small>Se cair no sábado, vale a sexta.</small></span></label><p class="hint" id="duH" role="status"></p></div></div>
+  <div class="f2"><label><span id="dtl">${p==='f'?'1º vencimento':'Data'}</span><input id="date" type="date" value="${esc(d)}" required></label>
   <label><span id="al">Conta ou cartão</span><select id="acc"><option value="">Sem conta</option>${keep('acc',o?.acc).map(a=>opt('a:'+a.id,a.name,o?'a:'+o.acc:'a:'+last)).join('')}<optgroup label="Cartões" id="cg">${keep('card',o?.card).map(c=>opt('c:'+c.id,c.name,o?.card?'c:'+o.card:'')).join('')}</optgroup></select></label></div>
   <label id="toL">Para a conta<select id="to">${keep('acc',o?.to).map(a=>opt(a.id,a.name,o?.to)).join('')}</select></label>
   <label id="cardB">Cai na fatura de<select id="im" data-s="${o?.card?o.m:''}"></select></label>
   ${t?.rep?`<div><p class="hint">${t.rep==='p'?'Parcela '+esc(o.lbl):'Lançamento fixo mensal'}. Aplicar a:</p>${seg('sc','Aplicar a',[['sc1','1','Só este'],['sc2','2','Este e os próximos']],'1')}</div>`:
   t?'':`<label ${p==='f'?'hidden':''}>Repetição<select id="rep"><option value="">Não repete</option><option value="m" ${p==='f'?'selected':''}>Fixo, todo mês</option><option value="p">Parcelado</option></select></label>
   <div class="f2" id="pB"><label>Total de parcelas<input id="of" type="number" inputmode="numeric" min="2" max="480" value="2"></label><label>Começa na parcela<input id="k0" type="number" inputmode="numeric" min="1" max="480" value="1"></label></div>${p==='f'?'<p class="hint">Repete todo mês a partir desta data.</p>':''}`}
-  <div id="duL" class="dul" hidden><label>Quando cai<select id="du"><option value="">Sempre no mesmo dia</option>${[1,2,3,4,5,6,7,8,9,10,-1].map(n=>opt(n,n<0?'Último dia útil':n+'º dia útil',t?.du||'')).join('')}</select></label>
-  <div id="dusL"><label class="ck"><input type="checkbox" id="dus" ${t?.dus?'checked':''}><span>Contar sábado como dia útil<small>Se cair no sábado, vale a sexta.</small></span></label><p class="hint" id="duH" role="status"></p></div></div>
   <label class="ck" id="estL" data-r="${t?.rep||''}" hidden><input type="checkbox" id="est" ${t?.est?'checked':''}><span>Valor estimado<small>No dia do vencimento, o planner pede o valor certo.</small></span></label>
   <label>Observação (opcional)<input id="note" maxlength="120" autocomplete="off" value="${esc(o?.note)}"></label>
   <label class="ck" id="negL"><input type="checkbox" id="neg" ${o?.val<0?'checked':''}>É estorno ou abatimento</label>
@@ -1087,12 +1087,10 @@ const pendVal=()=>{const l=semValor();return l.length?`<section class="sec cvs">
 const avisos=()=>{const td=today(),de=addD(td,-3),ate=addD(td,62);return pend(ymOf(ate)).filter(o=>o.type==='d'&&o.val>0&&o.date>=de&&o.date<=ate).map(o=>({k:o.id+'|'+o.m,d:o.date,t:o.desc,e:!!o.est}))};
 /* Vencimentos para o calendário do celular (.ics): um evento por conta, às 9h, que se repete. Só o nome, sem o valor.
    A hora vai em UTC, que todo calendário entende igual. */
-window.agendaIcs=()=>{
-  const td=today(),cur=ymOf(td),p2=n=>String(n).padStart(2,'0'),E=[],esc=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\s+/g,' ').trim();
-  const z=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g,9).toISOString().replace(/[-:]|\.\d+/g,'')};
-  const ev=(id,nome,d,regra='',fora=[],est)=>E.push('BEGIN:VEVENT','UID:'+id.replace(/[^\w-]/g,'')+'@planner','DTSTAMP:'+z(td),'DTSTART:'+z(d),'DURATION:PT15M',...(regra?['RRULE:'+regra]:[]),...(fora.length?['EXDATE:'+fora.map(z).join(',')]:[]),'SUMMARY:'+esc('Pagar '+nome),'DESCRIPTION:'+(est?'Confirme o valor no Planner.':'Confira no Planner.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Pagar '+nome),'TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Amanhã vence: '+nome),'TRIGGER:-P1D','END:VALARM','END:VEVENT');
+window.agendaEventos=(td=today())=>{
+  const cur=ymOf(td),L=[],ev=(id,nome,d,regra='',fora=[],est)=>L.push({id,nome,d,regra,fora,est:!!est});
   // dia 29, 30 ou 31: a regra mensal pula os meses curtos, então fevereiro entra como evento avulso
-  const mensal=(id,nome,dia,ini,fim,fora,est)=>{ev(id,nome,ini,'FREQ=MONTHLY;BYMONTHDAY='+(dia===31?-1:dia)+(fim?';UNTIL='+z(fim):''),fora,est);
+  const mensal=(id,nome,dia,ini,fim,fora,est)=>{ev(id,nome,ini,'FREQ=MONTHLY;BYMONTHDAY='+(dia===31?-1:dia)+(fim?';UNTIL='+agZ(fim):''),fora,est);
     if(dia===29||dia===30)for(let k=1;k<=24;k++){const m=addM(ymOf(ini),k),d=dateIn(m,dia);if(+d.slice(8)<dia&&(!fim||d<=fim)&&!fora.includes(d))ev(id+'-'+m,nome,d,'',[],est)}};
   for(const t of Object.values(S.tx)){if(t.type!=='d'||t.card||!(t.val>0))continue;
     if(!t.rep){if(!t.paid&&t.date>=td)ev(t.id,t.desc,t.date);continue}
@@ -1101,8 +1099,14 @@ window.agendaIcs=()=>{
     if(!ini)continue;
     mensal(t.id,t.desc,dia,ini,ult&&dateIn(ult,dia),Object.keys(t.ov||{}).filter(k=>k>ymOf(ini)).sort().map(k=>dateIn(k,dia)),t.est)}
   for(const c of live('card')){let m=cur;if(dueDate(c,m)<td||invPaid(c.id,m))m=addM(m,1);mensal('fatura-'+c.id,'fatura '+cardName(c),+c.due,dueDate(c,m),'',[],0)}
+  return L};
+const agZ=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g,9).toISOString().replace(/[-:]|\.\d+/g,'')};
+window.agZ=agZ;
+window.agendaIcs=()=>{
+  const L=window.agendaEventos(),E=[],z=agZ,esc=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\s+/g,' ').trim();
+  for(const{id,nome,d,regra,fora,est}of L)E.push('BEGIN:VEVENT','UID:'+id.replace(/[^\w-]/g,'')+'@planner','DTSTAMP:'+z(today()),'DTSTART:'+z(d),'DURATION:PT15M',...(regra?['RRULE:'+regra]:[]),...(fora.length?['EXDATE:'+fora.map(z).join(',')]:[]),'SUMMARY:'+esc('Pagar '+nome),'DESCRIPTION:'+(est?'Confirme o valor no Planner.':'Confira no Planner.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Pagar '+nome),'TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Amanhã vence: '+nome),'TRIGGER:-P1D','END:VALARM','END:VEVENT');
   const dobra=l=>{let o='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>73){o+='\r\n ';n=1}o+=ch;n+=b}return o}; // linhas de até 75 bytes
-  return{n:E.filter(l=>l==='BEGIN:VEVENT').length&&new Set(E.filter(l=>l.startsWith('SUMMARY:'))).size,t:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planner//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH',...E,'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n'}};
+  return{n:new Set(L.map(e=>e.nome)).size,t:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planner//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH',...E,'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n'}};
 const pendCat=()=>{const n=semCat().length;return n?`<div class="bd pc">${ic('tag')}<span>${n} ${n===1?'lançamento':'lançamentos'} sem categoria</span>${btn('cls','Classificar')}</div>`:''};
 
 /* Em qual fatura o arquivo entra. O CSV do Nubank traz o vencimento no nome; nos outros vale a compra mais recente,
@@ -1271,15 +1275,17 @@ function sync(id){ // campos dependentes do lançamento
   if(first||/^ty/.test(id)){const s=first?c.dataset.s:c.value;c.innerHTML=tr?'<option value="|">Sem categoria</option>':catOpts(ty,s);
     if(s&&s!=='|'&&c.value!==s&&first){c.insertAdjacentHTML('beforeend',opt(s,s.replace(/^.*\|/,'')||allCats()[s.slice(0,-1)]?.name||'Categoria removida',s));c.value=s}}
   $('cg').hidden=$('cg').disabled=ty!=='d';if(ty!=='d'&&$('acc').value.startsWith('c:'))$('acc').selectedIndex=$('acc').options.length>1&&$('acc').options[1].value.startsWith('a:')?1:0;
+  // dia útil só existe no que repete todo mês: escolher um liga a repetição, e tirar a repetição volta para data
+  if($('rep')){if(id==='du'&&$('du').value)$('rep').value='m';else if(id==='rep'&&$('rep').value!=='m')$('du').value=''}
   const card=$('acc').value.startsWith('c:')?S.card[$('acc').value.slice(2)]:null,rep=$('rep')?.value;
   $('catL').hidden=tr;$('toL').hidden=!tr;$('negL').hidden=ty!=='d';$('al').textContent=tr?'Da conta':'Conta ou cartão';$('cardB').hidden=!card;$('paidL').hidden=!!card;$('estL').hidden=tr||(rep??$('estL').dataset.r)!=='m';if(/^(est|dus?)$/.test(id)&&$('sc2'))$('sc2').checked=true;
   $('paidT').textContent=ty==='r'?'Já recebido':tr?'Já feita':'Já pago';if($('pB'))$('pB').hidden=rep!=='p';$('vl').textContent=rep==='p'?'Valor de cada parcela':'Valor';
   if(card&&$('date').value){const im=$('im'),auto=invMonth($('date').value,card),s=first&&im.dataset.s?im.dataset.s:/^(acc|date|type)$/.test(id)||!im.value?auto:im.value;
     const l=[...new Set([addM(auto,-1),auto,addM(auto,1),s])].sort();im.innerHTML=l.map(m=>opt(m,mName(m)+' '+m.slice(0,4)+(m===auto?' (automático)':''),s)).join('')}
-  const fixR=ty==='r'&&(rep??$('estL').dataset.r)==='m',du=fixR?+$('du').value:0,sab=$('dus').checked;$('duL').hidden=!fixR;$('dusL').hidden=!du;
+  const fixR=ty==='r'&&(!!$('rep')||!!$('duL').dataset.n||$('estL').dataset.r==='m'),du=fixR?+$('du').value:0,sab=$('dus').checked;$('duL').hidden=!fixR;$('dusL').hidden=!du;if(ty==='r')$('dtl').textContent=du&&!$('sc2')?'Primeiro recebimento':'Data';else if($('dtl').textContent==='Primeiro recebimento')$('dtl').textContent='Data';
   if(du&&$('date').value){let m=ymOf($('date').value);const novo=!$('sc2');
     // ao escolher, se o dia já passou neste mês, começa no próximo; mudar a data escolhe outro mês
-    if(novo&&/^(du|rep)$/.test(id)&&m===ymOf(today())&&diaUtil(m,du,sab)<today())m=addM(m,1);
+    if($('rep')&&/^(du|rep)$/.test(id)&&m===ymOf(today())&&diaUtil(m,du,sab)<today())m=addM(m,1);
     if(novo||/^dus?$/.test(id))$('date').value=diaUtil(m,du,sab);
     $('duH').textContent='Cai em '+[0,1,2].map(k=>dl(diaUtil(addM(m,k),du,sab))).join(', ').replace(/, ([^,]*)$/,' e $1')+' Os feriados nacionais já estão descontados.';
     if(novo&&!$('paid').dataset.t&&/^(du|dus|rep)$/.test(id))$('paid').checked=$('date').value<=today()}
@@ -1305,6 +1311,7 @@ async function save(){
     if(!t){const rep=g('rep');if(rep){x.rep=rep;x.ov=paid?{[ymOf(date)]:'p'}:{};if(est)x.est=true;if(rep==='m')util(x);
         if(rep==='p'){const of=+g('of'),k0=+g('k0');if(!(of>=2&&of<=480&&k0>=1&&k0<=of&&Number.isInteger(of)&&Number.isInteger(k0)))return fail('Confira o número de parcelas.');x.of=of;x.k0=k0;x.n=of-k0+1}}else x.paid=paid;
       ops=[['tx',id,x]]}
+    else if(!t.rep&&du){x.rep='m';util(x);x.ov=paid?{[ymOf(x.date)]:'p'}:{};ops=[['tx',id,x]]} // avulso que passa a repetir
     else if(!t.rep)ops=[['tx',id,{...x,paid,...(t.lbl?{lbl:t.lbl}:{})}]];
     else{const o=occ(t,a.m);if(!o)return fail('Este lançamento mudou. Feche e abra de novo.');
       if(rad('sc')==='1'&&t.rep==='m'&&est!==!!t.est)return fail('A estimativa vale para a série. Escolha “Este e os próximos”.');

@@ -36,7 +36,7 @@ W('app.css',cores(css[1])+open('src/extra.css',encoding='utf8').read());W('app.j
 subprocess.run(['npx','esbuild','src/cloud.js','--bundle','--minify','--format=iife','--target=chrome110','--legal-comments=none','--outfile=docs/cloud.js','--log-level=warning'],check=True)
 shutil.copy('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2','docs/inter.woff2')
 shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
-csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'"
+csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 W('index.html',f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>

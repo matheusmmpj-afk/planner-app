@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=19;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=20;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -69,9 +69,9 @@ async function sair(){
   if(!confirm('Sair do planner neste aparelho?\n\nSeus dados continuam na nuvem.'))return;
   const ok=await Promise.race([waitForPendingWrites(fs).then(()=>true,()=>false),espera(4000).then(()=>false)]);
   if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Conecte à internet e tente de novo.');
-  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
+  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------
@@ -80,14 +80,14 @@ document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')
 const AV='avisos-planner',temAv='Notification'in window&&'serviceWorker'in navigator&&!cfg.semSW;let avT=0,avFn=null,avVisto=0,avFundo='',avPasso='';
 const avOn=()=>{try{return temAv&&localStorage.getItem('avisos')==='1'&&Notification.permission==='granted'}catch{return false}};
 async function avGuarda(){clearTimeout(avT);if(avOn()&&avFn){const l=avFn();await(await caches.open(AV)).put('./__contas',new Response(JSON.stringify(l)))}}
-window.avisosMuda=f=>{avFn=f;if(!avOn())return;clearTimeout(avT);avT=setTimeout(()=>avGuarda().catch(()=>{}),800)};
+window.avisosMuda=f=>{avFn=f;agAuto();if(!avOn())return;clearTimeout(avT);avT=setTimeout(()=>avGuarda().catch(()=>{}),800)};
 const avCaminho='Abra as Configurações do celular, em Aplicativos, Planner, Notificações, e permita. Depois, no Samsung Internet, abra Configurações, Sites e downloads, Notificações, e libere este site. Se ainda assim não funcionar, use o calendário, logo abaixo.';
 const avDentro=()=>{
   if(!temAv)return'<p>Este navegador não mostra avisos.</p>';
   if(Notification.permission==='denied')return'<p>Os avisos estão bloqueados para o planner. '+avCaminho+'</p>';
   if(!avOn())return'<p>Receba um aviso na véspera e no dia do vencimento. Ele mostra só o nome da conta, sem o valor.</p>'+(avPasso?`<p role="status"><b>${avPasso==='pede'?'Esperando sua resposta. Toque em Permitir na pergunta do celular.':avPasso==='mudo'?'O celular não mostrou a pergunta. '+avCaminho:'Sem a permissão, não dá para avisar. Toque de novo e escolha Permitir.'}</b></p>`:'')+`<div class="acts top"><button type="button" class="btn pri" data-n="avliga" ${avPasso==='pede'?'disabled':''}>${avPasso&&avPasso!=='pede'?'Tentar de novo':'Ativar avisos'}</button></div>`;
   return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos, mas este navegador não deixou o planner checar com ele fechado. Instale o planner na tela inicial e ative de novo por lá.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>`};
-window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div><div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o planner fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div></section>`};
+window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div>${cfg.googleId?agTela():`<div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o planner fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div>`}</section>`};
 function avCal(){const r=window.agendaIcs?.(),k=$('avk');if(!r?.n){k.textContent='Nenhuma conta a vencer para levar.';return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.t],{type:'text/calendar'}));a.download='vencimentos-planner.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4);
   k.textContent=`Arquivo baixado com ${r.n===1?'1 conta':r.n+' contas'}. Abra vencimentos-planner.ics, escolha Calendário e salve. Se for levar de novo, apague antes os eventos antigos, para não duplicar.`}
@@ -105,6 +105,57 @@ async function avLiga(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!$('avz'))return;if(avPasso&&avOn())avPronto();else if(avPasso!=='pede')avPinta()});
 async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);const reg=await navigator.serviceWorker.getRegistration();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
 async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? Veja se as notificações do Planner e do Samsung Internet estão permitidas nas Configurações.')}catch{toast('O navegador não mostrou o aviso.')}}
+
+/* ---------- Google Agenda ----------
+   A permissão calendar.app.created só alcança agendas criadas pelo planner: as outras ficam invisíveis para ele.
+   Cada conta tem um id fixo de evento, então repetir nunca duplica. O acesso dura 1 hora e fica só na memória.
+   'ag' guarda o dia e a impressão do que foi enviado: comparando com a mesma data, só mudança de verdade conta. */
+const AG='https://www.googleapis.com/calendar/v3/calendars',agCal=()=>LS.get('agcal')||last.bud?._agenda?.cal||'';
+let agTok='',agAte=0,agRoda=false,agDeNovo=false,agT=0,agLib=null,agDiz='';
+const agTem=()=>agTok&&Date.now()<agAte,agFoi=()=>{try{return JSON.parse(LS.get('ag'))}catch{return null}};
+const agMarca=l=>JSON.stringify(l),agMudou=()=>{const g=agFoi();return!!(cfg.googleId&&g&&window.agendaEventos&&agMarca(window.agendaEventos(g.td))!==g.h)};
+const agCorpo=()=>{const g=agFoi();return`<h3>Google Agenda</h3><p>${g?'As contas ficam na agenda “Planner: vencimentos”. O que você muda aqui vai para lá, sem duplicar.':'Suas contas vão para uma agenda separada, “Planner: vencimentos”, com aviso na véspera e no dia, às 9h. O planner só mexe nessa agenda. Vai só o nome, sem o valor.'}</p><div class="acts top"><button type="button" class="btn ${g?'':'pri'}" data-n="agsync" ${agRoda?'disabled':''}>${agRoda?'Atualizando…':g?'Atualizar agora':'Conectar'}</button>${g?'<button type="button" class="btn" data-n="agpara">Desligar</button>':''}</div><p class="cap" role="status">${agDiz||(g?(agMudou()?'Há mudanças para enviar. ':'')+'Última atualização: '+new Date(g.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')}</p>`};
+const agTela=()=>{agCarrega().catch(()=>{});return`<div class="avc" id="agz">${agCorpo()}</div>`};
+const agPinta=(t='')=>{agDiz=t;const e=$('agz');if(e)e.innerHTML=agCorpo()};
+window.agBanda=()=>agMudou()&&!agTem()?'<div class="bd w pc" id="agb"><span>Há mudanças para enviar à Google Agenda</span><button type="button" data-n="agsync">Atualizar</button></div>':'';
+function agAuto(){if(!cfg.googleId||!agFoi())return;if(!agTem()){agCarrega().catch(()=>{});return}clearTimeout(agT);agT=setTimeout(()=>{if(agMudou())agSync(true)},1200)}
+const agCarrega=()=>agLib||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{agLib=null;s.remove();no(Error('rede'))};document.head.append(s)});
+async function agEntra(){await agCarrega();return new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:cfg.googleId,scope:'https://www.googleapis.com/auth/calendar.app.created',prompt:'',
+  callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/calendar.app.created'))return no(Error('negado'));agTok=r.access_token;agAte=Date.now()+(r.expires_in-120)*1e3;ok()},
+  error_callback:e=>no(Error(e?.type==='popup_failed_to_open'?'janela':'negado'))}).requestAccessToken())}
+async function agPede(met,url,corpo,n=0){
+  const r=await fetch(AG+url,{method:met,headers:{Authorization:'Bearer '+agTok,...(corpo?{'Content-Type':'application/json'}:{})},body:corpo&&JSON.stringify(corpo)});
+  if(r.ok)return r.status===204?null:r.json();
+  const j=await r.json().catch(()=>null),m=j?.error?.errors?.[0]?.reason||'';
+  if(n<4&&(r.status===429||r.status>=500||/rateLimit/i.test(m))){await espera(600*2**n);return agPede(met,url,corpo,n+1)}
+  if(r.status===401)agTok='';const e=Error(m||'http');e.st=r.status;throw e}
+const agId=async t=>'p'+[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function agCria(){const c=await agPede('POST','',{summary:'Planner: vencimentos',description:'Criada pelo planner. As mudanças feitas nele substituem o que estiver aqui.',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+  LS.set('agcal',c.id);if(user)await grava(setDoc(ref('bud/_agenda'),{id:'_agenda',m:{},cal:c.id}));return c.id}
+async function agEnvia(L){
+  let cal=agCal(),tem=null;
+  if(cal)try{tem=await agLista(cal)}catch(e){if(e.st!==404&&e.st!==410)throw e}
+  if(!tem){cal=await agCria();tem=new Map}
+  const u='/'+encodeURIComponent(cal)+'/events',tz=Intl.DateTimeFormat().resolvedOptions().timeZone,fila=[],n={c:0,m:0,x:0},quer=new Set;
+  for(const e of L){const id=await agId(e.id),v=(await agId(JSON.stringify([1,tz,e]))).slice(1,17);quer.add(id);if(tem.get(id)===v)continue;
+    const b={id,status:'confirmed',summary:'Pagar '+e.nome,description:e.est?'Confirme o valor no Planner.':'Confira no Planner.',transparency:'transparent',start:{dateTime:e.d+'T09:00:00',timeZone:tz},end:{dateTime:e.d+'T09:15:00',timeZone:tz},
+      recurrence:e.regra?['RRULE:'+e.regra,...(e.fora.length?['EXDATE:'+e.fora.map(window.agZ).join(',')]:[])]:[],reminders:{useDefault:false,overrides:[{method:'popup',minutes:0},{method:'popup',minutes:1440}]},extendedProperties:{private:{v}}};
+    if(tem.has(id))fila.push(async()=>{await agPede('PUT',u+'/'+id,b);n.m++});
+    // 409: já existiu e foi apagado. O PUT traz de volta
+    else fila.push(async()=>{try{await agPede('POST',u,b)}catch(x){if(x.st!==409)throw x;await agPede('PUT',u+'/'+id,b)}n.c++})}
+  for(const id of tem.keys())if(!quer.has(id))fila.push(async()=>{try{await agPede('DELETE',u+'/'+id)}catch(x){if(x.st!==404&&x.st!==410)throw x}n.x++});
+  let erro=null;await Promise.all([0,1,2].map(async()=>{for(let f;!erro&&(f=fila.shift());)await f().catch(x=>erro??=x)}));if(erro)throw erro;return n}
+async function agLista(cal){const m=new Map;let pg='';do{const r=await agPede('GET','/'+encodeURIComponent(cal)+'/events?maxResults=2500&fields=nextPageToken,items(id,extendedProperties)'+(pg&&'&pageToken='+encodeURIComponent(pg)));
+  for(const e of r.items||[])if(/^p[0-9a-f]{40}$/.test(e.id))m.set(e.id,e.extendedProperties?.private?.v||'');pg=r.nextPageToken||''}while(pg);return m} // o que você criar à mão nessa agenda fica de fora
+async function agSync(auto){
+  if(agRoda){agDeNovo=true;return}if(!window.agendaEventos||user&&!last.bud)return toast('Espere seus dados carregarem.');
+  if(!navigator.onLine)return auto?0:toast('Para atualizar a agenda é preciso internet.');
+  agRoda=true;agPinta();let msg='';
+  try{if(!agTem()){if(auto)return;await agEntra()}
+    const td=new Date().toLocaleDateString('sv'),L=window.agendaEventos(td),n=await agEnvia(L),k=n.c+n.m+n.x;LS.set('ag',JSON.stringify({td,h:agMarca(L),em:Date.now()}));$('agb')?.remove();
+    msg=k?'Agenda atualizada: '+[[n.c,'incluída','incluídas'],[n.m,'alterada','alteradas'],[n.x,'apagada','apagadas']].filter(x=>x[0]).map(x=>x[0]+' '+x[x[0]>1?2:1]).join(', ')+'.':'A agenda já estava em dia.';toast(msg)}
+  catch(e){msg=e.message==='negado'?'O acesso à Google Agenda não foi liberado.':e.message==='janela'?'O navegador bloqueou a janela do Google. Permita e tente de novo.':e.st===401?'O acesso venceu. Toque em Atualizar de novo.':e.message==='accessNotConfigured'?'Falta ativar a Google Calendar API no projeto.':'A agenda não foi atualizada por completo. Tente de novo: nada fica duplicado.';toast(msg)}
+  finally{agRoda=false;agPinta(msg);if(agDeNovo){agDeNovo=false;if(agTem())agSync(true)}}}
 
 /* ---------- sem pinça ----------
    Alguns navegadores ignoram o pedido de desligar o zoom (opção "forçar zoom"); aqui os dois dedos são barrados direto. */
