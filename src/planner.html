@@ -574,6 +574,9 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 .fal{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fal small{grid-column:1/-1}.fal .ib{width:50px;height:50px;background:var(--nav);color:#fff;border-color:var(--nav)}
 .fal .ib[aria-pressed=true]{background:var(--red);border-color:var(--red);animation:ouve 1.2s ease-in-out infinite}@keyframes ouve{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.fal .ib{animation:none!important}}
 .mc .h>span.fav:not(.em){flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px -10px -8px 0;color:var(--mut);cursor:pointer}.fav .i{width:23px;height:23px}.fav .on{color:#f5b301;fill:currentColor}
+.vz{display:grid;gap:16px;justify-items:center;margin:14px 0 6px;text-align:center}.vz .ib{width:88px;height:88px;background:var(--nav);color:#fff;border-color:var(--nav)}.vz .ib .i{width:36px;height:36px}.vz .ib[aria-pressed=true]{background:var(--red);border-color:var(--red);animation:ouve 1.2s ease-in-out infinite}
+.vz label{width:100%;text-align:left}.vz .btn{width:100%;justify-content:center}.feito small{color:var(--mut);line-height:1.45;display:inline-block}.feito small .bad{color:var(--red)}.bd.pc{margin:0;border-radius:14px;padding:8px 16px}.bd.pc span{flex:1}
+@media(prefers-reduced-motion:reduce){.vz .ib{animation:none!important}}
 /* subcategorias e tela de escolha */
 .fa .btn{white-space:nowrap}@media(max-width:359px){.fa .btn{padding-inline:12px}}
 #catL{position:relative}#catL .cpk{position:absolute;left:0;right:0;top:0;height:78px;z-index:1;border-radius:13px}#catL .cpk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -1089,9 +1092,9 @@ inicio(){
   const gs=live('goal'),cofres=`<section class="sec">${hd('Seus cofrinhos','O dinheiro continua nas contas e só sai do valor por dia',gs.length&&xok()?lk('cofres','Ver cofrinhos'):'','pig')}${!xok()||!gs.length?cofreVazio():`<div class="g3 car">${gs.map(g=>goalMini(g)).join('')}</div>`}</section>`;
   const is=invs(),investe=`<section class="sec">${hd('Seus investimentos','Fora do saldo das contas',is.length&&iok()?lk('invest','Ver carteira'):'','up')}${!iok()||!is.length?investVazio():carteira(is)}</section>`;
   if(fresh&&!y){const lim=cats('d').map(c=>[c,budget(c.id,ym)]).filter(x=>x[1]);
-    return period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
+    return pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
   const its=ms.flatMap(items),comp=ms.flatMap(m=>month(m).filter(o=>o.card)),rec=[...its.filter(o=>!o.inv&&o.paid),...comp].filter(o=>o.date<=td).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,6);
-  return period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
+  return pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
   +`<div class="h2"><section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(ms.flatMap(month),'Os gastos deste período aparecem aqui, separados por categoria.')}</section><section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section></div>`
   +(y?'':resumo())},
 
@@ -1732,18 +1735,40 @@ function preenche(){
   $('neg').checked=!!x.neg;if(x.desc)$('desc').value=x.desc;sugere();if(form.inl)form.dirty=true;
   $('falaS').textContent=x.val?'Preenchi abaixo. Confira antes de salvar.':'Não entendi o valor. Complete abaixo.'}
 let VOZ=null,falaT;
-function falar(){
-  const R=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('falaB'),t=x=>{if($('falaS'))$('falaS').textContent=x},teclado=x=>{t(x+' Toque no campo e use o microfone do teclado.');$('fala')?.focus()};
+// ouve uma frase. h: vivo() a tela ainda está aberta, txt() mostra o estado, liga() muda o botão, foco() vai ao campo, ok() recebe a frase
+function ouvir(h){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition,teclado=x=>{h.txt(x+' Toque no campo e use o microfone do teclado.');h.foco()};
   if(VOZ)return VOZ.stop();if(!R)return teclado('Este navegador não ouve direto.');
   let r;try{r=new R}catch{return teclado('Não consegui ouvir.')}
-  let ouviu=false,erro='';const fim=()=>{clearTimeout(prazo);if(VOZ===r)VOZ=null;if($('falaB')){$('falaB').setAttribute('aria-pressed','false');$('falaB').setAttribute('aria-label','Falar')}};
-  const prazo=setTimeout(()=>{erro||='mudo';fim();try{r.abort()}catch{}if(!ouviu)teclado('Não ouvi nada.')},15000);
+  let ouviu=false,erro='';const fim=()=>{clearTimeout(prazo);if(VOZ===r)VOZ=null;if(h.vivo())h.liga(false)};
+  const prazo=setTimeout(()=>{erro||='mudo';fim();try{r.abort()}catch{}if(!ouviu&&h.vivo())teclado('Não ouvi nada.')},15000);
   r.lang='pt-BR';r.interimResults=false;r.continuous=false;r.maxAlternatives=1;
-  r.onresult=e=>{const x=[...e.results].map(q=>q[0].transcript).join(' ').trim();if(!x||!$('fala')||!b.isConnected)return;ouviu=true;$('fala').value=x;preenche()};
-  r.onerror=e=>{erro=e.error;if(ouviu||!b.isConnected||erro==='aborted')return;
-    erro==='no-speech'?t('Não ouvi nada. Toque no microfone e fale de novo.'):/not-allowed/.test(erro)?teclado('O microfone está bloqueado para o planner.'):erro==='network'?teclado('A voz precisa de internet.'):teclado('Não consegui ouvir.')};
-  r.onend=()=>{fim();if(!ouviu&&!erro&&b.isConnected)t('Não ouvi nada. Toque no microfone e fale de novo.')};
-  try{r.start();VOZ=r;b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Parar de ouvir');t('Ouvindo… diga o que foi, o valor e o dia.')}catch{fim();teclado('Não consegui ouvir.')}}
+  r.onresult=e=>{const x=[...e.results].map(q=>q[0].transcript).join(' ').trim();if(!x||ouviu||!h.vivo())return;ouviu=true;h.ok(x)};
+  r.onerror=e=>{erro=e.error;if(ouviu||!h.vivo()||erro==='aborted')return;
+    erro==='no-speech'?h.txt('Não ouvi nada. Toque no microfone e fale de novo.'):/not-allowed/.test(erro)?teclado('O microfone está bloqueado para o planner.'):erro==='network'?teclado('A voz precisa de internet.'):teclado('Não consegui ouvir.')};
+  r.onend=()=>{fim();if(!ouviu&&!erro&&h.vivo())h.txt('Não ouvi nada. Toque no microfone e fale de novo.')};
+  try{r.start();VOZ=r;h.liga(true);h.txt('Ouvindo… diga o que foi, o valor e o dia.')}catch{fim();teclado('Não consegui ouvir.')}}
+const botao=(b,on)=>{b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Parar de ouvir':'Falar')};
+function falar(){const b=$('falaB');ouvir({vivo:()=>b.isConnected,txt:x=>$('falaS').textContent=x,liga:on=>botao(b,on),foco:()=>$('fala').focus(),ok:x=>{$('fala').value=x;preenche()}})}
+
+/* Microfone do Início: grava direto, sem abrir o lançamento. Sem valor, não grava. Sem categoria, grava e fica no alerta. */
+let ditos=[],gravando=false; // o que entrou por voz agora há pouco, para conferir, corrigir ou desfazer
+function voz(){
+  if(!loaded)return;janela('Lançar por voz',`<div class="vz">${btn('vozfala',ic('mic'),'ib','id="vzB" aria-label="Falar" aria-pressed="false"')}<p id="vzS" role="status">Toque no microfone e fale.</p><label>Ou escreva<input id="vzT" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Ex.: uber de 23,50 ontem"></label>${btn('vozok','Lançar','btn pri')}</div>`);$('vzB').focus({preventScroll:true});vozFala()}
+function vozFala(){const b=$('vzB');ouvir({vivo:()=>b.isConnected&&$('mais').open,txt:x=>$('vzS').textContent=x,liga:on=>botao(b,on),foco:()=>$('vzT').focus(),ok:x=>{$('vzT').value=x;vozGrava()}})}
+function txDaFrase(x){ // mesmo formato que o formulário grava
+  const date=x.date||today(),[cat,sub]=x.type==='t'?['','']:learner()(x.type,x.desc).split('|'),t={id:uid(),type:x.type,date,val:x.neg?-x.val:x.val,desc:x.desc||(x.type==='t'?'Transferência':'Sem descrição')},A=x.acc||(live('acc')[0]?'a:'+live('acc')[0].id:'');
+  if(x.type==='t'){t.acc=A.slice(2);t.to=x.to}else{t.cat=cat;t.sub=sub;if(A[0]==='c'){t.card=A.slice(2);t.im=invMonth(date,S.card[t.card])}else t.acc=A.slice(2)}
+  const paid=!t.card&&date<=today();if(x.rep){t.rep=x.rep;t.ov=paid?{[ymOf(date)]:'p'}:{};if(x.rep==='p')Object.assign(t,{of:x.of,k0:1,n:x.of})}else t.paid=paid;return t}
+async function vozGrava(){
+  const f=$('vzT').value.trim();if(gravando)return;if(!f)return $('vzT').focus();const x=entende(f);
+  if(!x.val){$('vzS').textContent='Não entendi o valor, então não lancei. Fale de novo ou complete a frase abaixo.';return}
+  gravando=true;try{const t=txDaFrase(x);$('vzS').textContent='Lançando…';if(!await commit([['tx',t.id,t]],'Lançado.')){if($('vzS'))$('vzS').textContent='Não foi salvo. Confira a conexão e toque em Lançar.';return}
+    $('toast').hidden=true;ditos=[{id:t.id,f}];if($('mais').open)$('mais').close();view='inicio';go()}finally{gravando=false}}
+function vozFeito(){
+  ditos=ditos.filter(d=>S.tx[d.id]);return ditos.map(({id,f})=>{const t=S.tx[id],ok=allCats()[t.cat],m=t.card?t.im:ymOf(t.date);
+    return`<div class="feito" role="status">${emo(t)}<p><strong>${esc(t.desc)}, ${fmt(t.val)}${t.rep==='p'?` em ${t.of} parcelas`:t.rep==='m'?' todo mês':''}</strong><br><small>${t.type==='r'?'Receita':t.type==='t'?'Transferência':t.val<0?'Estorno':'Despesa'} · ${t.date===today()?'hoje':dmy(t.date)} · ${esc(t.card?'fatura de '+mLow(t.im)+', '+cardName(S.card[t.card]):S.acc[t.acc]?accName(S.acc[t.acc])+(t.to&&S.acc[t.to]?' para '+accName(S.acc[t.to]):''):'sem conta')}${t.type==='t'?'':` · <span class="${ok?'':'bad'}">${esc(catShow(t))}</span>`}</small><br><small>Ouvi: “${esc(f)}”</small></p>${btn('ditox',ic('x'),'ib',`data-id="${esc(id)}" aria-label="Está certo, fechar"`)}<div class="acts">${btn('edit','Corrigir','btn',`data-id="${esc(id)}" data-k="${ymOf(t.date)}" data-m="${m}"`)}${btn('ditou','Desfazer','btn',`data-id="${esc(id)}"`)}</div></div>`}).join('')}
+const pendCat=()=>{const n=semCat().length;return n?`<div class="bd pc">${ic('tag')}<span>${n} ${n===1?'lançamento':'lançamentos'} sem categoria</span>${btn('cls','Classificar')}</div>`:''};
 
 /* Em qual fatura o arquivo entra. O CSV do Nubank traz o vencimento no nome; nos outros vale a compra mais recente,
    porque as parcelas podem vir com a data da compra original. Arquivo com várias faturas fica na escolha por data. */
@@ -2029,7 +2054,7 @@ document.addEventListener('click',e=>{
   dx(){const t=S.tx[d.id];if(!t)return;if(t.rep)open('dx',{id:d.id,k:d.k,m:d.m});else commit([['tx',t.id,null]],'Excluído.')},
   conf(){confAcc=d.id;confTxt='';confVal=null;render();$('cf').scrollIntoView({block:'start'});$('cfv').focus({preventScroll:true})},sug(){aplicar(+d.v)},ajuste(){lancarAjuste()},
   sim(){sim.by=d.by||sim.by;view='sim';go()},simbuy:simBuy,simgoal:simGoal,
-  fav(){favorita(d.id)},falar,escolhe,catset(){poeCat(d.v)},subnova(){const w=b.parentElement;$('nsn')?.closest('.sbl').remove();document.querySelectorAll('.nv2').forEach(e=>e.hidden=false);b.hidden=true;w.insertAdjacentHTML('beforeend',`<div class="sbl"><input class="se" id="nse" maxlength="16" autocomplete="off" placeholder="🏷️" aria-label="Emoji"><input class="sn" id="nsn" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Nome" aria-label="Nome da subcategoria">${btn('subok','Criar','btn pri',`data-id="${esc(d.id)}"`)}</div>`);$('nsn').focus()},subok(){subOk(d.id)},subadd:subAdd,subdel(){b.closest('.sbl').remove()},voz(){open('tx');$('falaB')?.focus({preventScroll:true});falar()},irun:runImport,cls:classificar,clsok:clsOk,iok(){imp=null;render()},impf(){if(imp?.busy)return toast('Ainda estou gravando a importação anterior.');if(!(imp?.fat&&imp.list&&imp.dest==='c:'+d.id))imp={dest:'c:'+d.id,fat:1};imp.ver=ym;view='importar';go()},iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
+  fav(){favorita(d.id)},falar,escolhe,catset(){poeCat(d.v)},subnova(){const w=b.parentElement;$('nsn')?.closest('.sbl').remove();document.querySelectorAll('.nv2').forEach(e=>e.hidden=false);b.hidden=true;w.insertAdjacentHTML('beforeend',`<div class="sbl"><input class="se" id="nse" maxlength="16" autocomplete="off" placeholder="🏷️" aria-label="Emoji"><input class="sn" id="nsn" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Nome" aria-label="Nome da subcategoria">${btn('subok','Criar','btn pri',`data-id="${esc(d.id)}"`)}</div>`);$('nsn').focus()},subok(){subOk(d.id)},subadd:subAdd,subdel(){b.closest('.sbl').remove()},voz,vozfala:vozFala,vozok:vozGrava,ditox(){ditos=ditos.filter(x=>x.id!==d.id);render()},ditou(){commit([['tx',d.id,null]],'Lançamento desfeito.')},irun:runImport,cls:classificar,clsok:clsOk,iok(){imp=null;render()},impf(){if(imp?.busy)return toast('Ainda estou gravando a importação anterior.');if(!(imp?.fat&&imp.list&&imp.dest==='c:'+d.id))imp={dest:'c:'+d.id,fat:1};imp.ver=ym;view='importar';go()},iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
   pay(){pay({...d})},del,close,csv,undo(){const u=undo;if(u){undo=null;commit(u,'Desfeito.',true)}}
 })[d.a]?.()});
 document.addEventListener('keydown',e=>{
@@ -2065,7 +2090,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t.closest('.im'))retu
   if(!t.closest('#dlg,#fh'))return;if(form?.inl)form.dirty=true;if(form?.kind==='tx'){sync(t.id);if(t.id==='cat')$('catS').hidden=true;else if(/^ty/.test(t.id))sugere()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('#dlg,#fh'))save();else if(e.target.dataset.f==='conf')conferir()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.sbl input')){e.preventDefault();const l=e.target.closest('.sbl');if(l.querySelector('#nsn'))return l.querySelector('[data-a=subok]').click();if(e.target.matches('.se'))return l.querySelector('.sn').focus();const p=l.nextElementSibling;p?p.querySelector('.sn').focus():e.target.value.trim()&&subAdd();return}
+  if(e.target.id==='vzT'&&e.key==='Enter'){e.preventDefault();return vozGrava()}
   if(e.target.id==='fala'&&e.key==='Enter'){e.preventDefault();clearTimeout(falaT);preenche();e.target.blur()}});
+$('mais').addEventListener('close',()=>{if($('vzB'))VOZ?.abort()});
 $('dlg').addEventListener('close',()=>{VOZ?.abort();if(!$('dlg').open){if(!form?.inl){form=null;$('dlg').innerHTML=''}dock()}setTimeout(()=>refocus(from))});
 
 /* ---------- início ---------- */
