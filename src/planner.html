@@ -700,6 +700,8 @@ const fmt=c=>hidden?'R$\u00a0••••':BRL.format((c||0)/100).replace('-','�
 const fmtN=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
 const sho=c=>hidden?'••':(c<0?'−':'')+(Math.abs(c)>=1e8?(Math.abs(c)/1e8).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':Math.abs(c)>=1e6?(Math.abs(c)/1e5).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(Math.abs(c)/100).toLocaleString('pt-BR'));
 const plain=c=>(c/100).toFixed(2).replace('.',',');
+// valor dentro de um campo: 1.729,45
+const campo=c=>(c<0?'-':'')+(Math.abs(c)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function parse(s){s=String(s).replace(/[^\d,.-]/g,'');if(!/\d/.test(s))return NaN;
   if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
   return Math.round(parseFloat(s)*100)}
@@ -1125,7 +1127,7 @@ contas(){
   <div class="g3 con">${l.map(a=>{const b=bal(a),z=!a.ini&&!moves(a.id);return`<article class="mc cv" style="${cv(/dinheiro|carteira/i.test(a.name)?4:bankC(a))}"><span class="h">${accEm(a)}<span><strong>${esc(accName(a))}</strong><small>${z?'Informe o saldo de hoje':a.conf?'Conferida em '+dmy(a.conf):'Ainda não conferida'}</small></span>${btn('acc',ic('pen'),'ib',`data-id="${esc(a.id)}" aria-label="Editar ${esc(accName(a))}"`)}</span><span class="va">${fitB(b,isBad(b))}</span><span style="height:14px"></span>${z?btn('acc','Informar saldo','bt f p',`data-id="${esc(a.id)}"`):btn('conf','Conferir saldo','bt f',`data-id="${esc(a.id)}" aria-pressed="${confAcc===a.id}"`)}</article>`}).join('')}${btn('acc',ic('plus')+'Nova conta','nw')}</div>
   ${l.length>1?`<div class="acts">${btn('new',ic('swap')+'Transferir entre contas','btn','data-v="t"')}</div>`:''}
   <section class="sec" id="cf">${hd('Conferir com o banco','Abra o app do seu banco, copie o saldo e veja se bate com o planner')}<div class="cad cf"><form data-f="conf" novalidate><label>Conta<select id="cfa">${l.map(a=>opt(a.id,accName(a),(S.acc[confAcc]&&!S.acc[confAcc].off?confAcc:confAcc=l[0].id))).join('')}</select></label>
-  <label>Saldo que aparece no banco<span class="vi"><em>R$</em><input id="cfv" autocomplete="off" placeholder="0,00" value="${esc(confTxt)}"></span></label><p class="hint">Use o sinal de menos se estiver negativo.</p><button class="bt p f">Conferir</button></form><div id="cfr">${confRes()}</div></div></section>`},
+  <label>Saldo que aparece no banco<span class="vi"><em>R$</em><input id="cfv" autocomplete="off" placeholder="0,00" value="${esc(confTxt)}"></span></label><p class="hint">Digite só os números, a vírgula entra sozinha. Use o sinal de menos se estiver negativo.</p><button class="bt p f">Conferir</button></form><div id="cfr">${confRes()}</div></div></section>`},
 
 invest(){
   const l=invs();if(!iok()||!l.length)return`<section class="sec">${investVazio()}</section>`;
@@ -1382,7 +1384,7 @@ tx({id,k,m,p}){
   const T={f:'Novo gasto fixo',v:'Novo gasto',r:'Novo recebimento'}[p]||(t?'Editar':'Novo')+' lançamento';
   return`${head(T)}${t||p==='f'?'':quickBar(p)}
   <div ${p?'hidden':''}>${seg('type','Tipo',[['tyd','d','Despesa'],['tyr','r','Receita'],['tyt','t','Transferência']],type)}</div>
-  ${money('<span id="vl">Valor</span>',o?plain(Math.abs(o.val)):'')}
+  ${money('<span id="vl">Valor</span>',o?campo(Math.abs(o.val)):'')}
   <label>Descrição<input id="desc" maxlength="120" autocomplete="off" value="${esc(o?.desc)}" placeholder="${{f:'Ex.: Aluguel',v:'Ex.: Mercado',r:'Ex.: Salário'}[p]||''}"></label>
   <label id="catL">Categoria<select id="cat" data-s="${esc(o?(o.cat||'')+'|'+(o.sub||''):'')}"></select></label>
   <div class="f2"><label>${p==='f'?'1º vencimento':'Data'}<input id="date" type="date" value="${esc(d)}" required></label>
@@ -1395,15 +1397,15 @@ tx({id,k,m,p}){
   <label>Observação (opcional)<input id="note" maxlength="120" autocomplete="off" value="${esc(o?.note)}"></label>
   <label class="ck" id="negL"><input type="checkbox" id="neg" ${o?.val<0?'checked':''}>É estorno ou abatimento</label>
   <label class="ck" id="paidL"><input type="checkbox" id="paid" ${(o?o.paid:p!=='f'&&d<=today())?'checked':''} data-t="${t||p==='f'?1:''}"><span id="paidT">Já pago</span></label>${fixo(t||{})?`<button type="button" class="lk" data-a="hist" data-id="${esc(t.id)}" data-m="${esc(m)}">${ic('bars')}Ver histórico de preço</button>`:''}${foot(!!t)}`},
-acc({id}){const a=S.acc[id];return`${head((a?'Editar':'Nova')+' conta')}<label>Nome<input id="name" maxlength="60" value="${esc(a?.name)}" placeholder="Banco ou carteira"></label>${money('Saldo atual',a?plain(bal(a)):'0,00','')}<p class="hint">Use o sinal de menos se estiver negativo.</p>${foot(!!a)}`},
-card({id}){const c=S.card[id];return`${head((c?'Editar':'Novo')+' cartão')}<label>Nome<input id="name" maxlength="60" value="${esc(c?.name)}" placeholder="Apelido do cartão"></label><div class="f2"><label>Dia do fechamento<input id="close" type="number" inputmode="numeric" min="1" max="31" value="${esc(c?.close||'')}"></label><label>Dia do vencimento<input id="due" type="number" inputmode="numeric" min="1" max="31" value="${esc(c?.due||'')}"></label></div>${money('Limite (opcional)',c?.limit?plain(c.limit):'')}${visuais(c)}${c?'<p class="hint">Mudar o fechamento vale para as próximas compras.</p>':''}${foot(!!c)}`},
+acc({id}){const a=S.acc[id];return`${head((a?'Editar':'Nova')+' conta')}<label>Nome<input id="name" maxlength="60" value="${esc(a?.name)}" placeholder="Banco ou carteira"></label>${money('Saldo atual',a?campo(bal(a)):'0,00','')}<p class="hint">Digite só os números, a vírgula entra sozinha. Use o sinal de menos se estiver negativo.</p>${foot(!!a)}`},
+card({id}){const c=S.card[id];return`${head((c?'Editar':'Novo')+' cartão')}<label>Nome<input id="name" maxlength="60" value="${esc(c?.name)}" placeholder="Apelido do cartão"></label><div class="f2"><label>Dia do fechamento<input id="close" type="number" inputmode="numeric" min="1" max="31" value="${esc(c?.close||'')}"></label><label>Dia do vencimento<input id="due" type="number" inputmode="numeric" min="1" max="31" value="${esc(c?.due||'')}"></label></div>${money('Limite (opcional)',c?.limit?campo(c.limit):'')}${visuais(c)}${c?'<p class="hint">Mudar o fechamento vale para as próximas compras.</p>':''}${foot(!!c)}`},
 cat({id,t}){const c=allCats()[id];return`${head((c?'Editar':'Nova')+' categoria')}${c?'':seg('type','Tipo',[['tyd','d','Despesa'],['tyr','r','Receita']],t==='r'?'r':'d')}<div class="f2" style="grid-template-columns:78px 1fr"><label>Emoji<input id="emoji" maxlength="16" autocomplete="off" placeholder="🏷️" style="text-align:center;padding:0" value="${c?esc(emoOf(id)):''}"></label><label>Nome<input id="name" maxlength="60" value="${esc(c?.name)}"></label></div><label>Subcategorias, uma por linha<textarea id="subs" rows="6">${esc(c?.subs.join('\n'))}</textarea></label>${foot(!!c)}`},
-bud({id}){const b=budget(id,ym);return`${head('Limite para '+esc(allCats()[id].name))}${money('Valor por mês',b?plain(b):'')}<p class="hint">Vale de ${mLow(ym)} em diante. Use 0 para remover.</p>${foot()}`},
+bud({id}){const b=budget(id,ym);return`${head('Limite para '+esc(allCats()[id].name))}${money('Valor por mês',b?campo(b):'')}<p class="hint">Vale de ${mLow(ym)} em diante. Use 0 para remover.</p>${foot()}`},
 inv({c,m}){return`${head('Pagar fatura de '+mLow(m))}<div><p class="hint">${esc(S.card[c]?.name)}</p><div class="big">${big(invTotal(c,m))}</div></div><label>Conta usada<select id="acc"><option value="">Sem conta</option>${accOpts(S.card[c]?.name)}</select></label>${foot().replace('>Salvar<','>Confirmar pagamento<')}`},
 pg({id,m}){const o=occ(S.tx[id],m),r=o.type==='r';return`${head((r?'Receber ':'Pagar ')+esc(o.desc))}<div class="big">${big(o.val)}</div><label>${r?'Caiu em qual conta?':'Saiu de qual conta?'}<select id="acc">${accOpts('')}<option value="">Nenhuma, não mexer no saldo</option></select></label>${o.rep?'<p class="hint">Os próximos meses já ficam com essa conta.</p>':''}${foot().replace('>Salvar<','>Confirmar<')}`}
 ,dx({id,m}){const t=S.tx[id],o=t&&occ(t,m);return`${head('Excluir '+esc(t?.desc))}<p class="hint">${fmt(o?.val||0)}, ${t?.rep==='p'?'parcela '+esc(o?.lbl):'todo mês'}, em ${monthYear(m)}.</p>${seg('sc','O que excluir',[['sc1','1','Só este'],['sc2','2','Este e os próximos']],'1')}<p class="hint">Os meses anteriores continuam no histórico. Para encerrar um gasto fixo, escolha “Este e os próximos”.</p><div class="fa"><button type="button" class="btn" data-a="close">Cancelar</button><button type="button" class="btn d" data-a="del">Excluir</button></div>`},
-inve({id}){const x=S.inve[id];return`${head((x?'Atualizar':'Novo')+' investimento')}<label>Nome<input id="name" maxlength="60" autocomplete="off" value="${esc(x?.name)}" placeholder="Tesouro Selic, CDB, fundo"></label><label>Instituição (opcional)<input id="inst" maxlength="60" autocomplete="off" value="${esc(x?.inst)}" placeholder="Banco ou corretora"></label>${money('Valor atual',x?plain(x.val||0):'')}
-  <div class="f2"><label>Aporte mensal (opcional)<span class="vi"><em>R$</em><input id="ap" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${x?.ap?plain(x.ap):''}"></span></label><label>Rendimento (opcional)<input id="rend" maxlength="40" autocomplete="off" value="${esc(x?.rend)}" placeholder="102% do CDI"></label></div>${cores(x?corDe(x):1)}<p class="hint">Não entra no saldo, nas despesas nem nas previsões. O valor só muda quando você atualiza.</p>${foot(!!x)}`}
+inve({id}){const x=S.inve[id];return`${head((x?'Atualizar':'Novo')+' investimento')}<label>Nome<input id="name" maxlength="60" autocomplete="off" value="${esc(x?.name)}" placeholder="Tesouro Selic, CDB, fundo"></label><label>Instituição (opcional)<input id="inst" maxlength="60" autocomplete="off" value="${esc(x?.inst)}" placeholder="Banco ou corretora"></label>${money('Valor atual',x?campo(x.val||0):'')}
+  <div class="f2"><label>Aporte mensal (opcional)<span class="vi"><em>R$</em><input id="ap" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${x?.ap?campo(x.ap):''}"></span></label><label>Rendimento (opcional)<input id="rend" maxlength="40" autocomplete="off" value="${esc(x?.rend)}" placeholder="102% do CDI"></label></div>${cores(x?corDe(x):1)}<p class="hint">Não entra no saldo, nas despesas nem nas previsões. O valor só muda quando você atualiza.</p>${foot(!!x)}`}
 };
 const CORES=[['Verde-água',3],['Azul',1],['Roxo',7],['Rosa',5],['Laranja',2],['Amarelo',4],['Verde',6],['Vermelho',8]], EMOS=['🎯','🛟','✈️','💻','🚗','🏡','🎓','🎁','🏖️','🚲'];
 const cores=on=>`<div class="fl">Cor<div class="eg" role="radiogroup" aria-label="Cor">${CORES.map(([n,c])=>`<label title="${n}"><input type="radio" name="cor" id="cor${c}" value="${c}" ${c===on?'checked':''} aria-label="${n}"><span><i style="${cv(c)}"></i></span></label>`).join('')}</div></div>`;
@@ -1472,9 +1474,9 @@ function digestText(g){
   return s}
 
 Object.assign(F,{
-goal({id}){const g=S.goal[id];return`${head((g?'Editar':'Novo')+' cofrinho')}<label>Nome<input id="name" maxlength="60" autocomplete="off" value="${esc(g?.name)}" placeholder="Viagem, reserva, compra"></label>${money('Quanto quer juntar',g?plain(g.target):'')}<label>Prazo (opcional)<input id="due" type="date" value="${esc(g?.due||'')}"></label><div class="fl">Símbolo<div class="eg" role="radiogroup" aria-label="Símbolo">${[...new Set([g?.emoji||'🎯',...EMOS])].map((e,i)=>`<label><input type="radio" name="emoji" id="emo${i}" value="${esc(e)}" ${i?'':'checked'} aria-label="${esc(e)}"><span>${esc(e)}</span></label>`).join('')}</div></div>${cores(g?corDe(g):3)}<p class="hint">O dinheiro continua nas suas contas. O cofrinho só marca quanto está reservado.</p>${foot(!!g)}`},
+goal({id}){const g=S.goal[id];return`${head((g?'Editar':'Novo')+' cofrinho')}<label>Nome<input id="name" maxlength="60" autocomplete="off" value="${esc(g?.name)}" placeholder="Viagem, reserva, compra"></label>${money('Quanto quer juntar',g?campo(g.target):'')}<label>Prazo (opcional)<input id="due" type="date" value="${esc(g?.due||'')}"></label><div class="fl">Símbolo<div class="eg" role="radiogroup" aria-label="Símbolo">${[...new Set([g?.emoji||'🎯',...EMOS])].map((e,i)=>`<label><input type="radio" name="emoji" id="emo${i}" value="${esc(e)}" ${i?'':'checked'} aria-label="${esc(e)}"><span>${esc(e)}</span></label>`).join('')}</div></div>${cores(g?corDe(g):3)}<p class="hint">O dinheiro continua nas suas contas. O cofrinho só marca quanto está reservado.</p>${foot(!!g)}`},
 gmov({id,k,v}){const g=S.goal[id],m=S.gmov[k],out=m?m.val<0:v==='out';return`${head(m?'Editar movimento':view==='cofre'?'Adicionar movimento':out?'Retirar do cofrinho':'Guardar no cofrinho')}<p class="hint">${esc(g?.name)}, com ${fmt(savedIn(id))} guardados</p>
-  ${seg('dir','Tipo',[['din','in','Depósito'],['dout','out','Retirada']],out?'out':'in')}${money('Valor',m?plain(Math.abs(m.val)):'')}<label>Data<input id="date" type="date" value="${esc(m?.on||today())}"></label><label>Observação (opcional)<input id="note" maxlength="80" autocomplete="off" value="${esc(m?.note)}"></label>${foot(!!m)}`}
+  ${seg('dir','Tipo',[['din','in','Depósito'],['dout','out','Retirada']],out?'out':'in')}${money('Valor',m?campo(Math.abs(m.val)):'')}<label>Data<input id="date" type="date" value="${esc(m?.on||today())}"></label><label>Observação (opcional)<input id="note" maxlength="80" autocomplete="off" value="${esc(m?.note)}"></label>${foot(!!m)}`}
 });
 // gravação dos formulários de cofrinho: devolve [ops, texto] ou uma mensagem de erro
 function saveGoal(kind,a,id,v,g){
@@ -1501,7 +1503,7 @@ function quick(id){
   $('ty'+t.type).checked=true;sync('type');$('rep').value='';$('neg').checked=false;$('date').value=today();
   $('desc').value=t.desc;$('acc').value=t.card?'c:'+t.card:t.acc?'a:'+t.acc:'';if(t.type==='t')$('to').value=t.to;
   $('cat').value=(t.cat||'')+'|'+(t.sub||'');if(!$('cat').value)$('cat').value='|';
-  sync('acc');sync('date');$('v').value=plain(t.val);$('v').focus();$('v').select()}
+  sync('acc');sync('date');$('v').value=campo(t.val);$('v').focus();$('v').select()}
 
 /* ---------- importar extrato ou fatura ----------
    O arquivo é lido só no navegador. Nada é gravado antes de confirmar. Valores na lista usam o sinal do
@@ -1654,7 +1656,7 @@ async function undoImport(){
 const catOpts=(ty,s)=>'<option value="|">Sem categoria</option>'+cats(ty).map(x=>x.subs.length?`<optgroup label="${esc(x.name)}">${opt(x.id+'|',x.name+' (geral)',s)}${x.subs.map(b=>opt(x.id+'|'+b,b,s)).join('')}</optgroup>`:opt(x.id+'|',x.name,s)).join('');
 function impRow(r,i){const ty=imp.dest[0]==='c'||r.val<0?'d':'r',what=imp.dest[0]==='c'?r.val>0?'Estorno':'Compra':r.val>0?'Receita':'Despesa';
   return`<div class="ir ${r.on?'':'off'}" data-r="${i}"><label class="tk"><input type="checkbox" data-f="on" ${r.on?'checked':''} aria-label="Importar ${esc(r.desc)}"></label>
-  <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Data"><input class="iv" data-f="val" autocomplete="off" value="${r.val?plain(r.val):''}" aria-label="Valor"><input class="de" data-f="desc" maxlength="120" autocomplete="off" value="${esc(r.desc)}" aria-label="Descrição">
+  <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Data"><input class="iv" data-f="val" autocomplete="off" value="${r.val?campo(r.val):''}" aria-label="Valor"><input class="de" data-f="desc" maxlength="120" autocomplete="off" value="${esc(r.desc)}" aria-label="Descrição">
   <select class="ca" data-f="cat" aria-label="Categoria">${catOpts(ty,r.cat)}</select><small>${what}${r.tag?`. <span class="${r.dup?'bad':''}">${esc(r.tag)}</span>`:''}</small></div>`}
 function impBar(){
   const l=imp.list.filter(r=>r.on),i=sum(l,r=>r.val>0?r.val:0),o=sum(l,r=>r.val<0?-r.val:0),card=imp.dest[0]==='c',a=S.acc[imp.dest.slice(2)],d=sum(l.filter(r=>r.date<=today()),r=>r.val);
@@ -1817,6 +1819,21 @@ document.addEventListener('keydown',e=>{
 for(const t of['pointermove','pointerdown'])document.addEventListener(t,e=>{const c=e.target.closest?.('#saldo');if(!c||!G)return G&&G.i>=0&&tip(-1);tip(Math.max(0,Math.round((e.clientX-c.getBoundingClientRect().left-G.L)/(G.W-G.L-G.R)*(G.D.length-1))))});
 document.addEventListener('focusout',e=>{if(e.target.closest?.('#saldo'))tip(-1)});
 const reSim=()=>{$('sn').textContent=sim.n===1?'À vista':sim.n+'x';$('sr').innerHTML=simRes()};
+/* Campos de valor como em app de banco: só os números contam e os dois últimos são os centavos. O sinal de menos vale em qualquer posição.
+   Roda antes dos outros ouvintes (captura), que já leem o valor pronto. */
+const deValor=t=>t.matches?.('.vi input,[data-f=val]');
+const poeValor=(t,c,neg)=>{t.value=c?campo(neg?-c:c):neg?'-':''};
+document.addEventListener('input',e=>{const t=e.target;if(!deValor(t))return;
+  const v=t.value,fim=v.length-(t.selectionStart??v.length),dep=v.slice(v.length-fim).replace(/\D/g,'').length;
+  poeValor(t,+v.replace(/\D/g,'').replace(/^0+/,'').slice(0,11),/[-−]/.test(v));
+  // mantém o cursor no lugar, contando os números que estavam depois dele
+  let k=t.value.length;for(let n=dep;n>0&&k>0;)if(/\d/.test(t.value[--k]))n--;
+  if(/[.,]/.test(t.value[k-1]||''))k--;   // antes do ponto, para o apagar não travar nele
+  if(document.activeElement===t)t.setSelectionRange(k,k)},true);
+// colar traz o valor inteiro: "1500", "1.729,45" e "1729.45" entram certos
+document.addEventListener('paste',e=>{const t=e.target;if(!deValor(t))return;e.preventDefault();
+  const v=parse((e.clipboardData?.getData('text')||'').replace(/−/g,'-'));if(isNaN(v)||Math.abs(v)>99999999999)return toast('Não encontrei um valor no texto copiado.');
+  poeValor(t,Math.abs(v),v<0);t.dispatchEvent(new Event('input',{bubbles:true}))});
 document.addEventListener('input',e=>{const t=e.target,i=t.id;
   if(i==='q'){q=t.value;$('list').innerHTML=lista()}else if(i==='simd'){sim.d=t.value;reSim()}else if(i==='simv'){sim.v=t.value;reSim()}else if(i==='simn'){sim.n=+t.value;reSim()}
   else if(i==='cfv'){confTxt=t.value;if(confVal!==null){confVal=null;$('cfr').innerHTML=confRes()}}
