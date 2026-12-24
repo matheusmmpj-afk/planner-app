@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=23;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=24;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -170,8 +170,15 @@ async function agSync(auto){
    Alguns navegadores ignoram o pedido de desligar o zoom (opção "forçar zoom"); aqui os dois dedos são barrados direto. */
 if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 
+/* ---------- abertura ----------
+   Fica até os dados ou a tela de entrada aparecerem. O mínimo, contado desde o começo da página, só deixa o visto terminar. */
+{const a=$('abre'),pronto=()=>$('msg')?.hidden||!$('entra').hidden;let foi=false;
+  const sai=()=>{if(foi)return;foi=true;ob.disconnect();a.classList.add('vai');setTimeout(()=>{a.remove();cor()},260)};
+  const olha=()=>{if(pronto())setTimeout(sai,Math.max(0,700-performance.now()))},ob=new MutationObserver(olha);
+  if(a){for(const i of['msg','entra'])if($(i))ob.observe($(i),{attributes:true,attributeFilter:['hidden']});setTimeout(sai,6000);queueMicrotask(olha)}}
+
 /* ---------- início ---------- */
-const cor=()=>{const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#ffffff':'#0d2c26'};
+const cor=()=>{if($('abre'))return;const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#ffffff':'#0d2c26'};
 new MutationObserver(cor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});cor();
 // Versão nova: baixa por trás e espera. Só troca quando a pessoa toca em Atualizar, ou quando o app é fechado de vez.
 if('serviceWorker'in navigator&&!cfg.semSW){let pediu=false,visto=0;const sw=navigator.serviceWorker;

@@ -46,7 +46,7 @@ W('index.html',f'''<!DOCTYPE html>
 <meta http-equiv="Content-Security-Policy" content="{csp}">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0d2c26">
+<meta name="theme-color" content="#073b32">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -57,6 +57,7 @@ W('index.html',f'''<!DOCTYPE html>
 <script src="app.js" defer></script>
 </head>
 <body>
+<div id="abre" role="status" aria-label="Abrindo o Finvisto"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="#fff" stroke-width="16"/><path class="vt" pathLength="1" d="M37 54l14 14 29-29" stroke="#8df5b8" stroke-width="15"/></svg><b aria-hidden="true">Finvisto</b></div>
 <div id="net" role="status" hidden></div>
 <div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
 <div id="entra" hidden></div>{body}</body>
