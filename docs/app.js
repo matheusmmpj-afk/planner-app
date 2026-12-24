@@ -418,10 +418,10 @@ cartoes(){
   const sd=closeDate(c,addM(ym,-1)),cl=closeDate(c,ym),du=dueDate(c,ym),ven=!paid&&tot>0&&du<td,s=paid?'Paga':ven?'Vencida':ym>o0?'Futura':ym===o0?'Aberta':tot?'Fechada':'Sem compras';
   const a=Math.min(num(o0)-3,num(ym)),b=Math.max(num(o0)+8,num(ym)),M=[...Array(b-a+1).keys()].map(i=>toYm(a+i)),de=[];
   return`<div class="g3 car">${cs.map(x=>cardMini(x,ym,x===c)).join('')}${btn('card',ic('plus')+'Novo cartão','nw')}</div>
-  <section class="sec fatu"><div class="sh"><div><h2>${esc(cardName(c))}, fatura de ${mLow(ym)}</h2><p>Compras de ${dm(sd)} até o fechamento em ${dm(cl)}</p></div>${c.limit?`<div class="st"><div><span class="lb">Limite</span><b>${fmt(c.limit)}</b></div><div><span class="lb">Usado</span><b class="us">${fmt(used)}</b></div><div><span class="lb">${f<0?'Excedido':'Livre'}</span><b class="lv ${f<0?'red':'grn'}">${fmt(Math.abs(f))}</b></div></div>`:''}</div>
+  ${impFeito(c)}<section class="sec fatu"><div class="sh"><div><h2>${esc(cardName(c))}, fatura de ${mLow(ym)}</h2><p>Compras de ${dm(sd)} até o fechamento em ${dm(cl)}</p></div>${c.limit?`<div class="st"><div><span class="lb">Limite</span><b>${fmt(c.limit)}</b></div><div><span class="lb">Usado</span><b class="us">${fmt(used)}</b></div><div><span class="lb">${f<0?'Excedido':'Livre'}</span><b class="lv ${f<0?'red':'grn'}">${fmt(Math.abs(f))}</b></div></div>`:''}</div>
   <div class="chp" role="group" aria-label="Mês da fatura">${M.map((m,i)=>btn('mon',cap1(mShort(m))+(m.endsWith('-01')||!i?' '+m.slice(2,4):''),'',`data-m="${m}" aria-pressed="${m===ym}" aria-label="Fatura de ${monthYear(m)}"`)).join('')}</div>
   ${bx([['Fatura',tot,'',pl(l.length,'compra','compras')],['Fechamento',dm(cl)],['Vencimento',dm(du)],['Situação',s,paid?'grn':ven?'red':tot?'ora':'']],'mt')}
-  <div class="acts">${tot||paid?`<button class="btn ${paid?'':'pri'}" data-a="pay" data-c="${esc(c.id)}" data-m="${ym}">${paid?'Desfazer pagamento':'Pagar fatura'}</button>`:''}${btn('card',ic('pen')+'Editar cartão','btn',`data-id="${esc(c.id)}"`)}</div><div class="lst mt">${l.map(o=>row(o)).join('')||'<p class="empty">Nenhuma compra nesta fatura.</p>'}</div></section>
+  <div class="acts">${tot||paid?`<button class="btn ${paid?'':'pri'}" data-a="pay" data-c="${esc(c.id)}" data-m="${ym}">${paid?'Desfazer pagamento':'Pagar fatura'}</button>`:''}${btn('impf',ic('file')+'Importar fatura','btn',`data-id="${esc(c.id)}"`)}${btn('card',ic('pen')+'Editar cartão','btn',`data-id="${esc(c.id)}"`)}</div><div class="lst mt">${l.map(o=>row(o)).join('')||'<p class="empty">Nenhuma compra nesta fatura.</p>'}</div></section>
   ${bestBox(1)}
   ${!Object.keys(S.tx).length?'':`<div class="h2"><section class="sec">${hd('Faturas de '+ym.slice(0,4),'Toque num mês para abrir')}${cols(m=>[invTotal(c.id,m)],['--pur'],v=>fmt(v[0]),'mon')}</section><section class="sec">${hd('Fatura por categoria','Como esta fatura se divide')}${donut(l,'Sem gastos nesta fatura.')}</section></div>`}${I}`},
 
@@ -633,14 +633,15 @@ document.addEventListener('click',e=>{
   setTimeout(()=>{if(!document.querySelector('dialog[open]'))cheia()})});
 try{const t=localStorage.getItem('theme');if(t==='dark'||t==='light')root.dataset.theme=t;const c=localStorage.getItem('menu');if(c)col=c==='1'}catch{}
 const recolhido=()=>col??innerWidth<1180;
-const atual=()=>view==='cofre'?'cofres':view==='importar'?'lanc':view;
+const imp_fat=()=>!!imp?.fat;
+const atual=()=>view==='cofre'?'cofres':view==='importar'?imp?.fat?'cartoes':'lanc':view;
 const nav=l=>`<div class="nv">${l.map(([k,t,i])=>`<button type="button" data-a="view" data-v="${k}" title="${t}" ${atual()===k?'aria-current="page"':''}>${ic(i)}<span class="t">${t}</span></button>`).join('')}</div>`;
 const navs=()=>{const c=NAV.indexOf(0);return`<nav aria-label="Seções" class="tabs">${nav(NAV.slice(0,c))}<hr>${nav(NAV.slice(c+1))}</nav>`};
 const logo=()=>`<div class="logo"><i>${ic('bars')}</i><span>Planner</span></div>`;
 function shell(){
-  const c=recolhido(),imp=view==='importar',n=NAV.find(x=>x&&x[0]===atual());document.body.classList.toggle('col',c);
+  const c=recolhido(),fat=imp_fat(),imp=view==='importar',n=NAV.find(x=>x&&x[0]===atual());document.body.classList.toggle('col',c);
   $('side').innerHTML=`<div class="in">${logo()}${navs()}</div>${btn('col',`<i>${ic('l')}</i>`,'edge',`aria-label="${c?'Expandir':'Recolher'} menu"`)}`;
-  $('hd').innerHTML=`${btn('col',ic('menu'),'ib sq dsk',`data-v="h" aria-label="${c?'Expandir':'Recolher'} menu"`)}<div><h1 id="ttl">${imp?'Importar arquivo':n[1]}</h1><p id="sub">${imp?'Extrato ou fatura em CSV ou OFX':n[3]+(view==='inicio'?' · '+pname():'')}</p></div>${btn('theme',ic(escuro()?'sun':'moon'),'ib',`id="tema" aria-label="Usar tema ${escuro()?'claro':'escuro'}"`)}${btn('hide',ic(hidden?'eyeo':'eye'),'ib',`id="hide" aria-pressed="${hidden}" aria-label="Esconder valores"`)}${btn('new',ic('plus'),'ib on dsk',`id="add" aria-label="Novo lançamento" title="Novo lançamento" ${loaded?'':'hidden'}`)}`;
+  $('hd').innerHTML=`${btn('col',ic('menu'),'ib sq dsk',`data-v="h" aria-label="${c?'Expandir':'Recolher'} menu"`)}<div><h1 id="ttl">${imp?fat?'Importar fatura':'Importar arquivo':n[1]}</h1><p id="sub">${imp?fat?'Arquivo CSV ou OFX do cartão':'Extrato ou fatura em CSV ou OFX':n[3]+(view==='inicio'?' · '+pname():'')}</p></div>${btn('theme',ic(escuro()?'sun':'moon'),'ib',`id="tema" aria-label="Usar tema ${escuro()?'claro':'escuro'}"`)}${btn('hide',ic(hidden?'eyeo':'eye'),'ib',`id="hide" aria-pressed="${hidden}" aria-label="Esconder valores"`)}${btn('new',ic('plus'),'ib on dsk',`id="add" aria-label="Novo lançamento" title="Novo lançamento" ${loaded?'':'hidden'}`)}`;
   const b=(v,t,i)=>`<button type="button" data-a="view" data-v="${v}" ${atual()===v?'aria-current="page"':''}>${ic(i)}${t}</button>`;
   $('bn').innerHTML=b('inicio','Início','home')+b('lanc','Lançamentos','list')+btn('new',ic('plus'),'add',`aria-label="Novo lançamento" ${loaded?'':'disabled'}`)+b('cartoes','Cartões','card')+btn('mais',ic('menu')+'Menu','',`aria-haspopup="dialog" ${['inicio','lanc','cartoes'].includes(atual())?'':'aria-current="page"'}`)}
 // seletor do botão em foco, para devolver o foco depois que a página é redesenhada
@@ -657,7 +658,7 @@ function render(an){
     document.querySelectorAll('#main details').forEach(d=>{if(op.includes(d.dataset.k))d.open=true});
     if(fi&&$(fi)){$(fi).focus({preventScroll:true});if(sel>=0)$(fi).setSelectionRange(sel,sel)}
     draw(an)}
-  if(!fi)refocus(key)}
+  if(!fi)refocus(key);trilha()}
 
 /* ---------- formulário fixo na página ----------
    Nas páginas de cadastro, no computador, o formulário fica aberto em #fh; na página do cofrinho, sempre. Nas
@@ -898,23 +899,37 @@ function learner(){
   return(ty,desc)=>{const f=best(full[ty+plainTxt(desc)]);if(f)return f;
     const s={};words(desc).forEach(w=>{const o=tok[ty+w];if(o){const T=sum(Object.values(o),x=>x);for(const c in o)s[c]=(s[c]||0)+o[c]/T}});return best(s)||'|'}}
 
+/* Em qual fatura o arquivo entra. O CSV do Nubank traz o vencimento no nome; nos outros vale a compra mais recente,
+   porque as parcelas podem vir com a data da compra original. Arquivo com várias faturas fica na escolha por data. */
+const PARC=/(?:^|\D)(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})(?!\d)/i;
+const parcDe=s=>{const m=String(s).match(PARC);return m&&+m[2]>1&&+m[1]>0&&+m[1]<=+m[2]?+m[1]+'/'+ +m[2]:''};
+function faturaDoArquivo(){
+  const c=S.card[imp.dest.slice(2)],n=String(imp.name||'').match(/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)(?!\d)/),L=imp.list.filter(r=>r.date&&r.val<0);if(!c||!L.length)return'';
+  if(n&&+n[2]>0&&+n[2]<13&&Math.abs(n[3]-c.due)<=3)return n[1]+'-'+n[2];
+  const av=L.filter(r=>!parcDe(r.desc)),q={};L.forEach(r=>{const m=invMonth(r.date,c);q[m]=(q[m]||0)+1});
+  if(Object.values(q).filter(x=>x>=L.length*.2).length>2&&av.length>L.length/2)return'';
+  const m=invMonth(L.map(r=>r.date).sort().at(-1),c);
+  return imp.ver>m&&av.length<=L.length/2?imp.ver:m} // só parcelas, com datas antigas: vale a fatura que estava aberta na tela
+
 /* possíveis repetidos: mesma data, valor e conta ou cartão, contando ocorrências de fixos e parcelas */
 function existing(dest,a,b){
   const id=dest.slice(2),card=dest[0]==='c',out=[];
+  const ate=Math.max(num(b)+(card?2:1),card&&imp.im?num(imp.im):0);
   for(const t of Object.values(S.tx)){if(card?t.card!==id:t.card||t.acc!==id&&t.to!==id)continue;
-    for(let n=num(a)-1;n<=num(b)+(card?2:1);n++){const o=occ(t,toYm(n));if(!o)continue;
-      const v=card?-o.val:t.type==='t'?(t.to===id?o.val:-o.val):t.type==='r'?o.val:-o.val,e={date:o.date,v,desc:o.desc+(o.lbl?' '+o.lbl:'')};out.push(e);
+    for(let n=num(a)-1;n<=ate;n++){const o=occ(t,toYm(n));if(!o)continue;
+      const v=card?-o.val:t.type==='t'?(t.to===id?o.val:-o.val):t.type==='r'?o.val:-o.val,e={date:o.date,v,m:o.m,desc:o.desc+(o.lbl?' '+o.lbl:'')};out.push(e);
       if(card&&t.rep==='p'&&o.i)out.push({...e,date:t.date,same:e})}}
   return out}
 function mark(first){ // etiqueta cada linha; na primeira leitura também desmarca o que não deve entrar por padrão
   const L=imp.list,card=imp.dest[0]==='c';if(!L.length)return;
   const ds=L.map(r=>r.date).filter(Boolean).sort(),by={};if(ds.length)existing(imp.dest,ymOf(ds[0]),ymOf(ds.at(-1))).forEach(e=>(by[e.v]||=[]).push(e));
-  for(const r of L){r.tag='';r.dup=false;const l=by[r.val]||[],e=l.find(e=>e.date===r.date&&!(e.same||e).used),nm=e=>`“${e.desc}” de ${dm(e.date)}`;
+  for(const r of L){r.tag='';r.dup=false;const l=by[r.val]||[],pc=card&&parcDe(r.desc),outra=e=>{const k=pc&&parcDe(e.desc);return k&&k!==pc}, // parcelas da mesma compra têm data e valor iguais: só o número diferencia
+      e=l.find(e=>e.date===r.date&&!(e.same||e).used&&!outra(e))||pc&&imp.im&&l.find(e=>e.m===imp.im&&parcDe(e.desc)===pc&&!(e.same||e).used),nm=e=>`“${e.desc}” de ${dm(e.date)}`;
     if(e){(e.same||e).used=1;r.dup=true;r.tag='Possível repetido: já existe '+nm(e)}
     else if(/^saldo\b/i.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece linha de saldo, não um lançamento'}
     else if(card&&r.val>0&&/pagamento|pagto|pgto/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento da fatura, que se registra em Cartões'}
     else if(!card&&r.val<0&&/fatura|(pagamento|pagto|pgto).*(cartao)/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento de fatura, que se registra em Cartões'}
-    else{const n=r.date&&l.find(e=>Math.abs(dayN(e.date)-dayN(r.date))<=4);if(n)r.tag='Parecido com '+nm(n)}
+    else{const n=r.date&&l.find(e=>Math.abs(dayN(e.date)-dayN(r.date))<=4&&!outra(e));if(n)r.tag='Parecido com '+nm(n)}
     if(first)r.on=!r.dup}}
 function readRows(){ // transforma o arquivo em lista, conforme as colunas escolhidas
   const{raw,map}=imp,L=[];let bad=0;
@@ -928,9 +943,9 @@ function readRows(){ // transforma o arquivo em lista, conforme as colunas escol
 function build(autoSign){
   const L=readRows(),card=imp.dest[0]==='c',guess=learner();
   if(autoSign)imp.flip=card&&L.filter(r=>r.val>0).length>L.length/2;
-  L.forEach(r=>{if(imp.flip)r.val=-r.val;r.cat=guess(card||r.val<0?'d':'r',r.desc)});mark(true)}
+  L.forEach(r=>{if(imp.flip)r.val=-r.val;r.cat=guess(card||r.val<0?'d':'r',r.desc)});imp.im=!card?'':imp.imu?imp.im:faturaDoArquivo();mark(true)}
 async function readFile(f){
-  imp.err='';imp.raw=imp.list=null;imp.msg='';imp.name=f.name;
+  imp.err='';imp.raw=imp.list=null;imp.msg=imp.im='';imp.imu=0;imp.name=f.name;
   try{
     if(f.size>5e6)throw'O arquivo passa de 5 MB. Exporte um período menor.';
     const s=decode(await f.arrayBuffer());if(/\0/.test(s.slice(0,2000))||/^%PDF|^PK/.test(s))throw'Este arquivo não é CSV nem OFX. Exporte o extrato em um desses formatos.';
@@ -960,8 +975,14 @@ async function runImport(){
   job.entered=[...(job.entered||[]),...L.filter(r=>ids.has(r.id))];job.busy=false;undo=null;
   if(err){job.list=job.list.filter(r=>!ids.has(r.id));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${err?.code==='quota_exceeded'?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
   else{job.done=true;job.raw=job.list=null;job.msg=note.trim()}
-  if(!err)toast(`${done.length} ${done.length===1?'lançamento importado':'lançamentos importados'}.`);
+  if(!err&&!(job.dest[0]==='c'&&view==='importar'))toast(`${done.length} ${done.length===1?'lançamento importado':'lançamentos importados'}.`);
+  if(!err&&job.dest[0]==='c'&&imp===job){const q={};done.forEach(o=>q[o[2].im]=(q[o[2].im]||0)+1);job.fats=Object.keys(q).sort();
+    if(view==='importar'){selCard=job.dest.slice(2);ym=Object.entries(q).sort((a,b)=>b[1]-a[1])[0][0];mode='m';view='cartoes';return go()}}
   render();if(view==='importar')scrollTo(0,0)}
+// na tela de cartões, logo depois de importar
+function impFeito(c){
+  if(!imp?.done||imp.dest!=='c:'+c.id)return'';const n=imp.entered.length,f=imp.fats||[];
+  return`<div class="feito" role="status">${ic('ok')}<p><strong>${n} ${n===1?'lançamento entrou':'lançamentos entraram'} ${f.length>1?`em ${f.length} faturas, de ${monthYear(f[0])} a ${monthYear(f.at(-1))}`:'na fatura de '+monthYear(f[0]||ym)}.</strong>${imp.msg?`<br>${esc(imp.msg)}`:''}</p>${btn('iok',ic('x'),'ib','aria-label="Fechar aviso"')}<div class="acts">${btn('impf','Importar outra','btn',`data-id="${esc(c.id)}"`)}${imp.undo?.length?btn('iundo','Desfazer','btn'):''}</div></div>`}
 async function undoImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi desfeito.');const job=imp;job.busy=true;
   const{done,err}=await many(job.undo.map(id=>['tx',id,null])),gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));let ok=!err;
@@ -988,15 +1009,15 @@ V.importar=()=>{
   if(imp.done){const n=imp.entered.length;return h+`<section class="sec"><p class="say">${n} ${n===1?'lançamento entrou':'lançamentos entraram'} em ${esc(card?S.card[imp.dest.slice(2)]?.name:S.acc[imp.dest.slice(2)]?.name)}.</p>${warn}<div class="acts" style="margin:20px 0">${und}<button class="btn" data-a="inew">Importar outro arquivo</button><button class="btn" data-a="view" data-v="lanc">Ver lançamentos</button></div>${ent}</section>`}
   const m=imp.map,colName=i=>(imp.head[i]||'Coluna '+(i+1)).slice(0,40),sel=(k,t,none)=>`<label>${t}<select data-m="${k}">${none?opt('-1',none,String(m[k])):m[k]<0?opt('-1','Escolha a coluna','-1'):''}${[...Array(imp.W).keys()].map(i=>opt(String(i),colName(i),String(m[k]))).join('')}</select></label>`;
   const sample=imp.raw?.find(r=>readDate(r[m.date]??''))||imp.raw?.[0];
-  const cd=card&&S.card[imp.dest.slice(2)],ref=l?.length&&cd?[...l].map(r=>r.date).sort().at(-1):'',ims=ref?[-2,-1,0,1,2].map(k=>addM(invMonth(ref,cd),k)):[];
+  const cd=card&&S.card[imp.dest.slice(2)],ref=l?.length&&cd?[...l].map(r=>r.date).sort().at(-1):'',i0=ref?num(invMonth(ref,cd)):0,i1=imp.im?num(imp.im):i0,ia=Math.min(i0,i1)-2,ib=Math.max(i0,i1,num(ymOf(today())))+6,ims=ref?[...Array(ib-ia+1).keys()].map(k=>toYm(ia+k)):[],fora=imp.im&&l?l.filter(r=>r.on&&r.date&&invMonth(r.date,cd)!==imp.im).length:0;
   return h+`<form class="im sec ${hidden?'hid':''}" novalidate><p class="cap" style="margin:0">Aceita CSV e OFX. O arquivo é lido só neste aparelho e nada é gravado antes de você confirmar.</p>
   <div class="i2"><label>Conta ou cartão<select id="idest"><optgroup label="Contas">${accs.map(a=>opt('a:'+a.id,a.name,imp.dest)).join('')}</optgroup><optgroup label="Cartões">${cs.map(c=>opt('c:'+c.id,c.name,imp.dest)).join('')}</optgroup></select></label>
-  <div class="fi"><span>Arquivo</span><label class="btn ${l?'':'pri'}">${l||imp.err?'Trocar arquivo':'Escolher arquivo'}<input type="file" id="ifile" accept=".csv,.ofx,.txt,text/csv,application/x-ofx"></label><em>${esc(imp.name||'')}</em></div></div>
+  <div class="fi"><span>Arquivo</span><label class="btn ${l?'':'pri'}">${l||imp.err?'Trocar arquivo':'Escolher arquivo'}<input type="file" id="ifile" ${matchMedia('(pointer:coarse)').matches?'':'accept=".csv,.ofx,.txt,text/csv,application/x-ofx"'}></label><em>${esc(imp.name||'')}</em></div></div>
   ${imp.err?`<p class="warn" role="alert">${esc(imp.err)}</p>`:''}
   ${l?`${imp.raw?`<details class="ler" data-k="ler" ${imp.sure?'':'open'}><summary>${ic('r')}Como ler o arquivo</summary><div class="i4">${sel('date','Data')}${sel('desc','Descrição','Nenhuma')}${sel('val','Valor','Usar entrada e saída')}${m.val<0?sel('cin','Entrada','Nenhuma')+sel('cout','Saída','Nenhuma'):sel('dc','Coluna de débito ou crédito','Nenhuma')}
     <label>Casas decimais<select data-m="dec">${opt('','Detectar em cada valor',m.dec)}${opt(',','Vírgula: 1.234,56',m.dec)}${opt('.','Ponto: 1,234.56',m.dec)}</select></label></div>${sample?`<p class="cap">Exemplo de linha: ${sample.slice(0,8).map(x=>esc(String(x).slice(0,40))||'vazio').join(' | ')}. Mudar a leitura refaz a lista abaixo.</p>`:''}</details>`:''}
   <div class="i2">${imp.raw?`<label>${card?'Na fatura, valor positivo é':'Valor positivo é'}<select id="iflip">${card?opt('1','Compra',imp.flip?'1':'0')+opt('0','Estorno ou pagamento',imp.flip?'1':'0'):opt('0','Dinheiro que entrou',imp.flip?'1':'0')+opt('1','Dinheiro que saiu',imp.flip?'1':'0')}</select></label>`:''}
-  ${card?`<label>Colocar na fatura de<select id="iim">${opt('','Automática, pela data da compra',imp.im||'')}${ims.map(x=>opt(x,mName(x)+' de '+x.slice(0,4),imp.im||'')).join('')}</select></label>`:`<label class="ck"><input type="checkbox" id="ikeep" ${imp.keep?'checked':''}><span>Manter o saldo de hoje<small>Marque se o saldo da conta já está certo e o extrato é só histórico.</small></span></label>`}</div>
+  ${card?`<label>Colocar na fatura de<select id="iim">${opt('','Separar pela data de cada compra',imp.im||'')}${ims.map(x=>opt(x,mName(x)+' de '+x.slice(0,4),imp.im||'')).join('')}</select><small class="cap">${fora?`${fora} ${fora===1?'linha tem data':'linhas têm data'} de outra fatura. É normal em parcelas. Se o arquivo junta várias faturas, escolha separar pela data.`:imp.im?'Confira se é o mês do vencimento.':'O arquivo parece juntar várias faturas.'}</small></label>`:`<label class="ck"><input type="checkbox" id="ikeep" ${imp.keep?'checked':''}><span>Manter o saldo de hoje<small>Marque se o saldo da conta já está certo e o extrato é só histórico.</small></span></label>`}</div>
   ${warn}${imp.entered?.length?`<div class="acts" style="margin-top:12px">${und}</div>${ent}`:''}
   <div class="rh" style="margin-top:28px"><h2>Conferir ${l.length} ${l.length===1?'linha':'linhas'}</h2>${l.length?`<button type="button" class="lk" data-a="iall">${l.every(r=>r.on)?'Desmarcar todas':'Marcar todas'}</button>`:''}</div>
   ${l.length?`<p class="cap">${l.some(r=>r.dup)?`${l.filter(r=>r.dup).length} ${l.filter(r=>r.dup).length===1?'linha começou desmarcada, por parecer repetida ou não ser um lançamento':'linhas começaram desmarcadas, por parecerem repetidas ou não serem lançamentos'}. `:''}${imp.bad?`${imp.bad} ${imp.bad===1?'linha do arquivo foi ignorada':'linhas do arquivo foram ignoradas'} por não ter data ou valor. `:''}${imp.over?`O arquivo tem mais ${imp.over} linhas além das ${MAXROWS} primeiras, que ficaram de fora. `:''}Valor negativo é ${card?'compra':'despesa'}, positivo é ${card?'estorno':'receita'}.</p>
@@ -1011,9 +1032,9 @@ function impChange(e){ // mudanças nos campos da tela
     if(e.type==='change'&&f!=='desc'&&f!=='cat'){const key=f;row.outerHTML=impRow(r,i);document.querySelector(`.ir[data-r="${i}"] [data-f=${key}]`)?.focus({preventScroll:true})}
     $('ibar').innerHTML=impBar();return}
   if(t.dataset.m){imp.map[t.dataset.m]=t.dataset.m==='dec'?t.value:+t.value;if(t.dataset.m==='val'&&imp.map.val>=0)imp.map.cin=imp.map.cout=-1;build(true);return render()}
-  if(t.id==='idest'){const was=imp.dest[0];imp.dest=t.value;imp.im='';if(imp.raw)build(was!==imp.dest[0]);else if(imp.list)mark(true);return render()}
+  if(t.id==='idest'){const was=imp.dest[0];imp.dest=t.value;imp.im='';imp.imu=0;if(imp.raw)build(was!==imp.dest[0]);else if(imp.list){if(imp.dest[0]==='c')imp.im=faturaDoArquivo();mark(true)}return render()}
   if(t.id==='iflip'){imp.flip=t.value==='1';build(false);return render()}
-  if(t.id==='iim')imp.im=t.value;
+  if(t.id==='iim'){imp.im=t.value;imp.imu=1;const was=imp.list.map(r=>r.dup);mark();imp.list.forEach((r,i)=>{if(r.dup!==was[i])r.on=!r.dup});return render()}
   if(t.id==='ikeep'){imp.keep=t.checked;$('ibar').innerHTML=impBar()}}
 // estado guardado entre versões da página; o conteúdo bruto fica de fora quando é grande
 function impState(){
@@ -1109,6 +1130,25 @@ async function pay(d){
   try{if(d.c){const id=d.c+'_'+d.m;if(S.inv[id])await commit([['inv',id,null]],'Pagamento desfeito.');else open('inv',{c:d.c,m:d.m})}
   else{const t=S.tx[d.id],o=t&&occ(t,d.m);if(o&&!o.paid&&!t.acc&&t.type!=='t'&&live('acc').length)open('pg',{id:t.id,m:d.m});else if(o){const n=!o.paid;let x={...t};if(t.rep){x.ov={...t.ov};if(n)x.ov[o.key]='p';else delete x.ov[o.key]}else x.paid=n;
     await commit([['tx',t.id,x]],n?(t.type==='r'?'Marcado como recebido.':'Marcado como pago.'):'Voltou para pendente.')}}}finally{busy.delete(k)}}
+/* Botão voltar do Android. O histórico tem três degraus: 0 pergunta se quer sair, 1 é o Início, 2 é qualquer outra tela.
+   Os degraus só são criados depois de um toque, senão o navegador os pula. Aqui a pergunta não é um <dialog>, porque o
+   voltar fecharia a janela em vez de sair. */
+let nivel=history.state?.n||0,volto=false;
+const sobe=n=>{while(nivel<n)history.pushState({n:++nivel},'')};
+function trilha(){
+  if(!loaded||volto||!$('sai').hidden||!nivel&&navigator.userActivation?.hasBeenActive===false)return;
+  const q=view!=='inicio'||pop?2:1;if(nivel>q){volto=true;history.go(q-nivel)}else sobe(q)}
+const fica=()=>{if($('sai').hidden)return;$('sai').hidden=true;trilha()};
+addEventListener('popstate',e=>{
+  const de=nivel;nivel=e.state?.n||0;if(volto){volto=false;return trilha()}if(!loaded)return;
+  // navegadores antigos não fecham a janela no voltar: fecha aqui e continua na mesma tela
+  const j=['dlg','mais'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
+  if(pop||view!=='inicio'){view='inicio';return go()}
+  if(!nivel){$('saip').textContent='Se tocar em voltar de novo, o app fecha.';$('sai').hidden=false;$('sai').querySelector('.pri').focus({preventScroll:true})}});
+$('sai').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;
+  if(v==='sair'){window.close();setTimeout(()=>{$('saip').textContent='Agora toque em voltar mais uma vez para fechar.'},250)}else if(v||e.target===$('sai'))fica()});
+$('sai').addEventListener('keydown',e=>{if(e.key==='Escape')fica()});
+document.addEventListener('click',()=>trilha());
 const go=()=>{bk='';more=false;pop=false;render(true);scrollTo(0,0)};
 const vai=m=>{ym=m;mode='m';pop=false;render(true)};
 document.addEventListener('click',e=>{
@@ -1118,7 +1158,7 @@ document.addEventListener('click',e=>{
   folga(){folga=+d.v;guarda('folga',d.v);poeFolga();render()},
   async fs(){modoFs=d.v;guarda('fs',d.v);render();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});if(modoFs!=='0')cheia(true)},
   hide(){hidden=!hidden;guarda('hide',hidden?'1':'0');render()},theme(){root.dataset.theme=d.v||(escuro()?'light':'dark');guarda('theme',root.dataset.theme);render()},col(){col=!recolhido();guarda('menu',col?'1':'0');shell();refocus(keyOf(b))},
-  view(){$('mais').close();view=d.v;if(d.f)flt=d.f;go()},flt(){flt=d.v;bk='';more=false;render()},pt(){pt=d.v;bk='';more=false;render()},bk(){bk=bk===d.v?'':d.v;more=false;render()},more(){more=!more;render()},allfix(){allFix=!allFix;render()},
+  view(){$('mais').close();view=d.v;if(view==='importar'&&imp?.fat&&!imp.busy)imp=null;if(d.f)flt=d.f;go()},flt(){flt=d.v;bk='';more=false;render()},pt(){pt=d.v;bk='';more=false;render()},bk(){bk=bk===d.v?'':d.v;more=false;render()},more(){more=!more;render()},allfix(){allFix=!allFix;render()},
   sel(){selCard=d.id;render()},fat(){selCard=d.c;ym=d.m;mode='m';view='cartoes';go()},cofre(){selGoal=d.id;view='cofre';go()},day(){selDay=d.v;render();if(innerWidth<760)$('dia').scrollIntoView({block:'nearest'})},
   mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs()}`;m.showModal()},xmais(){$('mais').close()},
   new(){if(d.p)return open('tx',{p:d.p});open('tx');if(d.v==='t'){$('tyt').checked=true;return sync('type')}if(d.v){const e=$('ty'+(d.v==='c'?'d':d.v));e.checked=true;if(d.v!=='c'){$('rep').value='m';$('paid').checked=false}sync('type');if(d.v==='c'){const c=[...$('acc').options].find(o=>o.value.startsWith('c:'));if(c){$('acc').value=c.value;$('rep').value='p'}sync('acc')}}},
@@ -1127,7 +1167,7 @@ document.addEventListener('click',e=>{
   dx(){const t=S.tx[d.id];if(!t)return;if(t.rep)open('dx',{id:d.id,k:d.k,m:d.m});else commit([['tx',t.id,null]],'Excluído.')},
   conf(){confAcc=d.id;confTxt='';confVal=null;render();$('cf').scrollIntoView({block:'start'});$('cfv').focus({preventScroll:true})},sug(){aplicar(+d.v)},ajuste(){lancarAjuste()},
   sim(){sim.by=d.by||sim.by;view='sim';go()},simbuy:simBuy,simgoal:simGoal,
-  irun:runImport,iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
+  irun:runImport,iok(){imp=null;render()},impf(){if(imp?.busy)return toast('Ainda estou gravando a importação anterior.');if(!(imp?.fat&&imp.list&&imp.dest==='c:'+d.id))imp={dest:'c:'+d.id,fat:1};imp.ver=ym;view='importar';go()},iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
   pay(){pay({...d})},del,close,csv,undo(){const u=undo;if(u){undo=null;commit(u,'Desfeito.',true)}}
 })[d.a]?.()});
 document.addEventListener('keydown',e=>{

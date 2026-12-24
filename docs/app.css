@@ -556,6 +556,12 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 .cad.fx .sd{display:none}}
 @media(min-width:1180px){.cad.fx{grid-template-columns:300px minmax(0,1fr)}
 .nfx{display:none}}
+#sai{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgb(10 12 22/.62)}
+#sai[hidden]{display:none}
+#sai>div{width:min(100%,380px);padding:24px 22px 20px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--nav);border-radius:22px}
+#sai h2{font-size:19px}#sai p{margin:8px 0 20px;color:var(--mut)}#sai .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap}
+.feito{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:16px}
+.feito>.i{width:22px;height:22px;color:var(--grn);flex:none}.feito p{flex:1;min-width:0}.feito .acts{width:100%}.feito .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap;padding-inline:12px}
 /* importar */
 .im{display:block}
 .i2,.i4{display:grid;gap:16px;margin-top:18px;align-items:start}
