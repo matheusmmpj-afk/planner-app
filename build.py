@@ -64,7 +64,7 @@ W('index.html',f'''<!DOCTYPE html>
 </html>
 ''')
 W('manifest.webmanifest',json.dumps({"id":"./","name":"Finvisto","short_name":"Finvisto","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#073b32","theme_color":"#0d2c26","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},indent=1))
-for n in('icon-192','icon-512','icon-mask'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
+for n in('icon-192','icon-512','icon-mask','badge'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
 F=['index.html','app.css','app.js','cloud.js','config.js','jakarta.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
@@ -83,7 +83,7 @@ async function avisa(){{
   const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>f(x)&&!E[p+x.k]);
   const G=[['h',nv('h',x=>x.d===hj),'Hoje vence: ','contas vencem hoje'],['a',nv('a',x=>x.d===am),'Amanhã vence: ','contas vencem amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Venceu e está em aberto: ','contas venceram e estão em aberto']];
   for(const[i,[p,l,um,mt]]of G.entries()){{if(!l.length)continue;foi++;const e=l.some(x=>x.e);
-    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o Finvisto.'),icon:'icon-192.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
+    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o Finvisto.'),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
     for(const x of l)E[p+x.k]=x.d}}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E);return foi}}
 self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
@@ -91,7 +91,7 @@ self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(a
 self.addEventListener('push',e=>e.waitUntil((async()=>{{
   if(!await caches.has(AV)||Notification.permission!=='granted')return;
   const foi=await avisa().catch(()=>0);await(await caches.open(AV)).put('./__envio',new Response(JSON.stringify(Date.now())));
-  if(!foi)await self.registration.showNotification('Finvisto: nada novo hoje',{{body:'Nenhum aviso novo de vencimento.',icon:'icon-192.png',tag:'dia',silent:true,lang:'pt-BR'}})}})()));
+  if(!foi)await self.registration.showNotification('Finvisto: nada novo hoje',{{body:'Nenhum aviso novo de vencimento.',icon:'icon-192.png',badge:'badge.png',tag:'dia',silent:true,lang:'pt-BR'}})}})()));
 self.addEventListener('notificationclick',e=>{{e.notification.close();e.waitUntil(self.clients.matchAll({{type:'window'}}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))}});
 ''')
 print('ok',v,{f:os.path.getsize('docs/'+f)//1024 for f in F})

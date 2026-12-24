@@ -4,8 +4,11 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=26;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=27;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
+const samsung=/SamsungBrowser/.test(navigator.userAgent);
+if(samsung){document.querySelector('link[rel=manifest]')?.remove();const m=document.createElement('meta');m.name='mobile-web-app-capable';m.content='yes';document.head.append(m)}
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 let auth,fs,user=null,abre;const aberto=new Promise(r=>abre=r),last={};
@@ -95,7 +98,7 @@ const avDentro=()=>{
   if(!temAv)return'<p>Este navegador não mostra avisos.</p>';
   if(Notification.permission==='denied')return'<p>Os avisos estão bloqueados para o Finvisto. '+avCaminho+'</p>';
   if(!avOn())return'<p>Receba um aviso na véspera e no dia do vencimento. Ele mostra só o nome da conta, sem o valor.</p>'+(avPasso?`<p role="status"><b>${avPasso==='pede'?'Esperando sua resposta. Toque em Permitir na pergunta do celular.':avPasso==='mudo'?'O celular não mostrou a pergunta. '+avCaminho:'Sem a permissão, não dá para avisar. Toque de novo e escolha Permitir.'}</b></p>`:'')+`<div class="acts top"><button type="button" class="btn pri" data-n="avliga" ${avPasso==='pede'?'disabled':''}>${avPasso&&avPasso!=='pede'?'Tentar de novo':'Ativar avisos'}</button></div>`;
-  return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos. Este navegador não checa as contas com o app fechado: para isso, use o envio diário, abaixo.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>${envTela()}`};
+  return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos. Este navegador não checa as contas com o app fechado: para isso, use o envio diário, abaixo.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>${samsung?'<p class="cap">No Samsung Internet, os avisos podem não chegar se o Finvisto estiver instalado como aplicativo. Desinstale e use o atalho: menu do navegador, Adicionar página a, Tela inicial. Seus dados continuam na nuvem.</p>':''}${envTela()}`};
 /* Envio diário: o GitHub acorda o app às 8h com um toque vazio (avisos/envia.mjs) e o sw.js avisa pela lista do aparelho.
    O código tem a chave que autoriza o envio: só existe na memória até a pessoa colar no segredo do GitHub. */
 let envCod='',envVisto=0,envCaiu=false,envDiz='';
@@ -128,7 +131,7 @@ async function avLiga(){
   if(p==='granted')return avPronto();avPasso=p==='denied'?'':'fechou';avPinta()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!$('avz'))return;if(avPasso&&avOn())avPronto();else if(avPasso!=='pede')avPinta()});
 async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);LS.del('envio');envCod='';envVisto=0;const reg=await navigator.serviceWorker.getRegistration();await(await reg?.pushManager?.getSubscription())?.unsubscribe();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
-async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? Nas Configurações do celular, em Aplicativos, permita as notificações do Finvisto e do navegador que você usa.')}catch{toast('O navegador não mostrou o aviso.')}}
+async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',badge:'badge.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? '+(samsung?'Veja a orientação sobre o Samsung Internet, logo abaixo.':'Nas Configurações do celular, em Aplicativos, permita as notificações do Finvisto e do navegador que você usa.'))}catch{toast('O navegador não mostrou o aviso.')}}
 
 /* ---------- Google Agenda ----------
    A permissão calendar.app.created só alcança agendas criadas pelo planner: as outras ficam invisíveis para ele.
