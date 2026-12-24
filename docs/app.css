@@ -564,6 +564,14 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 .feito>.i{width:22px;height:22px;color:var(--grn);flex:none}.feito p{flex:1;min-width:0}.feito .acts{width:100%}.feito .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap;padding-inline:12px}
 .fal{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fal small{grid-column:1/-1}.fal .ib{width:50px;height:50px;background:var(--nav);color:#fff;border-color:var(--nav)}
 .fal .ib[aria-pressed=true]{background:var(--red);border-color:var(--red);animation:ouve 1.2s ease-in-out infinite}@keyframes ouve{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.fal .ib{animation:none!important}}
+/* subcategorias e tela de escolha */
+.fa .btn{white-space:nowrap}@media(max-width:359px){.fa .btn{padding-inline:12px}}
+#catL{position:relative}#catL .cpk{position:absolute;left:0;right:0;top:0;height:78px;z-index:1;border-radius:13px}#catL .cpk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#subl{display:grid;gap:8px;margin:10px 0}.sbl{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center}.sbl .se{text-align:center;padding:0;font-size:20px}
+.cpl{display:grid;gap:18px;margin:14px 0 6px}.cpl section{display:grid;gap:10px}.cpl section>div{display:flex;flex-wrap:wrap;gap:8px;padding-left:12px;border-left:2px solid var(--line)}
+.cpl button:not(.pri){min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--in);font-size:14.5px;font-weight:550;text-align:left}
+.cpl .cpg:not(.pri){font-weight:700;font-size:16px;justify-self:start}.cpl button[aria-pressed=true]{background:var(--nav);border-color:var(--nav);color:#fff}
+.cpl .nv2{display:inline-flex;align-items:center;gap:6px;border-style:dashed!important;color:var(--mut)}.cpl .nv2 .i{width:16px;height:16px}.cpl .nv2[hidden]{display:none}.cpl .sbl{width:100%}
 /* classificar */
 .cls{display:grid;margin:12px 0}.cls label{display:grid;gap:8px;padding:13px 0;border-top:1px solid var(--line)}.cls strong{display:block;overflow-wrap:anywhere}.cls small{color:var(--mut);font-size:13px}
 @media(min-width:600px){.cls label{grid-template-columns:1fr 230px;align-items:center}}
