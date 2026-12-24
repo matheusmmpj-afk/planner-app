@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=24;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=25;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -108,8 +108,10 @@ async function avLe(){if(!avOn())return;try{const r=await(await caches.open(AV))
 async function avPronto(){avPasso='';avFundo='';avPinta();await avGuarda().catch(()=>{});avLe()}
 async function avLiga(){
   LS.set('avisos','1');avPasso='pede';avPinta(); // fica marcado: se a permissão vier depois, pelas configurações, liga sozinho
-  const t=setTimeout(()=>{if(avPasso==='pede'){avPasso='mudo';avPinta()}},8000);let p;
-  try{p=await Notification.requestPermission()}catch{p='denied'}clearTimeout(t);
+  const t=setTimeout(()=>{window.semCheia=false;if(avPasso==='pede'){avPasso='mudo';avPinta()}},8000);let p;
+  // Em tela cheia a pergunta do navegador pode não aparecer: sai antes e só volta depois da resposta.
+  window.semCheia=true;try{if(document.fullscreenElement)await prazo(document.exitFullscreen(),1500)}catch{}
+  try{p=await Notification.requestPermission()}catch{p='denied'}clearTimeout(t);window.semCheia=false;
   if(p==='granted')return avPronto();avPasso=p==='denied'?'':'fechou';avPinta()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!$('avz'))return;if(avPasso&&avOn())avPronto();else if(avPasso!=='pede')avPinta()});
 async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);const reg=await navigator.serviceWorker.getRegistration();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}

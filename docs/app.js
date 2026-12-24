@@ -651,7 +651,7 @@ const poeFolga=()=>root.style.setProperty('--fsb',(document.fullscreenElement&&m
 document.addEventListener('fullscreenchange',poeFolga);
 const cheia=aviso=>{if(document.fullscreenElement)return;const nao=()=>{if(aviso)toast('O navegador não liberou a tela cheia aqui.')};try{document.documentElement.requestFullscreen({navigationUI:modoFs==='2'?'hide':'show'}).catch(nao)}catch{nao()}};
 document.addEventListener('click',e=>{
-  if(modoFs==='0'||document.fullscreenElement||!podeFs()||e.target.closest('input,select,textarea,label,dialog,[data-a=fs]'))return;
+  if(modoFs==='0'||document.fullscreenElement||!podeFs()||window.semCheia||e.target.closest('input,select,textarea,label,dialog,[data-a=fs],[data-n]'))return;
   setTimeout(()=>{if(!document.querySelector('dialog[open]'))cheia()})});
 try{const t=localStorage.getItem('theme');if(t==='dark'||t==='light')root.dataset.theme=t;const c=localStorage.getItem('menu');if(c)col=c==='1'}catch{}
 const recolhido=()=>col??innerWidth<1180;
