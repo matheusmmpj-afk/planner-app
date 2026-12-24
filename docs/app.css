@@ -570,6 +570,7 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 @media(prefers-reduced-motion:reduce){.vz .ib{animation:none!important}}
 .cvs .ro{display:flex;align-items:center;gap:12px}.cvs .ro .x{flex:1;min-width:0}.cvs .ro strong,.cvs .ro small{display:block}.cvs .ro small{color:var(--mut)}.cvs .btn{white-space:nowrap}
 .dxo{display:grid;gap:10px}.dxo .ck{border:1px solid var(--line);background:var(--in);border-radius:14px;padding:12px 14px;margin:0}.dxo .ck:has(:checked){border-color:var(--focus)}.dxo small{display:block}.dxo .ck input{flex:none;width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--focus)}.dxo .ck>span{flex:1;min-width:0}
+.dul,#dusL{display:grid;gap:12px}.dul[hidden],#dusL[hidden]{display:none}
 /* subcategorias e tela de escolha */
 .fa .btn{white-space:nowrap}@media(max-width:359px){.fa .btn{padding-inline:12px}}
 #catL{position:relative}#catL .cpk{position:absolute;left:0;right:0;top:0;height:78px;z-index:1;border-radius:13px}#catL .cpk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

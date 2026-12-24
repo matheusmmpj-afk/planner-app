@@ -51,6 +51,16 @@ function invMonth(date,c){const m=ymOf(date),cl=Math.min(c.close,dim(m));return 
 const dueDate=(c,m)=>dateIn(m,c.due);
 const closeDate=(c,m)=>dateIn(addM(m,c.due>c.close?0:-1),c.close);
 const invPaid=(card,m)=>!!S.inv[card+'_'+m];
+// feriados nacionais do ano; a Sexta-feira Santa vem da Páscoa. Carnaval e Corpus Christi são ponto facultativo e ficam de fora
+const FER={};
+function feriados(y){if(FER[y])return FER[y];const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,f=(b+8)/25|0,g=(b-f+1)/3|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114,pas=y+'-'+p2(n/31|0)+'-'+p2(n%31+1);
+  return FER[y]=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15',...(y>2023?['11-20']:[]),'12-25'].map(x=>y+'-'+x).concat(addD(pas,-2)))}
+// n-ésimo dia útil do mês (-1 é o último). sab: sábado conta; se cair no sábado, vale o dia útil de antes, que é quando o banco paga
+function diaUtil(m,n,sab){
+  const F=feriados(+m.slice(0,4)),L=[...Array(dim(m)).keys()].map(i=>dateIn(m,i+1)).filter(d=>!F.has(d)).map(d=>[d,new Date(+m.slice(0,4),+m.slice(5,7)-1,+d.slice(8)).getDay()]).filter(x=>x[1]&&(sab||x[1]<6));
+  let i=n<0?L.length-1:Math.min(n,L.length)-1;if(L[i][1]===6)i+=i?-1:1;return L[i][0]}
+const dataM=(t,k)=>t.du?diaUtil(k,t.du,t.dus):dateIn(k,+t.date.slice(8));
+const duNome=t=>t.du<0?'último dia útil':t.du+'º dia útil';
 // valor de um mês: o confirmado (vs), senão o da série, que pode ser só estimativa (est)
 const valM=(t,k)=>t.vs?.[k]??t.val;
 // ocorrência de um lançamento no mês m. ov: {'AAAA-MM':'p' pago | 'x' excluído}
@@ -61,7 +71,7 @@ function occ(t,m){
   if(t.rep==='m'&&t.end&&key>t.end)return null;
   const o=t.ov?.[key];if(o==='x')return null;
   const pg=t.card?invPaid(t.card,m):t.rep?o==='p':!!t.paid;
-  return{...t,val:valM(t,key),est:!!t.est&&!pg&&t.vs?.[key]===undefined,i,key,m,date:i?dateIn(key,+t.date.slice(8)):t.date,lbl:t.rep==='p'?(t.k0+i)+'/'+t.of:t.lbl,
+  return{...t,val:valM(t,key),est:!!t.est&&!pg&&t.vs?.[key]===undefined,i,key,m,date:i?dataM(t,key):t.date,lbl:t.rep==='p'?(t.k0+i)+'/'+t.of:t.lbl,
     paid:pg}}
 const month=m=>Object.values(S.tx).map(t=>occ(t,m)).filter(Boolean);
 const invTotal=(card,m)=>sum(Object.values(S.tx).filter(t=>t.card===card).map(t=>occ(t,m)).filter(Boolean),o=>o.val);
@@ -198,7 +208,7 @@ const onde=o=>{const n=i=>S.acc[i]&&accName(S.acc[i]);return o.inv?'Fatura do ca
 const mais=o=>o.type==='r'?'+'+fmt(o.val):o.type==='t'?fmt(o.val):o.val<0?'+'+fmt(-o.val):'−'+fmt(o.val);
 function row(o,plano){ // linha de lançamento; plano: valor sem sinal, nas listas de contas em aberto
   const s=o.inv||o.type==='t'?onde(o):plano?`${allCats()[o.cat]?.name||'Sem categoria'} · ${o.m===ym&&!isY()?'dia '+ +o.date.slice(8):dl(o.date)}`:`${catShow(o)} · ${onde(o)}`;
-  return`<div class="ro row">${o.card?plano?'<span class="tick"></span>':'':tick(o)}<button type="button" class="nm x" data-a="${o.inv?'fat':'edit'}" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${esc(s)}${o.est?' · valor estimado':''}${o.note?` · ${esc(o.note)}`:''}</small></span><span class="y"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${plano?fmt(o.val):mais(o)}</b>${o.card&&!plano?`<span class="tg">${dm(o.date)}</span>`:stat(o)}</span></button></div>`}
+  return`<div class="ro row">${o.card?plano?'<span class="tick"></span>':'':tick(o)}<button type="button" class="nm x" data-a="${o.inv?'fat':'edit'}" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${esc(s)}${o.du?' · '+duNome(o):''}${o.est?' · valor estimado':''}${o.note?` · ${esc(o.note)}`:''}</small></span><span class="y"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${plano?fmt(o.val):mais(o)}</b>${o.card&&!plano?`<span class="tg">${dm(o.date)}</span>`:stat(o)}</span></button></div>`}
 const purch=o=>`<div class="ro"><button type="button" class="nm x" data-a="edit" ${dat(o)}>${cem(o.cat,o.sub)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(catShow(o))}</small></span><span class="y"><b>${o.val<0?'+'+fmt(-o.val):fmt(o.val)}</b></span></button></div>`;
 const byCat=os=>{const m={};os.filter(o=>o.type==='d').forEach(o=>{const k=allCats()[o.cat]?o.cat:'';m[k]=(m[k]||0)+o.val});return Object.entries(m).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])};
 function donut(os,none){
@@ -237,7 +247,7 @@ function settled(){ // tudo o que já mexeu nas contas ativas, com as mesmas reg
   const eff=t=>t.type==='t'?(on.has(t.to)?t.val:0)-(on.has(t.acc)?t.val:0):on.has(t.acc)?(t.type==='r'?t.val:-t.val):0;
   for(const t of Object.values(S.tx)){if(t.card)continue;
     if(!t.rep){if(t.paid)add(t.date,eff(t),t.desc,t)}
-    else for(const k in t.ov||{})if(t.ov[k]==='p')add(k===ymOf(t.date)?t.date:dateIn(k,+t.date.slice(8)),eff({...t,val:valM(t,k)}),t.desc,t)}
+    else for(const k in t.ov||{})if(t.ov[k]==='p')add(k===ymOf(t.date)?t.date:dataM(t,k),eff({...t,val:valM(t,k)}),t.desc,t)}
   for(const v of Object.values(S.inv))if(on.has(v.acc)){const c=S.card[v.card];
     add(v.on||(c?dueDate(c,v.m):v.m+'-01'),-invTotal(v.card,v.m),'Fatura '+(c?cardName(c):''),{inv:1,id:v.card})}
   return out}
@@ -323,7 +333,7 @@ const janela=(t,...h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class
 const fixRows=()=>{const all=month(ym).filter(fixo).sort((a,b)=>a.date<b.date?-1:1),old=pend(ym).filter(o=>!o.inv&&fixo(o)&&o.m<ym);return{all,old,rows:[...old,...all]}};
 function tabela(l,fx){
   return`<table><thead><tr><th><span class="sr">Baixa</span></th><th>${fx?'Nome':'Descrição'}</th><th>Categoria</th><th>${fx?'Dia':'Data'}</th><th class="n">Valor</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>${l.map(o=>{const u=fx?rise(S.tx[o.id],o.m):0;
-    return`<tr class="row"><td>${o.card?'':tick(o)}</td><td><button type="button" class="nm" data-a="edit" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small><span class="so">${esc(allCats()[o.cat]?.name||'Sem categoria')} · ${fx&&o.m===ym?'dia '+ +o.date.slice(8):dl(o.date)}${o.est?' · valor estimado':''}</span><span class="dk">${!fx&&o.rep==='m'?'Todo mês · ':''}${esc(o.note||(o.card?'Cartão '+onde(o):onde(o)))}</span></small></span></button></td><td class="hh">${tag(o.cat)}</td><td class="hh">${fx&&o.m===ym?+o.date.slice(8):dm(o.date)}</td>
+    return`<tr class="row"><td>${o.card?'':tick(o)}</td><td><button type="button" class="nm" data-a="edit" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small><span class="so">${esc(allCats()[o.cat]?.name||'Sem categoria')} · ${fx&&o.m===ym?'dia '+ +o.date.slice(8):dl(o.date)}${o.du?' · '+duNome(o):''}${o.est?' · valor estimado':''}</span><span class="dk">${!fx&&o.rep==='m'?'Todo mês · ':''}${esc(o.note||(o.card?'Cartão '+onde(o):onde(o)))}</span></small></span></button></td><td class="hh">${tag(o.cat)}</td><td class="hh">${fx&&o.m===ym?+o.date.slice(8):dm(o.date)}</td>
     <td class="n"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${fmt(o.val)}</b><div class="so">${stat(o)}</div>${u?btn('hist',ic('up')+signed(u),'tg w hs',`data-id="${esc(o.id)}" data-m="${o.m}" aria-label="${esc(o.desc)} subiu ${fmt(u)}, ver histórico"`):''}</td><td class="hh">${stat(o)}</td><td class="hh"><div class="ac">${fx?btn('hist',ic('bars'),'',`data-id="${esc(o.id)}" data-m="${o.m}" aria-label="Histórico de preço de ${esc(o.desc)}"`):''}${btn('dx',ic('bin'),'',`${dat(o)} aria-label="Excluir ${esc(o.desc)}"`)}</div></td></tr>`}).join('')}</tbody></table>`}
 
 /* ---------- contas em aberto, por prazo ---------- */
@@ -721,6 +731,8 @@ tx({id,k,m,p}){
   ${t?.rep?`<div><p class="hint">${t.rep==='p'?'Parcela '+esc(o.lbl):'Lançamento fixo mensal'}. Aplicar a:</p>${seg('sc','Aplicar a',[['sc1','1','Só este'],['sc2','2','Este e os próximos']],'1')}</div>`:
   t?'':`<label ${p==='f'?'hidden':''}>Repetição<select id="rep"><option value="">Não repete</option><option value="m" ${p==='f'?'selected':''}>Fixo, todo mês</option><option value="p">Parcelado</option></select></label>
   <div class="f2" id="pB"><label>Total de parcelas<input id="of" type="number" inputmode="numeric" min="2" max="480" value="2"></label><label>Começa na parcela<input id="k0" type="number" inputmode="numeric" min="1" max="480" value="1"></label></div>${p==='f'?'<p class="hint">Repete todo mês a partir desta data.</p>':''}`}
+  <div id="duL" class="dul" hidden><label>Quando cai<select id="du"><option value="">Sempre no mesmo dia</option>${[1,2,3,4,5,6,7,8,9,10,-1].map(n=>opt(n,n<0?'Último dia útil':n+'º dia útil',t?.du||'')).join('')}</select></label>
+  <div id="dusL"><label class="ck"><input type="checkbox" id="dus" ${t?.dus?'checked':''}><span>Contar sábado como dia útil<small>Se cair no sábado, vale a sexta.</small></span></label><p class="hint" id="duH" role="status"></p></div></div>
   <label class="ck" id="estL" data-r="${t?.rep||''}" hidden><input type="checkbox" id="est" ${t?.est?'checked':''}><span>Valor estimado<small>No dia do vencimento, o planner pede o valor certo.</small></span></label>
   <label>Observação (opcional)<input id="note" maxlength="120" autocomplete="off" value="${esc(o?.note)}"></label>
   <label class="ck" id="negL"><input type="checkbox" id="neg" ${o?.val<0?'checked':''}>É estorno ou abatimento</label>
@@ -1260,10 +1272,17 @@ function sync(id){ // campos dependentes do lançamento
     if(s&&s!=='|'&&c.value!==s&&first){c.insertAdjacentHTML('beforeend',opt(s,s.replace(/^.*\|/,'')||allCats()[s.slice(0,-1)]?.name||'Categoria removida',s));c.value=s}}
   $('cg').hidden=$('cg').disabled=ty!=='d';if(ty!=='d'&&$('acc').value.startsWith('c:'))$('acc').selectedIndex=$('acc').options.length>1&&$('acc').options[1].value.startsWith('a:')?1:0;
   const card=$('acc').value.startsWith('c:')?S.card[$('acc').value.slice(2)]:null,rep=$('rep')?.value;
-  $('catL').hidden=tr;$('toL').hidden=!tr;$('negL').hidden=ty!=='d';$('al').textContent=tr?'Da conta':'Conta ou cartão';$('cardB').hidden=!card;$('paidL').hidden=!!card;$('estL').hidden=tr||(rep??$('estL').dataset.r)!=='m';if(id==='est'&&$('sc2'))$('sc2').checked=true;
+  $('catL').hidden=tr;$('toL').hidden=!tr;$('negL').hidden=ty!=='d';$('al').textContent=tr?'Da conta':'Conta ou cartão';$('cardB').hidden=!card;$('paidL').hidden=!!card;$('estL').hidden=tr||(rep??$('estL').dataset.r)!=='m';if(/^(est|dus?)$/.test(id)&&$('sc2'))$('sc2').checked=true;
   $('paidT').textContent=ty==='r'?'Já recebido':tr?'Já feita':'Já pago';if($('pB'))$('pB').hidden=rep!=='p';$('vl').textContent=rep==='p'?'Valor de cada parcela':'Valor';
   if(card&&$('date').value){const im=$('im'),auto=invMonth($('date').value,card),s=first&&im.dataset.s?im.dataset.s:/^(acc|date|type)$/.test(id)||!im.value?auto:im.value;
     const l=[...new Set([addM(auto,-1),auto,addM(auto,1),s])].sort();im.innerHTML=l.map(m=>opt(m,mName(m)+' '+m.slice(0,4)+(m===auto?' (automático)':''),s)).join('')}
+  const fixR=ty==='r'&&(rep??$('estL').dataset.r)==='m',du=fixR?+$('du').value:0,sab=$('dus').checked;$('duL').hidden=!fixR;$('dusL').hidden=!du;
+  if(du&&$('date').value){let m=ymOf($('date').value);const novo=!$('sc2');
+    // ao escolher, se o dia já passou neste mês, começa no próximo; mudar a data escolhe outro mês
+    if(novo&&/^(du|rep)$/.test(id)&&m===ymOf(today())&&diaUtil(m,du,sab)<today())m=addM(m,1);
+    if(novo||/^dus?$/.test(id))$('date').value=diaUtil(m,du,sab);
+    $('duH').textContent='Cai em '+[0,1,2].map(k=>dl(diaUtil(addM(m,k),du,sab))).join(', ').replace(/, ([^,]*)$/,' e $1')+' Os feriados nacionais já estão descontados.';
+    if(novo&&!$('paid').dataset.t&&/^(du|dus|rep)$/.test(id))$('paid').checked=$('date').value<=today()}
   if(id==='date'&&!$('paid').dataset.t)$('paid').checked=$('date').value<=today()}
 function fail(t){$('err').textContent=t;$('err').hidden=false;$('err').scrollIntoView({block:'nearest'})}
 const um=s=>{if(!s)return'';try{return[...new Intl.Segmenter('pt-BR',{granularity:'grapheme'}).segment(s)][0].segment}catch{return[...s].slice(0,2).join('')}}; // um emoji só
@@ -1282,16 +1301,17 @@ async function save(){
     if(type==='t'){if(!A||!g('to')||A.slice(2)===g('to'))return fail('Escolha duas contas diferentes.');x.acc=A.slice(2);x.to=g('to')}
     else{x.cat=cat;x.sub=sub||'';if(A.startsWith('c:')){x.card=A.slice(2);x.im=g('im')}else x.acc=A.slice(2);if(type==='d'&&$('neg').checked)x.val=-v}
     if(g('note'))x.note=g('note');
-    const paid=!x.card&&$('paid').checked,t=S.tx[a.id],est=!$('estL').hidden&&$('est').checked;
-    if(!t){const rep=g('rep');if(rep){x.rep=rep;x.ov=paid?{[ymOf(date)]:'p'}:{};if(est)x.est=true;
+    const paid=!x.card&&$('paid').checked,t=S.tx[a.id],est=!$('estL').hidden&&$('est').checked,du=$('duL').hidden?0:+$('du').value,dus=!!du&&$('dus').checked,util=z=>{if(du){z.du=du;if(dus)z.dus=true;z.date=diaUtil(ymOf(date),du,dus)}};
+    if(!t){const rep=g('rep');if(rep){x.rep=rep;x.ov=paid?{[ymOf(date)]:'p'}:{};if(est)x.est=true;if(rep==='m')util(x);
         if(rep==='p'){const of=+g('of'),k0=+g('k0');if(!(of>=2&&of<=480&&k0>=1&&k0<=of&&Number.isInteger(of)&&Number.isInteger(k0)))return fail('Confira o número de parcelas.');x.of=of;x.k0=k0;x.n=of-k0+1}}else x.paid=paid;
       ops=[['tx',id,x]]}
     else if(!t.rep)ops=[['tx',id,{...x,paid,...(t.lbl?{lbl:t.lbl}:{})}]];
     else{const o=occ(t,a.m);if(!o)return fail('Este lançamento mudou. Feche e abra de novo.');
       if(rad('sc')==='1'&&t.rep==='m'&&est!==!!t.est)return fail('A estimativa vale para a série. Escolha “Este e os próximos”.');
+      if(rad('sc')==='1'&&t.rep==='m'&&type==='r'&&(du!==(t.du||0)||dus!==!!t.dus))return fail('O dia útil vale para a série. Escolha “Este e os próximos”.');
       if(rad('sc')==='1'){x.id=uid();x.paid=paid;if(o.lbl)x.lbl=o.lbl;ops=[['tx',x.id,x],['tx',t.id,{...t,ov:{...t.ov,[o.key]:'x'}}]]}
       else{const sh=num(ymOf(date))-num(o.key),ov={};for(const k in t.ov||{})if(k>o.key)ov[addM(k,sh)]=t.ov[k];if(paid)ov[ymOf(date)]='p';
-        const nx={...x,rep:t.rep,ov};if(t.rep==='p')Object.assign(nx,{of:t.of,k0:t.k0+o.i,n:t.n-o.i});if(t.end)nx.end=addM(t.end,sh);if(est)nx.est=true;
+        const nx={...x,rep:t.rep,ov};if(t.rep==='p')Object.assign(nx,{of:t.of,k0:t.k0+o.i,n:t.n-o.i});if(t.end)nx.end=addM(t.end,sh);if(est)nx.est=true;if(t.rep==='m')util(nx);
         // meses já confirmados seguem com o valor deles; sem mexer no valor, a estimativa também não muda
         const vs={};for(const k in t.vs||{})if(k>o.key)vs[addM(k,sh)]=t.vs[k];if(t.vs?.[o.key]!==undefined){vs[ymOf(date)]=x.val;if(x.val===o.val)nx.val=t.val}if(Object.keys(vs).length)nx.vs=vs;
         const old=split(t,o.i);nx.id=old?uid():t.id;if(t.rep==='m'){if(old)nx.prev=t.id;else if(t.prev)nx.prev=t.prev}ops=old?[['tx',nx.id,nx],['tx',t.id,old]]:[['tx',nx.id,nx]]}}
