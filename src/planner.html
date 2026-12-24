@@ -571,6 +571,9 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 #sai h2{font-size:19px}#sai p{margin:8px 0 20px;color:var(--mut)}#sai .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap}
 .feito{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:16px}
 .feito>.i{width:22px;height:22px;color:var(--grn);flex:none}.feito p{flex:1;min-width:0}.feito .acts{width:100%}.feito .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap;padding-inline:12px}
+/* classificar */
+.cls{display:grid;margin:12px 0}.cls label{display:grid;gap:8px;padding:13px 0;border-top:1px solid var(--line)}.cls strong{display:block;overflow-wrap:anywhere}.cls small{color:var(--mut);font-size:13px}
+@media(min-width:600px){.cls label{grid-template-columns:1fr 230px;align-items:center}}
 /* importar */
 .im{display:block}
 .i2,.i4{display:grid;gap:16px;margin-top:18px;align-items:start}
@@ -1080,7 +1083,7 @@ inicio(){
 
 lanc(){
   const t=per().map(totals).reduce((a,b)=>({r:a.r+b.r,d:a.d+b.d})),s=t.r-t.d;
-  return period()+cad(`<section class="sec">${hd('Lançamentos',pname(),btn('view',ic('file')+'Importar extrato','lk','data-v="importar"'))}<div class="sch"><label><span class="sr">Buscar por descrição ou categoria</span>${ic('find')}<input id="q" type="search" autocomplete="off" placeholder="Buscar por nome, categoria ou valor" value="${esc(q)}"></label></div>
+  return period()+cad(`<section class="sec">${hd('Lançamentos',pname(),btn('view',ic('file')+'Importar extrato','lk','data-v="importar"'))}<div class="sch"><label><span class="sr">Buscar por descrição ou categoria</span>${ic('find')}<input id="q" type="search" autocomplete="off" placeholder="Buscar por nome, categoria ou valor" value="${esc(q)}"></label></div>${semCat().length?`<div class="acts">${btCls(semCat())}</div>`:''}
   <div class="chp" role="group" aria-label="Filtrar">${FLT.map(([k,n])=>btn('flt',n,'',`data-v="${k}" aria-pressed="${flt===k}"`)).join('')}</div>${bx([['Entradas',t.r,'grn'],['Saídas',t.d,'red'],['Resultado',s,s<0?'red':'']],'tot mt')}<div id="list">${lista()}</div></section>`)},
 
 fixos(){
@@ -1111,7 +1114,7 @@ cartoes(){
   ${impFeito(c)}<section class="sec fatu"><div class="sh"><div><h2>${esc(cardName(c))}, fatura de ${mLow(ym)}</h2><p>Compras de ${dm(sd)} até o fechamento em ${dm(cl)}</p></div>${c.limit?`<div class="st"><div><span class="lb">Limite</span><b>${fmt(c.limit)}</b></div><div><span class="lb">Usado</span><b class="us">${fmt(used)}</b></div><div><span class="lb">${f<0?'Excedido':'Livre'}</span><b class="lv ${f<0?'red':'grn'}">${fmt(Math.abs(f))}</b></div></div>`:''}</div>
   <div class="chp" role="group" aria-label="Mês da fatura">${M.map((m,i)=>btn('mon',cap1(mShort(m))+(m.endsWith('-01')||!i?' '+m.slice(2,4):''),'',`data-m="${m}" aria-pressed="${m===ym}" aria-label="Fatura de ${monthYear(m)}"`)).join('')}</div>
   ${bx([['Fatura',tot,'',pl(l.length,'compra','compras')],['Fechamento',dm(cl)],['Vencimento',dm(du)],['Situação',s,paid?'grn':ven?'red':tot?'ora':'']],'mt')}
-  <div class="acts">${tot||paid?`<button class="btn ${paid?'':'pri'}" data-a="pay" data-c="${esc(c.id)}" data-m="${ym}">${paid?'Desfazer pagamento':'Pagar fatura'}</button>`:''}${btn('impf',ic('file')+'Importar fatura','btn',`data-id="${esc(c.id)}"`)}${btn('card',ic('pen')+'Editar cartão','btn',`data-id="${esc(c.id)}"`)}</div><div class="lst mt">${l.map(o=>row(o)).join('')||'<p class="empty">Nenhuma compra nesta fatura.</p>'}</div></section>
+  <div class="acts">${tot||paid?`<button class="btn ${paid?'':'pri'}" data-a="pay" data-c="${esc(c.id)}" data-m="${ym}">${paid?'Desfazer pagamento':'Pagar fatura'}</button>`:''}${btn('impf',ic('file')+'Importar fatura','btn',`data-id="${esc(c.id)}"`)}${btn('card',ic('pen')+'Editar cartão','btn',`data-id="${esc(c.id)}"`)}${btCls(semCat().filter(t=>t.card===c.id))}</div><div class="lst mt">${l.map(o=>row(o)).join('')||'<p class="empty">Nenhuma compra nesta fatura.</p>'}</div></section>
   ${bestBox(1)}
   ${!Object.keys(S.tx).length?'':`<div class="h2"><section class="sec">${hd('Faturas de '+ym.slice(0,4),'Toque num mês para abrir')}${cols(m=>[invTotal(c.id,m)],['--pur'],v=>fmt(v[0]),'mon')}</section><section class="sec">${hd('Fatura por categoria','Como esta fatura se divide')}${donut(l,'Sem gastos nesta fatura.')}</section></div>`}${I}`},
 
@@ -1394,7 +1397,7 @@ tx({id,k,m,p}){
   <div ${p?'hidden':''}>${seg('type','Tipo',[['tyd','d','Despesa'],['tyr','r','Receita'],['tyt','t','Transferência']],type)}</div>
   ${money('<span id="vl">Valor</span>',o?campo(Math.abs(o.val)):'')}
   <label>Descrição<input id="desc" maxlength="120" autocomplete="off" value="${esc(o?.desc)}" placeholder="${{f:'Ex.: Aluguel',v:'Ex.: Mercado',r:'Ex.: Salário'}[p]||''}"></label>
-  <label id="catL">Categoria<select id="cat" data-s="${esc(o?(o.cat||'')+'|'+(o.sub||''):'')}"></select></label>
+  <label id="catL">Categoria<select id="cat" data-s="${esc(o?(o.cat||'')+'|'+(o.sub||''):'')}"></select><small id="catS" class="hint" hidden>Sugerida pelo nome. Se não for, é só trocar.</small></label>
   <div class="f2"><label>${p==='f'?'1º vencimento':'Data'}<input id="date" type="date" value="${esc(d)}" required></label>
   <label><span id="al">Conta ou cartão</span><select id="acc"><option value="">Sem conta</option>${keep('acc',o?.acc).map(a=>opt('a:'+a.id,a.name,o?'a:'+o.acc:'a:'+last)).join('')}<optgroup label="Cartões" id="cg">${keep('card',o?.card).map(c=>opt('c:'+c.id,c.name,o?.card?'c:'+o.card:'')).join('')}</optgroup></select></label></div>
   <label id="toL">Para a conta<select id="to">${keep('acc',o?.to).map(a=>opt(a.id,a.name,o?.to)).join('')}</select></label>
@@ -1579,15 +1582,65 @@ function parseOFX(s){
   return s.split(/<STMTTRN>/i).slice(1).map(b=>{const g=k=>un((b.match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim(),d=g('DTPOSTED');
     return[d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8),g('MEMO')||g('NAME'),g('TRNAMT')]})}
 
-/* sugestão de categoria pelo histórico: primeiro a mesma descrição, depois palavras em comum */
-const COMMON=new Set('compra pagamento pagto pgto cartao credito debito transferencia transf enviado enviada recebido recebida ltda loja lojas para conta banco parcela fatura brasil'.split(' '));
-const words=s=>plainTxt(s).split(/[^a-z]+/).filter(w=>w.length>3&&!COMMON.has(w));
-function learner(){
-  const full={},tok={},vote=(o,k,c)=>{(o[k]||=({}))[c]=(o[k][c]||0)+1},ok=allCats();
-  for(const t of Object.values(S.tx)){if(t.type==='t'||!ok[t.cat]||ok[t.cat].off)continue;const c=t.cat+'|'+(t.sub||'');vote(full,t.type+plainTxt(t.desc),c);new Set(words(t.desc)).forEach(w=>vote(tok,t.type+w,c))}
-  const best=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])[0]?.[0];
-  return(ty,desc)=>{const f=best(full[ty+plainTxt(desc)]);if(f)return f;
-    const s={};words(desc).forEach(w=>{const o=tok[ty+w];if(o){const T=sum(Object.values(o),x=>x);for(const c in o)s[c]=(s[c]||0)+o[c]/T}});return best(s)||'|'}}
+/* ---------- categoria automática ----------
+   Aprende com o que já foi classificado, tudo neste aparelho. Tenta, nesta ordem: a mesma descrição, o mesmo nome sem números
+   e enfeites de fatura, palavras em comum e, só quando não há histórico, uma lista de nomes conhecidos. Na dúvida, não chuta.
+   As classificações mais novas pesam mais, então duas correções seguidas mudam o que ele aprendeu. */
+const COMMON=new Set('compra compras pagamento pagto pgto pag cartao credito debito transferencia transf enviado enviada recebido recebida pix ted doc ltda eireli mei loja lojas para por via com www das dos uma conta banco parcela parc fatura brasil bra sao paulo rio janeiro belo horizonte mercadopago pagseguro picpay sumup stone cielo getnet'.split(' '));
+const words=s=>[...new Set(plainTxt(s).replace(/\bifd\b/g,'ifood').replace(PARC,' ').split(/[^a-z0-9]+/).map(w=>w==='99'?w:w.replace(/\d+/g,'')).filter(w=>w==='99'||w.length>2&&!COMMON.has(w)))];
+const NOMES=[['ifood','extras|iFood'],['uber ?eats|rappi|ze delivery|aiqfome|padaria|lanchonete|cafeteria|confeitaria|sorveteria','extras|Alimentação/Bebida'],
+['restaurante|pizzaria|churrascaria|hamburgueria|mc ?donald s?|burger king|outback|subway','extras|Restaurante'],['uber|99|99 ?(app|pop|taxi)|cabify|indrive','transporte|Aplicativo'],
+['posto|auto posto|shell|ipiranga|combustivel|gasolina|etanol','transporte|Combustível'],['estacionamento|pedagio|sem parar|conectcar|veloe|estapar','transporte|Pedágio/Estacionamento'],['seguro auto|seguro carro|porto seguro','transporte|Seguro'],
+['netflix|spotify|disney|hbo|prime video|amazon prime|amazonprime|youtube|deezer|globoplay|icloud|apple com bill|google one|crunchyroll|chatgpt|openai','assinaturas|'],
+['drogaria|drogasil|droga ?raia|farmacia|pague menos|panvel|ultrafarma|drogarias','saude|Farmácia'],['smart ?fit|academia|gympass|wellhub|totalpass|bluefit','saude|Academia'],['unimed|hapvida|amil|plano de saude','saude|Plano de saúde'],
+['mercado ?livre|amazon|shopee|aliexpress|magalu|magazine luiza|americanas|casas bahia','extras|Compras variadas'],['supermercados?|mercado|mercadinho|carrefour|assai|atacadao|atacadista|pao de acucar|hortifruti|sacolao','mercado|'],
+['energia|enel|cemig|cpfl|copel|equatorial|neoenergia','moradia|Energia'],['sabesp|copasa|sanepar|embasa|saneago','moradia|Água'],['internet|vivo fibra','moradia|Internet'],['vivo|claro|tim','moradia|Telefone/Celular'],
+['cinema|cinemark|ingresso|steam|playstation|xbox','extras|Lazer'],['renner|riachuelo|zara|nike|adidas|centauro|shein','pessoais|Roupas/Sapatos'],['barbearia|barbeiro|cabeleireiro|manicure|boticario|natura|sephora','pessoais|Estética/Beleza'],
+['decolar|latam|airbnb|booking|hotel|pousada','extras|Viagens'],['fies','educacao|FIES'],['papelaria|livraria','educacao|Material escolar'],['iptu','temporarios|IPTU'],['ipva','temporarios|IPVA'],['emprestimo','temporarios|Empréstimo/Dívidas'],
+['salario','salario|','r'],['13 ?salario|decimo terceiro','decimo|','r'],['ferias','ferias|','r'],['plr','plr|','r']].map(([re,c,t])=>[new RegExp('(^|[^a-z0-9])('+re+')(?![a-z0-9])'),c,t||'d']);
+let LRN=null;
+function learner(mao=[]){ // mao: o que a pessoa acabou de escolher na tela, [tipo, descrição, categoria]
+  if(!mao.length&&LRN?.tx===S.tx&&LRN.cat===S.cat)return LRN.f;
+  const full={},chave={},tok={},ok=allCats(),vote=(o,k,c,q)=>{const x=o[k]||=({n:0,v:{}});x.v[c]=(x.v[c]||0)+q**x.n++};
+  const vale=(c,sb)=>{const x=ok[c];return x&&!x.off?c+'|'+(sb&&x.subs.includes(sb)?sb:''):''};
+  const poe=(ty,desc,c)=>{const w=words(desc);vote(full,ty+plainTxt(desc),c,.6);if(w.length)vote(chave,ty+[...w].sort().join(' '),c,.6);w.forEach(x=>vote(tok,ty+x,c,.9))};
+  for(const[ty,d,c]of mao)for(let i=0;i<3;i++)poe(ty,d,c);
+  for(const t of Object.values(S.tx).sort((a,b)=>a.date<b.date?1:-1)){const c=t.type==='t'?'':vale(t.cat,t.sub);if(c)poe(t.type,t.desc,c)}
+  const best=o=>Object.entries(o?.v||o||{}).sort((a,b)=>b[1]-a[1])[0];
+  const f=(ty,desc)=>{
+    const w=words(desc),h=best(full[ty+plainTxt(desc)])||w.length&&best(chave[ty+[...w].sort().join(' ')]);if(h)return h[0];
+    // a primeira palavra costuma ser o nome da loja, por isso pesa mais; palavra desconhecida derruba a certeza
+    const s={};let max=0;w.forEach((x,i)=>{const p=i?1:1.5,o=tok[ty+x];max+=p;if(!o)return;const T=sum(Object.values(o.v),v=>v);for(const c in o.v)s[c]=(s[c]||0)+p*(o.v[c]/T)**2*(T/(T+.5))});
+    const b=best(s);if(b&&b[1]>=max*.4)return b[0];
+    const t=plainTxt(desc).replace(/\bifd\b/g,'ifood').replace(/[^a-z0-9]+/g,' '),n=NOMES.find(([re,,k])=>k===ty&&re.test(t));
+    return n&&vale(...n[1].split('|'))||'|'};
+  if(!mao.length)LRN={tx:S.tx,cat:S.cat,f};return f}
+const parecido=(a,b)=>{const w=words(a);return w.length?words(b).some(x=>w.includes(x)):plainTxt(a)===plainTxt(b)};
+// uma escolha feita à mão vale na hora para os parecidos da mesma lista. L: [{ty,desc,cat,hand}]; devolve os índices que mudaram
+function espalha(L,i){
+  const g=learner(L.filter(x=>x.hand&&x.cat!=='|').map(x=>[x.ty,x.desc,x.cat])),m=[];if(L[i].cat==='|')return m;
+  L.forEach((x,k)=>{if(k===i||x.hand||x.ty!==L[i].ty||!parecido(L[i].desc,x.desc))return;const c=g(x.ty,x.desc);if(c!=='|'&&c!==x.cat){x.cat=c;m.push(k)}});return m}
+
+/* sem categoria: junta os parecidos, sugere e grava de uma vez */
+const semCat=()=>{const ok=allCats();return Object.values(S.tx).filter(t=>t.type!=='t'&&!ok[t.cat])};
+let CLS=[];
+function classificar(){
+  const G={},f=learner();semCat().forEach(t=>{const k=t.type+(words(t.desc).sort().join(' ')||plainTxt(t.desc)),x=G[k]||=({ty:t.type,desc:t.desc,ids:[],v:0});x.ids.push(t.id);x.v+=t.val});
+  CLS=Object.values(G).sort((a,b)=>b.ids.length-a.ids.length||b.v-a.v).slice(0,80);CLS.forEach(x=>x.cat=f(x.ty,x.desc));
+  if(!CLS.length)return toast('Tudo já tem categoria.');
+  janela('Classificar',`<p class="hint">Confira as sugestões. Ao escolher uma categoria, os parecidos da lista mudam junto. O que ficar sem categoria não é gravado.</p><div class="cls">${CLS.map((x,i)=>`<label><span><strong>${esc(x.desc)}</strong><small>${x.ids.length>1?x.ids.length+' lançamentos, ':''}${fmt(x.v)}</small></span><select data-g="${i}">${catOpts(x.ty,x.cat)}</select></label>`).join('')}</div>`,`<div class="fa">${btn('clsok','','btn pri','id="clsb"')}</div>`);clsBar()}
+function clsBar(){const n=sum(CLS.filter(x=>x.cat!=='|'),x=>x.ids.length),b=$('clsb');b.disabled=!n;b.textContent=n?`Salvar ${n} ${n===1?'lançamento':'lançamentos'}`:'Escolha uma categoria'}
+async function clsOk(){
+  if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi salvo.');const b=$('clsb');b.disabled=true;
+  const ops=[],antes=[];CLS.filter(x=>x.cat!=='|').forEach(x=>{const[cat,sub]=x.cat.split('|');x.ids.forEach(id=>{const t=S.tx[id];if(t){ops.push(['tx',id,{...t,cat,sub}]);antes.push(['tx',id,t])}})});
+  const{done,err}=await many(ops),ids=new Set(done.map(o=>o[1]));undo=antes.filter(o=>ids.has(o[1]));$('mais').close();render();
+  toast(err?`Salvei ${done.length} de ${ops.length}. Confira a conexão e tente de novo.`:`${done.length} ${done.length===1?'lançamento classificado':'lançamentos classificados'}.`,undo.length>0)}
+const btCls=l=>l.length?btn('cls',ic('tag')+`Classificar ${l.length} sem categoria`,'btn'):'';
+
+// no formulário: sugere enquanto a pessoa escreve, sem nunca trocar o que ela escolheu
+function sugere(){
+  const c=$('cat'),d=$('desc'),ty=rad('type');if(!c||!d||ty==='t')return;if(c.value!==(c.dataset.auto||'|'))return;
+  const g=d.value.trim().length>1?learner()(ty,d.value):'|';c.value=g;if(c.value!==g)c.value='|';c.dataset.auto=c.value;$('catS').hidden=c.value==='|'}
 
 /* Em qual fatura o arquivo entra. O CSV do Nubank traz o vencimento no nome; nos outros vale a compra mais recente,
    porque as parcelas podem vir com a data da compra original. Arquivo com várias faturas fica na escolha por data. */
@@ -1722,6 +1775,8 @@ function impChange(e){ // mudanças nos campos da tela
   if(t.id==='ifile'){if(t.files[0])readFile(t.files[0]);return}
   if(row){const i=+row.dataset.r,r=imp.list[i],f=t.dataset.f;
     if(f==='on')r.on=t.checked;else if(f==='val'){const v=parse(t.value.replace(/−/g,'-'));const was=r.val<0;r.val=isNaN(v)?0:imp.dest[0]==='c'?-v:v;if(imp.dest[0]!=='c'&&was!==r.val<0)r.cat=learner()(r.val<0?'d':'r',r.desc)}else r[f]=t.value;
+    if(f==='cat'&&e.type==='change'){r.hand=1;const L=imp.list.map(x=>({ty:imp.dest[0]==='c'||x.val<0?'d':'r',desc:x.desc,cat:x.cat,hand:x.hand})),m=espalha(L,i);
+      m.forEach(k=>{imp.list[k].cat=L[k].cat;const s=document.querySelector(`.ir[data-r="${k}"] [data-f=cat]`);if(s)s.value=L[k].cat});if(m.length)toast(`Apliquei em mais ${m.length} ${m.length===1?'parecido':'parecidos'}.`)}
     if(f==='val'||f==='date')mark();
     if(e.type==='change'&&f!=='desc'&&f!=='cat'){const key=f;row.outerHTML=impRow(r,i);document.querySelector(`.ir[data-r="${i}"] [data-f=${key}]`)?.focus({preventScroll:true})}
     $('ibar').innerHTML=impBar();return}
@@ -1861,7 +1916,7 @@ document.addEventListener('click',e=>{
   dx(){const t=S.tx[d.id];if(!t)return;if(t.rep)open('dx',{id:d.id,k:d.k,m:d.m});else commit([['tx',t.id,null]],'Excluído.')},
   conf(){confAcc=d.id;confTxt='';confVal=null;render();$('cf').scrollIntoView({block:'start'});$('cfv').focus({preventScroll:true})},sug(){aplicar(+d.v)},ajuste(){lancarAjuste()},
   sim(){sim.by=d.by||sim.by;view='sim';go()},simbuy:simBuy,simgoal:simGoal,
-  irun:runImport,iok(){imp=null;render()},impf(){if(imp?.busy)return toast('Ainda estou gravando a importação anterior.');if(!(imp?.fat&&imp.list&&imp.dest==='c:'+d.id))imp={dest:'c:'+d.id,fat:1};imp.ver=ym;view='importar';go()},iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
+  irun:runImport,cls:classificar,clsok:clsOk,iok(){imp=null;render()},impf(){if(imp?.busy)return toast('Ainda estou gravando a importação anterior.');if(!(imp?.fat&&imp.list&&imp.dest==='c:'+d.id))imp={dest:'c:'+d.id,fat:1};imp.ver=ym;view='importar';go()},iundo:undoImport,inew(){imp=null;render()},ishow(){imp.show+=40;render()},iall(){const on=!imp.list.every(r=>r.on);imp.list.forEach(r=>r.on=on);render()},
   pay(){pay({...d})},del,close,csv,undo(){const u=undo;if(u){undo=null;commit(u,'Desfeito.',true)}}
 })[d.a]?.()});
 document.addEventListener('keydown',e=>{
@@ -1888,10 +1943,12 @@ document.addEventListener('paste',e=>{const t=e.target;if(!deValor(t))return;e.p
 document.addEventListener('input',e=>{const t=e.target,i=t.id;
   if(i==='q'){q=t.value;$('list').innerHTML=lista()}else if(i==='simd'){sim.d=t.value;reSim()}else if(i==='simv'){sim.v=t.value;reSim()}else if(i==='simn'){sim.n=+t.value;reSim()}
   else if(i==='cfv'){confTxt=t.value;if(confVal!==null){confVal=null;$('cfr').innerHTML=confRes()}}
-  else if(t.dataset.f)impChange(e);else if(t.closest('#fh')&&form)form.dirty=true});
+  else if(t.dataset.f)impChange(e);else if(t.closest('#fh')&&form)form.dirty=true;
+  if(i==='desc'&&form?.kind==='tx'&&t.closest('#dlg,#fh'))sugere()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('.im'))return impChange(e);
+  if(t.dataset.g){const i=+t.dataset.g;CLS[i].cat=t.value;CLS[i].hand=1;espalha(CLS,i).forEach(k=>document.querySelector(`[data-g="${k}"]`).value=CLS[k].cat);return clsBar()}
   if(t.id==='simb'){sim.by=t.value;return reSim()}if(t.id==='cfa'){confAcc=t.value;confTxt='';confVal=null;return render()}if(t.id==='buy'){if(t.value){buy=t.value;render()}return}
-  if(!t.closest('#dlg,#fh'))return;if(form?.inl)form.dirty=true;if(form?.kind==='tx')sync(t.id)});
+  if(!t.closest('#dlg,#fh'))return;if(form?.inl)form.dirty=true;if(form?.kind==='tx'){sync(t.id);if(t.id==='cat')$('catS').hidden=true;else if(/^ty/.test(t.id))sugere()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('#dlg,#fh'))save();else if(e.target.dataset.f==='conf')conferir()});
 $('dlg').addEventListener('close',()=>{if(!$('dlg').open){if(!form?.inl){form=null;$('dlg').innerHTML=''}dock()}setTimeout(()=>refocus(from))});
 
