@@ -1,14 +1,14 @@
 {
  "id": "./",
- "name": "Planner",
- "short_name": "Planner",
- "description": "Planner financeiro pessoal",
+ "name": "Finvisto",
+ "short_name": "Finvisto",
+ "description": "Contas, cart\u00f5es e metas em um s\u00f3 lugar",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#1a1d29",
- "theme_color": "#242938",
+ "background_color": "#073b32",
+ "theme_color": "#0d2c26",
  "icons": [
   {
    "src": "icon-192.png",

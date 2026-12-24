@@ -1,0 +1,25 @@
+// Conta paga depois do vencimento: juros e multa somam só naquele mês. Hoje, no teste, é quinta, 24/12/2026.
+(async()=>{const f=(id,desc,date,o={})=>({id,type:'d',date,val:10000,desc,cat:'moradia',sub:'',acc:'a',...o});
+const{p,ok,fim}=await require('./base.js')(5088,{acc:{a:{id:'a',name:'Banco Azul',ini:100000}},card:{},tx:{
+ l:f('l','Luz','2026-11-20',{rep:'m',ov:{'2026-11':'p'}}),b:f('b','Boleto','2026-12-10',{paid:false}),h:f('h','Hoje','2026-12-24',{paid:false}),s:f('s','SemConta','2026-12-11',{paid:false,acc:''}),
+ g:f('g','Gás','2026-12-15',{rep:'m',est:true,ov:{}}),r:f('r','Salário','2026-12-05',{type:'r',cat:'salario',paid:false}),u:f('u','Aluguel','2026-12-12',{paid:false}),z:f('z','Zelador','2026-12-13',{paid:false})}},true);
+const T=i=>p.evaluate(i=>__S.tx[i],i),w=()=>p.waitForTimeout(250),D=e=>p.evaluate(e=>__dentro(e),e),sal=()=>D('bal(S.acc.a)'),paga=i=>p.locator(`#main .tick[data-id=${i}]`).first().click(),conf=()=>p.click('#dlg .fa .pri'),aberto=()=>p.evaluate(()=>document.querySelector('#dlg').open);
+await p.click('.bn [data-v=lanc]');ok('saldo inicial',await sal()===90000);
+await paga('h');await w();ok('no dia, paga direto',!await aberto()&&(await T('h')).paid===true);
+await paga('r');await w();ok('recebimento atrasado não pergunta',!await aberto()&&(await T('r')).paid===true);ok('saldo',await sal()===90000);
+await paga('b');ok('atrasada oferece juros e multa',await p.isVisible('#jj')&&await p.isVisible('#jm')&&/100,00/.test(await p.innerText('#jt'))&&!await p.$('#dlg #acc'));
+await p.fill('#jj','150');await p.fill('#jm','200');ok('total soma na hora',/103,50/.test(await p.innerText('#jt')),await p.innerText('#jt'));await p.screenshot({path:__dirname+'/saida/juros.png'});
+await conf();await w();let t=await T('b');ok('grava separado do valor original',t.val===10000&&t.paid&&t.ac['2026-12'].j===150&&t.ac['2026-12'].m===200,JSON.stringify(t));ok('saldo sai com o total',await sal()===79650,await sal());ok('lista mostra',/inclui R\$\s?3,50 de juros e multa/.test(await p.innerText('#main')));
+await p.click('#toast [data-a=undo]');await w();ok('desfazer volta tudo',await sal()===90000&&!(await T('b')).ac);
+await paga('b');await conf();await w();ok('sem juros é só confirmar',await sal()===80000&&!(await T('b')).ac);
+await paga('z');await p.fill('#jm','-200');await conf();ok('negativo não passa',await p.isVisible('#err')&&!(await T('z')).paid);await p.click('#dlg [data-a=close]');
+await paga('l');await p.fill('#jj','500');await conf();await w();t=await T('l');ok('conta que repete: só este mês',t.val===10000&&t.ov['2026-12']==='p'&&Object.keys(t.ac).join()==='2026-12'&&await D("[occ(S.tx.l,'2026-11').val,occ(S.tx.l,'2026-12').val,occ(S.tx.l,'2027-01').val].join()")==='10000,10500,10000',JSON.stringify(t));ok('histórico de preço ignora juros',await D("precos(S.tx.l)('2026-12')")===10000);ok('saldo',await sal()===69500);
+await p.locator('#main [data-a=edit][data-id=l]').first().click();ok('editar mostra o valor original e os juros',await p.inputValue('#v')==='100,00'&&await p.inputValue('#jj')==='5,00'&&/105,00/.test(await p.innerText('#jt')));await p.locator('#jur').scrollIntoViewIfNeeded();await p.screenshot({path:__dirname+'/saida/juros-edita.png'});
+await p.click('#dlg label:has-text("Este e os próximos")');await p.fill('#desc','Luz nova');await conf();await w();ok('editar a série mantém os juros do mês',await sal()===69500&&await D("(n=>n.val===10000&&n.ac['2026-12'].j===500&&occ(n,'2027-01').val===10000)(Object.values(S.tx).find(t=>t.desc==='Luz nova'))"),await sal());
+const id=await D("Object.values(S.tx).find(t=>t.desc==='Luz nova').id");await paga(id);await w();ok('desmarcar tira os juros',await sal()===80000&&!(await T(id)).ac,await sal());
+await paga('s');ok('sem conta: pergunta a conta e os juros',await p.isVisible('#dlg #acc')&&await p.isVisible('#jj'));await p.fill('#jm','100');await conf();await w();ok('grava conta e multa',await sal()===69900&&(await T('s')).acc==='a',await sal());
+await paga('g');ok('valor estimado atrasado oferece os dois',await p.isVisible('#v')&&await p.isVisible('#jj'));await p.fill('#v','12000');await p.fill('#jj','300');ok('total usa o valor certo',/123,00/.test(await p.innerText('#jt')));await p.uncheck('#paid');ok('sem pagar, some',!await p.isVisible('#jur'));await p.check('#paid');await conf();await w();t=await T('g');ok('grava valor e juros',t.vs['2026-12']===12000&&t.ac['2026-12'].j===300&&t.val===10000&&await sal()===57600,await sal());
+await p.locator('#main [data-a=edit][data-id=u]').first().click();ok('na edição só aparece ao marcar pago',!await p.isVisible('#jur'));await p.check('#paid');await p.fill('#jm','1000');await conf();await w();ok('pagar pela edição',await sal()===46600&&(await T('u')).val===10000,await sal());
+ok('desenho do saldo bate',await D("month('2026-12').find(o=>o.id==='u').val")===11000);
+await p.click('.bn .add');ok('lançamento novo não pergunta juros',!await p.$('#jur'));
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});

@@ -34,19 +34,19 @@ os.makedirs('docs',exist_ok=True)
 W=lambda n,t:open('docs/'+n,'w',encoding='utf8').write(t)
 W('app.css',cores(css[1])+open('src/extra.css',encoding='utf8').read());W('app.js',js[1])
 subprocess.run(['npx','esbuild','src/cloud.js','--bundle','--minify','--format=iife','--target=chrome110','--legal-comments=none','--outfile=docs/cloud.js','--log-level=warning'],check=True)
-shutil.copy('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2','docs/inter.woff2')
+shutil.copy('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','docs/jakarta.woff2')
 shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
 csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 W('index.html',f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Planner</title>
+<title>Finvisto</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="{csp}">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#242938">
+<meta name="theme-color" content="#0d2c26">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -62,11 +62,9 @@ W('index.html',f'''<!DOCTYPE html>
 <div id="entra" hidden></div>{body}</body>
 </html>
 ''')
-W('manifest.webmanifest',json.dumps({"id":"./","name":"Planner","short_name":"Planner","description":"Planner financeiro pessoal","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#1a1d29","theme_color":"#242938","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},indent=1))
-if not os.path.exists('docs/icon-512.png'):
-    open('icon.js','w').write('''const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage();for(const[n,s,r,k]of[['icon-192',192,.22,.56],['icon-512',512,.22,.56],['icon-mask',512,0,.44]]){await p.setViewportSize({width:s,height:s});await p.setContent(`<body style="margin:0;background:transparent"><div style="width:${s}px;height:${s}px;border-radius:${s*r}px;background:#2447e6;display:grid;place-items:center"><svg width="${s*k}" viewBox="0 0 100 90"><rect x="6" y="42" width="24" height="42" rx="7" fill="#a3b5ff"/><rect x="38" y="6" width="24" height="78" rx="7" fill="#fff"/><rect x="70" y="26" width="24" height="58" rx="7" fill="#a3b5ff"/></svg></div>`);await p.screenshot({path:__dirname+'/docs/'+n+'.png',omitBackground:true})}await b.close()})()''')
-    subprocess.run(['node','icon.js'],check=True)
-F=['index.html','app.css','app.js','cloud.js','config.js','inter.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
+W('manifest.webmanifest',json.dumps({"id":"./","name":"Finvisto","short_name":"Finvisto","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#073b32","theme_color":"#0d2c26","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},indent=1))
+for n in('icon-192','icon-512','icon-mask'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
+F=['index.html','app.css','app.js','cloud.js','config.js','jakarta.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
 const V='planner-{v}',F={json.dumps(['./']+F[1:])};
@@ -84,7 +82,7 @@ async function avisa(){{
   const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>f(x)&&!E[p+x.k]);
   const G=[['h',nv('h',x=>x.d===hj),'Hoje vence: ','contas vencem hoje'],['a',nv('a',x=>x.d===am),'Amanhã vence: ','contas vencem amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Venceu e está em aberto: ','contas venceram e estão em aberto']];
   for(const[i,[p,l,um,mt]]of G.entries()){{if(!l.length)continue;const e=l.some(x=>x.e);
-    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o planner.'),icon:'icon-192.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
+    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o Finvisto.'),icon:'icon-192.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
     for(const x of l)E[p+x.k]=x.d}}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E)}}
 self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
