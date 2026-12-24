@@ -1,6 +1,7 @@
 // Botão "Ativar avisos" dentro da tela de Ajustes de verdade, com o navegador respondendo de várias formas.
 const{chromium,devices}=require('playwright'),fs=require('fs'),D=__dirname+'/../docs/',T={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',png:'image/png'};
-const s=require('http').createServer((q,r)=>{const f=q.url.slice(1).split('?')[0]||'index.html';if(!fs.existsSync(D+f)){r.statusCode=404;return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'application/octet-stream');r.end(fs.readFileSync(D+f))}).listen(5083,async()=>{
+const s=require('http').createServer((q,r)=>{const f=q.url.slice(1).split('?')[0]||'index.html';if(!fs.existsSync(D+f)){r.statusCode=404;return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'application/octet-stream');r.end(f==='config.js'?String(fs.readFileSync(D+f)).replace(/googleId: "[^"]*"/,'googleId: ""'):fs.readFileSync(D+f))} // sem ID do Google: vale o arquivo .ics
+).listen(5083,async()=>{
 const b=await chromium.launch({channel:'chromium'}).catch(()=>chromium.launch());let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok   ':'FALHA',n,c?'':x)};
 const caso=async(nome,modo,cobra)=>{const c=await b.newContext({...devices['Galaxy S9+'],serviceWorkers:'allow'}),p=await c.newPage();p.setDefaultTimeout(6000);const errs=[];p.on('pageerror',e=>errs.push(e.message));try{
  await p.addInitScript(m=>{window.__m=m;let st=m.st||'default';Object.defineProperty(Notification,'permission',{get:()=>st,configurable:true});window.__st=v=>st=v;Notification.requestPermission=()=>{window.__pediu=1;return m.pede==='mudo'?new Promise(()=>{}):Promise.resolve(st=m.pede)};

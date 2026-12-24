@@ -7,6 +7,6 @@ window.PLANNER_CONFIG = {
     messagingSenderId: "664353090982",
     appId: "1:664353090982:web:b3cd73556540eb6961f367"
   },
-  googleId: "",   // ID do cliente OAuth para a Google Agenda; vazio deixa só o arquivo .ics
+  googleId: "664353090982-j2rt870omm01vhbtg68jhfuktra0ee5f.apps.googleusercontent.com",   // ID do cliente OAuth para a Google Agenda; vazio deixa só o arquivo .ics
   signup: false
 };
