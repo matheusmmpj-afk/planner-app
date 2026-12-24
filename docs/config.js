@@ -7,5 +7,5 @@ window.PLANNER_CONFIG = {
     messagingSenderId: "664353090982",
     appId: "1:664353090982:web:b3cd73556540eb6961f367"
   },
-  signup: true
+  signup: false
 };

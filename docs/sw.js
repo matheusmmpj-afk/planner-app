@@ -1,5 +1,5 @@
 // Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Seus dados não passam por aqui.
-const V='planner-6e2b582620',F=["./", "app.css", "app.js", "cloud.js", "config.js", "inter.woff2", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const V='planner-6919e06bda',F=["./", "app.css", "app.js", "cloud.js", "config.js", "inter.woff2", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('planner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
