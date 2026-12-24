@@ -564,6 +564,7 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 .feito>.i{width:22px;height:22px;color:var(--grn);flex:none}.feito p{flex:1;min-width:0}.feito .acts{width:100%}.feito .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap;padding-inline:12px}
 .fal{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fal small{grid-column:1/-1}.fal .ib{width:50px;height:50px;background:var(--nav);color:#fff;border-color:var(--nav)}
 .fal .ib[aria-pressed=true]{background:var(--red);border-color:var(--red);animation:ouve 1.2s ease-in-out infinite}@keyframes ouve{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.fal .ib{animation:none!important}}
+.mc .h>span.fav:not(.em){flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px -10px -8px 0;color:var(--mut);cursor:pointer}.fav .i{width:23px;height:23px}.fav .on{color:#f5b301;fill:currentColor}
 /* subcategorias e tela de escolha */
 .fa .btn{white-space:nowrap}@media(max-width:359px){.fa .btn{padding-inline:12px}}
 #catL{position:relative}#catL .cpk{position:absolute;left:0;right:0;top:0;height:78px;z-index:1;border-radius:13px}#catL .cpk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

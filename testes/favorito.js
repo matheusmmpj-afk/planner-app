@@ -1,0 +1,10 @@
+// Cartão favorito: estrela no cartão, um por vez, primeiro em toda lista.
+(async()=>{const k=(id,name)=>({id,name,close:5,due:12,limit:100000});const{p,ok,fim}=await require('./base.js')(5079,{acc:{a:{id:'a',name:'Conta',ini:0}},card:{a:k('a','Azul'),b:k('b','Bege'),c:k('c','Cinza')}});
+const ord=()=>p.$$eval('#main .car .cc strong',l=>l.map(e=>e.textContent).join()),w=()=>p.waitForTimeout(200),star=async id=>{await p.locator(`#main .car .fav[data-id=${id}]`).click();await w()},fav=()=>p.evaluate(()=>Object.values(__S.card).filter(c=>c.fav).map(c=>c.id).join());
+ok('sem favorito: ordem do nome',await ord()==='Azul,Bege,Cinza');await star('c');ok('no Início, a estrela põe em primeiro e não abre a fatura',await ord()==='Cinza,Azul,Bege'&&await p.innerText('#ttl')==='Início',await ord());
+await p.locator('#main .car').scrollIntoViewIfNeeded();await p.screenshot({path:__dirname+'/saida/favorito.png'});
+await p.click('.bn [data-v=cartoes]');ok('Cartões abre no favorito',/Cinza/.test(await p.innerText('.fatu h2'))&&await ord()==='Cinza,Azul,Bege');await star('b');ok('só um por vez',await fav()==='b'&&await ord()==='Bege,Azul,Cinza',await fav());ok('volta ao começo da lista',await p.$eval('#main .car',e=>e.scrollLeft)<5);
+await p.click('.bn .add');ok('primeiro também no lançamento',await p.$eval('#cg',e=>e.children[0].textContent)==='Bege');await p.click('#dlg [data-a=close]');
+await star('b');ok('tocar de novo tira',await fav()===''&&await ord()==='Azul,Bege,Cinza');await p.click('#toast [data-a=undo]');await w();ok('desfazer',await fav()==='b');
+await p.locator('#main .car [data-a=sel][data-id=a]').click();await p.click('.fatu [data-a=card]');await p.check('#fav');await p.click('#dlg .fa .pri');await w();ok('pela edição do cartão',await fav()==='a');ok('nada mais mudou no cartão',await p.evaluate(()=>__S.card.b.limit===100000&&__S.card.b.close===5&&!('fav'in __S.card.b)));
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
