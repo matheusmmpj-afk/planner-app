@@ -1620,7 +1620,10 @@ function mark(first){ // etiqueta cada linha; na primeira leitura também desmar
     else if(card&&r.val>0&&/pagamento|pagto|pgto/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento da fatura, que se registra em Cartões'}
     else if(!card&&r.val<0&&/fatura|(pagamento|pagto|pgto).*(cartao)/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento de fatura, que se registra em Cartões'}
     else{const n=r.date&&l.find(e=>Math.abs(dayN(e.date)-dayN(r.date))<=4&&!outra(e));if(n)r.tag='Parecido com '+nm(n)}
-    if(first)r.on=!r.dup}}
+    if(first)r.on=!r.dup}
+  // fatura que já entrou com o sinal trocado: só vale se for a maior parte do arquivo, para não confundir com um estorno
+  L.forEach(r=>r.fix='');if(card){const ja=new Set,F=L.map(r=>{const t=r.dup?null:Object.values(S.tx).find(t=>t.card===imp.dest.slice(2)&&!t.rep&&t.date===r.date&&t.val===r.val&&t.desc===(r.desc.trim()||'Sem descrição')&&!ja.has(t.id));if(t)ja.add(t.id);return t});
+    if(ja.size>1&&ja.size>L.length/2)L.forEach((r,i)=>{if(F[i]){r.fix=F[i].id;r.tag='Já entrou com o sinal trocado. Importar corrige, sem duplicar'}})}}
 function readRows(){ // transforma o arquivo em lista, conforme as colunas escolhidas
   const{raw,map}=imp,L=[];let bad=0;
   for(const r of raw){const date=readDate(r[map.date]??'');let v;
@@ -1632,15 +1635,16 @@ function readRows(){ // transforma o arquivo em lista, conforme as colunas escol
   imp.bad=bad;imp.over=Math.max(0,L.length-MAXROWS);imp.list=L.slice(0,MAXROWS);imp.show=40;return imp.list}
 function build(autoSign){
   const L=readRows(),card=imp.dest[0]==='c',guess=learner();
-  if(autoSign)imp.flip=card&&L.filter(r=>r.val>0).length>L.length/2;
+  // OFX: negativo é sempre gasto. Só inverte se o arquivo não tiver nenhum negativo. CSV varia por banco: vale a maioria.
+  const pos=L.filter(r=>r.val>0).length;if(autoSign)imp.flip=card&&pos>(imp.ofx?L.length-1:L.length/2);
   L.forEach(r=>{if(imp.flip)r.val=-r.val;r.cat=guess(card||r.val<0?'d':'r',r.desc)});imp.im=!card?'':imp.imu?imp.im:faturaDoArquivo();mark(true)}
 async function readFile(f){
   imp.err='';imp.raw=imp.list=null;imp.msg=imp.im='';imp.imu=0;imp.name=f.name;
   try{
     if(f.size>5e6)throw'O arquivo passa de 5 MB. Exporte um período menor.';
     const s=decode(await f.arrayBuffer());if(/\0/.test(s.slice(0,2000))||/^%PDF|^PK/.test(s))throw'Este arquivo não é CSV nem OFX. Exporte o extrato em um desses formatos.';
-    if(/<STMTTRN>/i.test(s)){imp.raw=parseOFX(s);imp.map={date:0,desc:1,val:2,cin:-1,cout:-1,dc:-1,dec:decimal(imp.raw,{val:2})};imp.head=['Data','Descrição','Valor'];imp.W=3;imp.sure=true}
-    else{const raw=splitFile(s),d=detect(raw);if(!raw.length||d.W<2)throw'Não encontrei colunas neste arquivo. Confira se é o CSV ou OFX do banco.';Object.assign(imp,{raw,map:d.map,head:d.head,W:d.W,sure:d.ok})}
+    if(/<STMTTRN>/i.test(s)){imp.ofx=1;imp.raw=parseOFX(s);imp.map={date:0,desc:1,val:2,cin:-1,cout:-1,dc:-1,dec:decimal(imp.raw,{val:2})};imp.head=['Data','Descrição','Valor'];imp.W=3;imp.sure=true}
+    else{imp.ofx=0;const raw=splitFile(s),d=detect(raw);if(!raw.length||d.W<2)throw'Não encontrei colunas neste arquivo. Confira se é o CSV ou OFX do banco.';Object.assign(imp,{raw,map:d.map,head:d.head,W:d.W,sure:d.ok})}
     build(true);if(!imp.list.length)imp.sure=false}
   catch(e){imp.raw=imp.list=null;imp.err=typeof e==='string'?e:'Não consegui ler este arquivo. Confira se é o CSV ou OFX do banco.'}
   render()}
@@ -1655,15 +1659,15 @@ async function many(ops,tell){
 const shift=async(id,by)=>{const a=S.acc[id];if(!a||!by)return true;return!(await many([['acc',id,{...a,ini:(a.ini||0)+by}]])).err};
 async function runImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi salvo.');
-  const L=imp.list.filter(r=>r.on&&!S.tx[r.id]),bad=L.find(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date)||!r.val);
+  const L=imp.list.filter(r=>r.on&&!S.tx[r.id]),idDe=r=>r.fix||r.id,bad=L.find(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date)||!r.val);
   if(bad){imp.msg='Há uma linha marcada sem data ou sem valor. Corrija ou desmarque antes de importar.';return render()}
   if(!L.length)return;const job=imp;job.busy=true;job.msg='';
   const tell=n=>{const e=$('igo');if(e)e.textContent=`Gravando ${n} de ${L.length}…`};if($('igo'))$('igo').disabled=true;tell(0);
-  const{done,err}=await many(L.map(r=>['tx',r.id,impTx(r)]),tell),ids=new Set(done.map(o=>o[1]));let note='';
+  const{done,err}=await many(L.map(r=>{const x=impTx(r),o=S.tx[r.fix];if(o){(job.antes||={})[o.id]=o;return['tx',o.id,{...x,id:o.id,cat:o.cat||x.cat,sub:o.cat?o.sub:x.sub}]}return['tx',r.id,x]}),tell),ids=new Set(done.map(o=>o[1]));let note='';
   job.undo=[...(job.undo||[]),...ids];
   if(job.keep&&job.dest[0]==='a'){const by=-sum(done.filter(o=>o[2].paid),o=>o[2].type==='r'?o[2].val:-o[2].val);if(await shift(job.dest.slice(2),by))job.by=(job.by||0)+by;else note=' Não consegui manter o saldo da conta: confira o valor em Contas.'}
-  job.entered=[...(job.entered||[]),...L.filter(r=>ids.has(r.id))];job.busy=false;undo=null;
-  if(err){job.list=job.list.filter(r=>!ids.has(r.id));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${err?.code==='quota_exceeded'?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
+  job.entered=[...(job.entered||[]),...L.filter(r=>ids.has(idDe(r)))];job.busy=false;undo=null;
+  if(err){job.list=job.list.filter(r=>!ids.has(idDe(r)));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${err?.code==='quota_exceeded'?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
   else{job.done=true;job.raw=job.list=null;job.msg=note.trim()}
   if(!err&&!(job.dest[0]==='c'&&view==='importar'))toast(`${done.length} ${done.length===1?'lançamento importado':'lançamentos importados'}.`);
   if(!err&&job.dest[0]==='c'&&imp===job){const q={};done.forEach(o=>q[o[2].im]=(q[o[2].im]||0)+1);job.fats=Object.keys(q).sort();
@@ -1675,16 +1679,16 @@ function impFeito(c){
   return`<div class="feito" role="status">${ic('ok')}<p><strong>${n} ${n===1?'lançamento entrou':'lançamentos entraram'} ${f.length>1?`em ${f.length} faturas, de ${monthYear(f[0])} a ${monthYear(f.at(-1))}`:'na fatura de '+monthYear(f[0]||ym)}.</strong>${imp.msg?`<br>${esc(imp.msg)}`:''}</p>${btn('iok',ic('x'),'ib','aria-label="Fechar aviso"')}<div class="acts">${btn('impf','Importar outra','btn',`data-id="${esc(c.id)}"`)}${imp.undo?.length?btn('iundo','Desfazer','btn'):''}</div></div>`}
 async function undoImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi desfeito.');const job=imp;job.busy=true;
-  const{done,err}=await many(job.undo.map(id=>['tx',id,null])),gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));let ok=!err;
+  const{done,err}=await many(job.undo.map(id=>['tx',id,job.antes?.[id]||null])),gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));let ok=!err;
   if(ok&&job.by){ok=await shift(job.dest.slice(2),-job.by);if(ok)job.by=0}
-  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!gone.has(r.id));job.msg=job.undo.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados. Tente desfazer de novo.`:'Os lançamentos saíram, mas o saldo da conta não voltou. Tente desfazer de novo.'}
+  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!gone.has(r.fix||r.id));job.msg=job.undo.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados. Tente desfazer de novo.`:'Os lançamentos saíram, mas o saldo da conta não voltou. Tente desfazer de novo.'}
   render()}
 
 /* tela de importação */
 const catOpts=(ty,s)=>'<option value="|">Sem categoria</option>'+cats(ty).map(x=>x.subs.length?`<optgroup label="${esc(x.name)}">${opt(x.id+'|',x.name+' (geral)',s)}${x.subs.map(b=>opt(x.id+'|'+b,b,s)).join('')}</optgroup>`:opt(x.id+'|',x.name,s)).join('');
 function impRow(r,i){const ty=imp.dest[0]==='c'||r.val<0?'d':'r',what=imp.dest[0]==='c'?r.val>0?'Estorno':'Compra':r.val>0?'Receita':'Despesa';
   return`<div class="ir ${r.on?'':'off'}" data-r="${i}"><label class="tk"><input type="checkbox" data-f="on" ${r.on?'checked':''} aria-label="Importar ${esc(r.desc)}"></label>
-  <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Data"><input class="iv" data-f="val" autocomplete="off" value="${r.val?campo(r.val):''}" aria-label="Valor"><input class="de" data-f="desc" maxlength="120" autocomplete="off" value="${esc(r.desc)}" aria-label="Descrição">
+  <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Data"><input class="iv" data-f="val" autocomplete="off" value="${r.val?campo(imp.dest[0]==='c'?-r.val:r.val):''}" aria-label="Valor"><input class="de" data-f="desc" maxlength="120" autocomplete="off" value="${esc(r.desc)}" aria-label="Descrição">
   <select class="ca" data-f="cat" aria-label="Categoria">${catOpts(ty,r.cat)}</select><small>${what}${r.tag?`. <span class="${r.dup?'bad':''}">${esc(r.tag)}</span>`:''}</small></div>`}
 function impBar(){
   const l=imp.list.filter(r=>r.on),i=sum(l,r=>r.val>0?r.val:0),o=sum(l,r=>r.val<0?-r.val:0),card=imp.dest[0]==='c',a=S.acc[imp.dest.slice(2)],d=sum(l.filter(r=>r.date<=today()),r=>r.val);
@@ -1693,7 +1697,7 @@ function impBar(){
 V.importar=()=>{
   const accs=live('acc'),cs=live('card');if(!imp)imp={dest:accs[0]?'a:'+accs[0].id:cs[0]?'c:'+cs[0].id:''};
   const card=imp.dest[0]==='c',l=imp.list,h='',warn=imp.msg?`<p class="warn" role="alert">${esc(imp.msg)}</p>`:'';
-  const ent=imp.entered?.length?`<details class="ent" data-k="ent"><summary>${ic('r')}Ver o que entrou (${imp.entered.length})</summary><div class="ac2">${imp.entered.map(r=>`<div><span>${esc(r.desc)}<small>${dm(r.date)}</small></span><b>${signed(r.val)}</b></div>`).join('')}</div></details>`:'';
+  const ent=imp.entered?.length?`<details class="ent" data-k="ent"><summary>${ic('r')}Ver o que entrou (${imp.entered.length})</summary><div class="ac2">${imp.entered.map(r=>`<div><span>${esc(r.desc)}<small>${dm(r.date)}</small></span><b>${card?fmt(-r.val):signed(r.val)}</b></div>`).join('')}</div></details>`:'';
   const und=imp.undo?.length||imp.by?`<button type="button" class="btn" data-a="iundo">Desfazer importação</button>`:'';
   if(!imp.dest)return h+`<section class="sec">${vaz('file','Cadastre uma conta ou um cartão antes de importar.',btn('acc','Cadastrar conta','btn pri'))}</section>`;
   if(imp.done){const n=imp.entered.length;return h+`<section class="sec"><p class="say">${n} ${n===1?'lançamento entrou':'lançamentos entraram'} em ${esc(card?S.card[imp.dest.slice(2)]?.name:S.acc[imp.dest.slice(2)]?.name)}.</p>${warn}<div class="acts" style="margin:20px 0">${und}<button class="btn" data-a="inew">Importar outro arquivo</button><button class="btn" data-a="view" data-v="lanc">Ver lançamentos</button></div>${ent}</section>`}
@@ -1706,18 +1710,18 @@ V.importar=()=>{
   ${imp.err?`<p class="warn" role="alert">${esc(imp.err)}</p>`:''}
   ${l?`${imp.raw?`<details class="ler" data-k="ler" ${imp.sure?'':'open'}><summary>${ic('r')}Como ler o arquivo</summary><div class="i4">${sel('date','Data')}${sel('desc','Descrição','Nenhuma')}${sel('val','Valor','Usar entrada e saída')}${m.val<0?sel('cin','Entrada','Nenhuma')+sel('cout','Saída','Nenhuma'):sel('dc','Coluna de débito ou crédito','Nenhuma')}
     <label>Casas decimais<select data-m="dec">${opt('','Detectar em cada valor',m.dec)}${opt(',','Vírgula: 1.234,56',m.dec)}${opt('.','Ponto: 1,234.56',m.dec)}</select></label></div>${sample?`<p class="cap">Exemplo de linha: ${sample.slice(0,8).map(x=>esc(String(x).slice(0,40))||'vazio').join(' | ')}. Mudar a leitura refaz a lista abaixo.</p>`:''}</details>`:''}
-  <div class="i2">${imp.raw?`<label>${card?'Na fatura, valor positivo é':'Valor positivo é'}<select id="iflip">${card?opt('1','Compra',imp.flip?'1':'0')+opt('0','Estorno ou pagamento',imp.flip?'1':'0'):opt('0','Dinheiro que entrou',imp.flip?'1':'0')+opt('1','Dinheiro que saiu',imp.flip?'1':'0')}</select></label>`:''}
+  <div class="i2">${imp.raw?`<label>${card?'No arquivo, os gastos vêm como':'Valor positivo é'}<select id="iflip">${card?opt('0','Negativo (-50,00)',imp.flip?'1':'0')+opt('1','Positivo (50,00)',imp.flip?'1':'0'):opt('0','Dinheiro que entrou',imp.flip?'1':'0')+opt('1','Dinheiro que saiu',imp.flip?'1':'0')}</select></label>`:''}
   ${card?`<label>Colocar na fatura de<select id="iim">${opt('','Separar pela data de cada compra',imp.im||'')}${ims.map(x=>opt(x,mName(x)+' de '+x.slice(0,4),imp.im||'')).join('')}</select><small class="cap">${fora?`${fora} ${fora===1?'linha tem data':'linhas têm data'} de outra fatura. É normal em parcelas. Se o arquivo junta várias faturas, escolha separar pela data.`:imp.im?'Confira se é o mês do vencimento.':'O arquivo parece juntar várias faturas.'}</small></label>`:`<label class="ck"><input type="checkbox" id="ikeep" ${imp.keep?'checked':''}><span>Manter o saldo de hoje<small>Marque se o saldo da conta já está certo e o extrato é só histórico.</small></span></label>`}</div>
   ${warn}${imp.entered?.length?`<div class="acts" style="margin-top:12px">${und}</div>${ent}`:''}
   <div class="rh" style="margin-top:28px"><h2>Conferir ${l.length} ${l.length===1?'linha':'linhas'}</h2>${l.length?`<button type="button" class="lk" data-a="iall">${l.every(r=>r.on)?'Desmarcar todas':'Marcar todas'}</button>`:''}</div>
-  ${l.length?`<p class="cap">${l.some(r=>r.dup)?`${l.filter(r=>r.dup).length} ${l.filter(r=>r.dup).length===1?'linha começou desmarcada, por parecer repetida ou não ser um lançamento':'linhas começaram desmarcadas, por parecerem repetidas ou não serem lançamentos'}. `:''}${imp.bad?`${imp.bad} ${imp.bad===1?'linha do arquivo foi ignorada':'linhas do arquivo foram ignoradas'} por não ter data ou valor. `:''}${imp.over?`O arquivo tem mais ${imp.over} linhas além das ${MAXROWS} primeiras, que ficaram de fora. `:''}Valor negativo é ${card?'compra':'despesa'}, positivo é ${card?'estorno':'receita'}.</p>
+  ${l.length?`<p class="cap">${l.some(r=>r.dup)?`${l.filter(r=>r.dup).length} ${l.filter(r=>r.dup).length===1?'linha começou desmarcada, por parecer repetida ou não ser um lançamento':'linhas começaram desmarcadas, por parecerem repetidas ou não serem lançamentos'}. `:''}${imp.bad?`${imp.bad} ${imp.bad===1?'linha do arquivo foi ignorada':'linhas do arquivo foram ignoradas'} por não ter data ou valor. `:''}${imp.over?`O arquivo tem mais ${imp.over} linhas além das ${MAXROWS} primeiras, que ficaram de fora. `:''}${card?'Gasto aparece sem sinal. Estorno aparece com menos, porque diminui a fatura.':'Valor negativo é despesa, positivo é receita.'}</p>
   <div id="irows">${l.slice(0,imp.show||40).map(impRow).join('')}</div>${l.length>(imp.show||40)?`<button type="button" class="lk" data-a="ishow">Mostrar mais ${Math.min(40,l.length-imp.show)} de ${l.length-imp.show}</button>`:''}<div class="ibar" id="ibar">${impBar()}</div>`
   :`<p class="empty">Nenhuma linha com data e valor. Ajuste as colunas em “Como ler o arquivo”.</p>`}`:''}</form>`};
 function impChange(e){ // mudanças nos campos da tela
   const t=e.target,row=t.closest('.ir');if(!imp||view!=='importar')return;
   if(t.id==='ifile'){if(t.files[0])readFile(t.files[0]);return}
   if(row){const i=+row.dataset.r,r=imp.list[i],f=t.dataset.f;
-    if(f==='on')r.on=t.checked;else if(f==='val'){const v=parse(t.value.replace(/−/g,'-'));const was=r.val<0;r.val=isNaN(v)?0:v;if(imp.dest[0]!=='c'&&was!==r.val<0)r.cat=learner()(r.val<0?'d':'r',r.desc)}else r[f]=t.value;
+    if(f==='on')r.on=t.checked;else if(f==='val'){const v=parse(t.value.replace(/−/g,'-'));const was=r.val<0;r.val=isNaN(v)?0:imp.dest[0]==='c'?-v:v;if(imp.dest[0]!=='c'&&was!==r.val<0)r.cat=learner()(r.val<0?'d':'r',r.desc)}else r[f]=t.value;
     if(f==='val'||f==='date')mark();
     if(e.type==='change'&&f!=='desc'&&f!=='cat'){const key=f;row.outerHTML=impRow(r,i);document.querySelector(`.ir[data-r="${i}"] [data-f=${key}]`)?.focus({preventScroll:true})}
     $('ibar').innerHTML=impBar();return}
