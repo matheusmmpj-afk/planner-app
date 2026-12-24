@@ -1782,6 +1782,24 @@ function semValor(){const td=today(),out=[];for(const t of Object.values(S.tx)){
 const pendVal=()=>{const l=semValor();return l.length?`<section class="sec cvs">${hd(l.length>1?'Confirme os valores':'Confirme o valor','A estimativa vale até você informar o certo')}<div class="lst">${l.slice(0,5).map(o=>{const n=days(today(),o.date);return`<div class="ro">${emo(o)}<span class="x"><strong>${esc(o.desc)}</strong><small>${o.card?dl(o.date):n===0?(o.type==='r'?'Previsto hoje':'Vence hoje'):(o.type==='r'?'Era para ':'Venceu ')+dl(o.date)} · ≈ ${fmt(o.val)}</small></span>${btn('cv','Confirmar','btn pri',`${dat(o)} aria-label="Confirmar o valor de ${esc(o.desc)}"`)}</div>`}).join('')}</div>${l.length>5?`<p class="cap">E mais ${l.length-5}. Aparecem conforme você confirma.</p>`:''}</section>`:''};
 // contas para os avisos do celular: só nome e dia, sem valor, porque o aviso aparece na tela bloqueada
 const avisos=()=>{const td=today(),de=addD(td,-3),ate=addD(td,62);return pend(ymOf(ate)).filter(o=>o.type==='d'&&o.val>0&&o.date>=de&&o.date<=ate).map(o=>({k:o.id+'|'+o.m,d:o.date,t:o.desc,e:!!o.est}))};
+/* Vencimentos para o calendário do celular (.ics): um evento por conta, às 9h, que se repete. Só o nome, sem o valor.
+   A hora vai em UTC, que todo calendário entende igual. */
+window.agendaIcs=()=>{
+  const td=today(),cur=ymOf(td),p2=n=>String(n).padStart(2,'0'),E=[],esc=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\s+/g,' ').trim();
+  const z=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g,9).toISOString().replace(/[-:]|\.\d+/g,'')};
+  const ev=(id,nome,d,regra='',fora=[],est)=>E.push('BEGIN:VEVENT','UID:'+id.replace(/[^\w-]/g,'')+'@planner','DTSTAMP:'+z(td),'DTSTART:'+z(d),'DURATION:PT15M',...(regra?['RRULE:'+regra]:[]),...(fora.length?['EXDATE:'+fora.map(z).join(',')]:[]),'SUMMARY:'+esc('Pagar '+nome),'DESCRIPTION:'+(est?'Confirme o valor no Planner.':'Confira no Planner.'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Pagar '+nome),'TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc('Amanhã vence: '+nome),'TRIGGER:-P1D','END:VALARM','END:VEVENT');
+  // dia 29, 30 ou 31: a regra mensal pula os meses curtos, então fevereiro entra como evento avulso
+  const mensal=(id,nome,dia,ini,fim,fora,est)=>{ev(id,nome,ini,'FREQ=MONTHLY;BYMONTHDAY='+(dia===31?-1:dia)+(fim?';UNTIL='+z(fim):''),fora,est);
+    if(dia===29||dia===30)for(let k=1;k<=24;k++){const m=addM(ymOf(ini),k),d=dateIn(m,dia);if(+d.slice(8)<dia&&(!fim||d<=fim)&&!fora.includes(d))ev(id+'-'+m,nome,d,'',[],est)}};
+  for(const t of Object.values(S.tx)){if(t.type!=='d'||t.card||!(t.val>0))continue;
+    if(!t.rep){if(!t.paid&&t.date>=td)ev(t.id,t.desc,t.date);continue}
+    const a=ymOf(t.date),dia=+t.date.slice(8),ult=t.rep==='p'?addM(a,t.n-1):t.end||'';let ini=null;
+    for(let m=a>cur?a:cur,k=0;k<13;k++,m=addM(m,1)){const o=occ(t,m);if(o&&!o.paid&&o.date>=td){ini=o.date;break}}
+    if(!ini)continue;
+    mensal(t.id,t.desc,dia,ini,ult&&dateIn(ult,dia),Object.keys(t.ov||{}).filter(k=>k>ymOf(ini)).sort().map(k=>dateIn(k,dia)),t.est)}
+  for(const c of live('card')){let m=cur;if(dueDate(c,m)<td||invPaid(c.id,m))m=addM(m,1);mensal('fatura-'+c.id,'fatura '+cardName(c),+c.due,dueDate(c,m),'',[],0)}
+  const dobra=l=>{let o='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>73){o+='\r\n ';n=1}o+=ch;n+=b}return o}; // linhas de até 75 bytes
+  return{n:E.filter(l=>l==='BEGIN:VEVENT').length&&new Set(E.filter(l=>l.startsWith('SUMMARY:'))).size,t:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planner//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH',...E,'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n'}};
 const pendCat=()=>{const n=semCat().length;return n?`<div class="bd pc">${ic('tag')}<span>${n} ${n===1?'lançamento':'lançamentos'} sem categoria</span>${btn('cls','Classificar')}</div>`:''};
 
 /* Em qual fatura o arquivo entra. O CSV do Nubank traz o vencimento no nome; nos outros vale a compra mais recente,

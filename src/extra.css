@@ -29,3 +29,4 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 /* Diz ao navegador que o app tem os dois temas prontos, para ele não escurecer por conta própria. */
 @media(prefers-color-scheme:dark){:root{--celular:escuro}}
 #avz p+p{margin-top:12px}#avz b{white-space:normal;line-height:1.45}
+.avc{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}.avc h3{font-size:16px;font-weight:700;margin:0 0 6px}

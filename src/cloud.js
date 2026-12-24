@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=17;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=18;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -71,7 +71,7 @@ async function sair(){
   if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Conecte à internet e tente de novo.');
   COLS.forEach(c=>LS.del(chave(c)));await avDesliga();await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------
@@ -81,13 +81,16 @@ const AV='avisos-planner',temAv='Notification'in window&&'serviceWorker'in navig
 const avOn=()=>{try{return temAv&&localStorage.getItem('avisos')==='1'&&Notification.permission==='granted'}catch{return false}};
 async function avGuarda(){clearTimeout(avT);if(avOn()&&avFn){const l=avFn();await(await caches.open(AV)).put('./__contas',new Response(JSON.stringify(l)))}}
 window.avisosMuda=f=>{avFn=f;if(!avOn())return;clearTimeout(avT);avT=setTimeout(()=>avGuarda().catch(()=>{}),800)};
-const avCaminho='Abra as Configurações do celular, em Aplicativos, Planner, Notificações, e permita. Faça o mesmo no Samsung Internet. Depois volte aqui.';
+const avCaminho='Abra as Configurações do celular, em Aplicativos, Planner, Notificações, e permita. Depois, no Samsung Internet, abra Configurações, Sites e downloads, Notificações, e libere este site. Se ainda assim não funcionar, use o calendário, logo abaixo.';
 const avDentro=()=>{
   if(!temAv)return'<p>Este navegador não mostra avisos.</p>';
   if(Notification.permission==='denied')return'<p>Os avisos estão bloqueados para o planner. '+avCaminho+'</p>';
   if(!avOn())return'<p>Receba um aviso na véspera e no dia do vencimento. Ele mostra só o nome da conta, sem o valor.</p>'+(avPasso?`<p role="status"><b>${avPasso==='pede'?'Esperando sua resposta. Toque em Permitir na pergunta do celular.':avPasso==='mudo'?'O celular não mostrou a pergunta. '+avCaminho:'Sem a permissão, não dá para avisar. Toque de novo e escolha Permitir.'}</b></p>`:'')+`<div class="acts top"><button type="button" class="btn pri" data-n="avliga" ${avPasso==='pede'?'disabled':''}>${avPasso&&avPasso!=='pede'?'Tentar de novo':'Ativar avisos'}</button></div>`;
   return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos, mas este navegador não deixou o planner checar com ele fechado. Instale o planner na tela inicial e ative de novo por lá.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>`};
-window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div></section>`};
+window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div><div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o planner fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div></section>`};
+function avCal(){const r=window.agendaIcs?.(),k=$('avk');if(!r?.n){k.textContent='Nenhuma conta a vencer para levar.';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.t],{type:'text/calendar'}));a.download='vencimentos-planner.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4);
+  k.textContent=`Arquivo baixado com ${r.n===1?'1 conta':r.n+' contas'}. Abra vencimentos-planner.ics, escolha Calendário e salve. Se for levar de novo, apague antes os eventos antigos, para não duplicar.`}
 const avPinta=()=>{const e=$('avz'),h=avDentro();if(e&&e.innerHTML!==h)e.innerHTML=h};
 // O navegador pode nunca responder. Nada aqui espera sem prazo.
 const prazo=(p,ms)=>Promise.race([p,espera(ms).then(()=>{throw Error('sem resposta')})]);
