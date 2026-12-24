@@ -22,7 +22,7 @@ W('index.html',f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Planner</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="{csp}">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
@@ -37,6 +37,7 @@ W('index.html',f'''<!DOCTYPE html>
 </head>
 <body>
 <div id="net" role="status" hidden></div>
+<div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
 <div id="entra" hidden></div>{body}</body>
 </html>
 ''')
@@ -48,7 +49,8 @@ F=['index.html','app.css','app.js','cloud.js','config.js','inter.woff2','manifes
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Seus dados não passam por aqui.
 const V='planner-{v}',F={json.dumps(['./']+F[1:])};
-self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{{cache:'reload'}})))).then(()=>self.skipWaiting())));
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{{cache:'reload'}}))))));
+self.addEventListener('message',e=>{{if(e.data==='atualiza')self.skipWaiting()}});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('planner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{{ignoreSearch:true}})).then(r=>r||fetch(e.request)))}});

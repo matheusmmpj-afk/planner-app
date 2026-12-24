@@ -76,7 +76,16 @@ document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')
 /* ---------- início ---------- */
 const cor=()=>{const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#ffffff':'#242938'};
 new MutationObserver(cor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});cor();
-if('serviceWorker'in navigator&&!cfg.semSW)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Versão nova: baixa por trás e espera. Só troca quando a pessoa toca em Atualizar, ou quando o app é fechado de vez.
+if('serviceWorker'in navigator&&!cfg.semSW){let pediu=false,visto=0;const sw=navigator.serviceWorker;
+  sw.addEventListener('controllerchange',()=>{if(pediu)location.reload()});
+  sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    const mostra=()=>{if(reg.waiting&&sw.controller)$('nova').hidden=false};
+    const olha=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&Date.now()-visto>6e4){visto=Date.now();reg.update().catch(()=>{})}};
+    reg.addEventListener('updatefound',()=>{const n=reg.installing;n?.addEventListener('statechange',()=>{if(n.state==='installed')mostra()})});
+    mostra();visto=Date.now();document.addEventListener('visibilitychange',olha);addEventListener('online',olha);setInterval(olha,18e5);
+    $('nova').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==='depois'){$('nova').hidden=true;return}
+      if(!reg.waiting)return location.reload();pediu=true;e.target.closest('button').disabled=true;reg.waiting.postMessage('atualiza')})}).catch(()=>{})}
 if(!cfg.firebase?.apiKey)tela();else{
   const app=initializeApp(cfg.firebase);auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});auth.languageCode='pt-BR';
   fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:CACHE_SIZE_UNLIMITED})});
