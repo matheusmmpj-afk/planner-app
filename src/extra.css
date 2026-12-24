@@ -13,3 +13,7 @@
 .entl span{width:42px;height:42px;border-radius:12px;background:var(--nav);color:#fff;display:grid;place-items:center}
 .entl svg{width:24px}
 #net{position:sticky;top:0;z-index:60;padding:9px 16px;background:var(--wa);color:var(--wat);font-size:13px;font-weight:600;text-align:center}
+/* No celular, segurar o dedo não seleciona texto nem abre menu; os campos de digitar continuam normais. */
+@media(pointer:coarse){
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}
