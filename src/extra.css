@@ -40,3 +40,4 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 @keyframes abSome{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#abre{transition:none}#abre .vt{animation:none}}
 a.btn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
+.entn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entn label{min-width:0}

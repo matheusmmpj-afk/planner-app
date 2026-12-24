@@ -1,0 +1,7 @@
+// Listas do mais novo para o mais velho; no mesmo dia, o último lançado primeiro.
+(async()=>{const T=(id,desc,date,o={})=>[id,{id,type:'d',date,val:1000,desc,cat:'moradia',sub:'Energia',acc:'a',paid:true,...o}];
+const{p,ok,fim}=await require('./base.js')(5099,{acc:{a:{id:'a',name:'Conta',ini:0}},card:{c:{id:'c',name:'Bege',close:28,due:5,limit:0}},tx:Object.fromEntries([T('mj1','Primeiro','2026-12-20'),T('mj2','Segundo','2026-12-20'),T('mj3','Velho','2026-12-02'),T('mj4','Novo','2026-12-23'),T('mj5','CompraA','2026-12-10',{card:'c',acc:'',im:'2026-12'}),T('mj6','CompraB','2026-12-10',{card:'c',acc:'',im:'2026-12'})])});
+const ordem=async(s,l)=>{const t=await p.innerText(s),i=l.map(x=>t.indexOf(x));return i.every((x,k)=>x>=0&&(!k||x>i[k-1]))};
+await p.click('.bn [data-v=lanc]');ok('lançamentos',await ordem('#list',['Novo','Segundo','Primeiro','Velho']));
+await p.click('.bn .add');await p.fill('#v','500');await p.fill('#desc','Agora');await p.fill('#date','2026-12-20');await p.selectOption('#cat','mercado|');await p.selectOption('#acc','a:a');await p.click('#dlg .fa .pri');await p.waitForTimeout(300);ok('o recém-lançado sobe no dia dele',await ordem('#list',['Novo','Agora','Segundo','Primeiro','Velho']),await p.innerText('#list'));
+await p.click('#main [data-a=flt][data-v=c]');ok('compras no cartão',await ordem('#list',['CompraB','CompraA']));ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});

@@ -575,10 +575,14 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 /* subcategorias e tela de escolha */
 .fa .btn{white-space:nowrap}@media(max-width:359px){.fa .btn{padding-inline:12px}}
 #catL{position:relative}#catL .cpk{position:absolute;left:0;right:0;top:0;height:78px;z-index:1;border-radius:13px}#catL .cpk:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#subl{display:grid;gap:8px;margin:10px 0}.sbl{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center}.sbl .se{text-align:center;padding:0;font-size:20px}
+#subl{display:grid;gap:8px;margin:10px 0}.sbl{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center}.se{width:100%;min-height:48px;display:grid;place-items:center;border:1px solid var(--line2,var(--line));border-radius:13px;background:var(--in);font-size:22px;line-height:1;padding:0}.se .vz0{opacity:.4}#emj h3{margin:18px 0 6px;font-size:13px;font-weight:600;color:var(--mut)}#emj .eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}#emj .eg button{width:100%;height:46px;font-size:24px}#emj .lk{margin-top:16px}#eml{min-height:55vh}
 .cpl{display:grid;gap:18px;margin:14px 0 6px}.cpl section{display:grid;gap:10px}.cpl section>div{display:flex;flex-wrap:wrap;gap:8px;padding-left:12px;border-left:2px solid var(--line)}
 .cpl button:not(.pri){min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--in);font-size:14.5px;font-weight:550;text-align:left}
-.cpl .cpg:not(.pri){font-weight:700;font-size:16px;justify-self:start}.cpl button[aria-pressed=true]{background:var(--fil);border-color:var(--fil);color:var(--filt)}
+.cpq{margin-top:14px}.cpl h3{margin:0;font-size:13px;font-weight:600;color:var(--mut)}.cpl section>div{padding-left:0!important;border:0!important}
+.cpl .cpt{display:grid}.cpl details{border-bottom:1px solid var(--line)}.cpl summary{min-height:54px;gap:12px;font-size:16px;font-weight:650}.cpl summary .cv1{margin-left:auto;color:var(--mut)}.cpl details>div{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 16px}
+.cpl .cpu:not(.pri){display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:16px;font-weight:650}.cpl .cpu.mut{color:var(--mut);font-weight:550}.cpl .cpu[aria-pressed=true]{padding-inline:14px;border-radius:14px}
+.cpl small{display:block;font-size:13px;font-weight:500;opacity:.75}
+.cpl button[aria-pressed=true]{background:var(--fil);border-color:var(--fil);color:var(--filt)}
 .cpl .nv2{display:inline-flex;align-items:center;gap:6px;border-style:dashed!important;color:var(--mut)}.cpl .nv2 .i{width:16px;height:16px}.cpl .nv2[hidden]{display:none}.cpl .sbl{width:100%}
 /* classificar */
 .cls{display:grid;margin:12px 0}.cls label{display:grid;gap:8px;padding:13px 0;border-top:1px solid var(--line)}.cls strong{display:block;overflow-wrap:anywhere}.cls small{color:var(--mut);font-size:13px}
@@ -686,7 +690,8 @@ tr.tn td{padding-inline:0!important}
 @container (width<660px){.bx:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}}
 .best>small:last-of-type{margin-bottom:11px!important}
 .hm{display:none;align-items:center;gap:8px;letter-spacing:-.035em}.hm svg{width:25px;height:27px}
-@media(max-width:760px){.hm{display:flex}}
+@media(max-width:760px){.hm{display:flex}.hd div:has(.hm)>p{display:none}.hm{font-size:23px}.hm svg{width:29px;height:31px}}
+.oi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;margin:0 0 2px}.oi p{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.3}.nmf{display:grid;gap:14px;margin-top:14px}.nmf label{display:grid;gap:6px}#cpr{min-height:62vh;align-content:start}#cpr[hidden]{display:none}
 /* a letra da marca é mais larga: compensa onde o espaço é contado */
 body{letter-spacing:-.012em}
 .bn button{letter-spacing:-.03em}
@@ -734,3 +739,4 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 @keyframes abSome{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#abre{transition:none}#abre .vt{animation:none}}
 a.btn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
+.entn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entn label{min-width:0}

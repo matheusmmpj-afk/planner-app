@@ -1,10 +1,10 @@
 // Liga o planner ao Firebase: login por e-mail e senha, gravação na nuvem e cópia no aparelho para usar sem internet.
 import{initializeApp}from'firebase/app';
-import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator}from'firebase/auth';
+import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,updateProfile,connectAuthEmulator}from'firebase/auth';
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=27;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=28;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -55,16 +55,20 @@ function tela(msg=''){
   const e=$('em')?.value||'';$('entra').hidden=false;document.documentElement.classList.add('fora');
   if(!cfg.firebase?.apiKey){$('entra').innerHTML=`<div class="ent">${logo}<h1>Falta conectar a nuvem</h1><p>Os dados do seu projeto Firebase ainda não foram colocados no arquivo config.js.</p></div>`;return}
   $('entra').innerHTML=`<form class="ent" id="lgf" novalidate>${logo}<h1>${novo?'Criar meu acesso':'Entrar'}</h1><p>${novo?'É com este e-mail e esta senha que você abre o Finvisto em qualquer aparelho.':'Seus dados ficam na nuvem e só abrem com o seu acesso.'}</p>
-  <label>E-mail<input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(e)}"></label><label>Senha<input id="pw" type="password" autocomplete="${novo?'new-password':'current-password'}"></label>${novo?'<label>Repita a senha<input id="pw2" type="password" autocomplete="new-password"></label><p class="hint">Pelo menos 10 caracteres. Não use a senha do banco nem a do e-mail.</p>':''}
+  ${novo?`<div class="entn"><label>Nome<input id="nm" maxlength="40" autocomplete="given-name" autocapitalize="words"></label><label>Sobrenome<input id="sb" maxlength="40" autocomplete="family-name" autocapitalize="words"></label></div>`:''}<label>E-mail<input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(e)}"></label><label>Senha<input id="pw" type="password" autocomplete="${novo?'new-password':'current-password'}"></label>${novo?'<label>Repita a senha<input id="pw2" type="password" autocomplete="new-password"></label><p class="hint">Pelo menos 10 caracteres. Não use a senha do banco nem a do e-mail.</p>':''}
   <p id="lge" role="alert">${esc(msg)}</p><button class="btn pri" id="lgb">${novo?'Criar e abrir':'Entrar'}</button>${novo?'':'<button type="button" class="lk" data-n="senha">Esqueci a senha</button>'}${cfg.signup===false?'':`<button type="button" class="lk" data-n="troca">${novo?'Já tenho acesso':'Primeiro acesso'}</button>`}</form>`}
 const diz=t=>{const e=$('lge');if(e)e.textContent=t},erro=e=>diz(ERR[e?.code]||'Não deu certo agora. Tente de novo.');
 document.addEventListener('submit',async e=>{if(e.target.id!=='lgf')return;e.preventDefault();e.stopImmediatePropagation();
-  const m=$('em').value.trim(),p=$('pw').value,b=$('lgb');if(!m||!p)return diz('Preencha e-mail e senha.');
+  const m=$('em').value.trim(),p=$('pw').value,b=$('lgb'),nome=novo?juntaNome($('nm').value,$('sb').value):'';if(novo&&(!$('nm').value.trim()||!$('sb').value.trim()))return diz('Preencha seu nome e sobrenome.');if(!m||!p)return diz('Preencha e-mail e senha.');
   if(novo&&p.length<10)return diz(ERR['auth/weak-password']);if(novo&&p!==$('pw2').value)return diz('As duas senhas não estão iguais.');
-  b.disabled=true;diz('');try{await(novo?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,m,p)}catch(x){erro(x);b.disabled=false}},true);
+  b.disabled=true;diz('');try{const c=await(novo?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,m,p);if(nome)updateProfile(c.user,{displayName:nome}).then(()=>window.nomeMudou?.(),()=>{})}catch(x){erro(x);b.disabled=false}},true);
 
 /* ---------- conta e cópia de segurança (em Ajustes) ---------- */
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">A cópia é um arquivo com todos os seus dados, sem senha. Guarde em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div><p class="cap">Versão ${VERSAO}</p></section>`;
+// O nome fica no perfil do acesso, junto do e-mail, e vale em todos os aparelhos.
+const juntaNome=(n,s)=>[n,s].map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean).join(' ').slice(0,81);
+window.meuNome=()=>user?.displayName||'';
+window.salvaNome=async(n,s)=>{if(!navigator.onLine)return false;try{await Promise.race([updateProfile(user,{displayName:juntaNome(n,s)}),espera(10000).then(()=>{throw 0})]);return true}catch{return false}};
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${user?.displayName?esc(user.displayName)+'<br>':''}${esc(user?.email)}</p></div></div><p class="cap">A cópia é um arquivo com todos os seus dados, sem senha. Guarde em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-a="nome">${user?.displayName?'Mudar nome':'Colocar meu nome'}</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div><p class="cap">Versão ${VERSAO}</p></section>`;
 const toast=(t)=>aviso(t,7000);
 function copia(){if(COLS.some(c=>!last[c]))return toast('Espere seus dados carregarem.');const d=new Date(),h=d.toLocaleDateString('sv');downloads.save({filename:`finvisto-copia-${h}.json`,data:JSON.stringify({app:'planner',v:1,em:d.toISOString(),dados:last})})}
 export function lerCopia(t){let j;try{j=JSON.parse(t)}catch{return null}if(j?.app!=='planner'||j.v!==1||typeof j.dados!=='object')return null;const out=[];

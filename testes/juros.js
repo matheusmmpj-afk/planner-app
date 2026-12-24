@@ -1,8 +1,8 @@
 // Conta paga depois do vencimento: juros e multa somam só naquele mês. Hoje, no teste, é quinta, 24/12/2026.
-(async()=>{const f=(id,desc,date,o={})=>({id,type:'d',date,val:10000,desc,cat:'moradia',sub:'',acc:'a',...o});
+(async()=>{const f=(id,desc,date,o={})=>({id,type:'d',date,val:10000,desc,cat:'moradia',sub:'Energia',acc:'a',...o});
 const{p,ok,fim}=await require('./base.js')(5088,{acc:{a:{id:'a',name:'Banco Azul',ini:100000}},card:{},tx:{
  l:f('l','Luz','2026-11-20',{rep:'m',ov:{'2026-11':'p'}}),b:f('b','Boleto','2026-12-10',{paid:false}),h:f('h','Hoje','2026-12-24',{paid:false}),s:f('s','SemConta','2026-12-11',{paid:false,acc:''}),
- g:f('g','Gás','2026-12-15',{rep:'m',est:true,ov:{}}),r:f('r','Salário','2026-12-05',{type:'r',cat:'salario',paid:false}),u:f('u','Aluguel','2026-12-12',{paid:false}),z:f('z','Zelador','2026-12-13',{paid:false})}},true);
+ g:f('g','Gás','2026-12-15',{rep:'m',est:true,ov:{}}),r:f('r','Salário','2026-12-05',{type:'r',cat:'salario',sub:'',paid:false}),u:f('u','Aluguel','2026-12-12',{paid:false}),z:f('z','Zelador','2026-12-13',{paid:false})}},true);
 const T=i=>p.evaluate(i=>__S.tx[i],i),w=()=>p.waitForTimeout(250),D=e=>p.evaluate(e=>__dentro(e),e),sal=()=>D('bal(S.acc.a)'),paga=i=>p.locator(`#main .tick[data-id=${i}]`).first().click(),conf=()=>p.click('#dlg .fa .pri'),aberto=()=>p.evaluate(()=>document.querySelector('#dlg').open);
 await p.click('.bn [data-v=lanc]');ok('saldo inicial',await sal()===90000);
 await paga('h');await w();ok('no dia, paga direto',!await aberto()&&(await T('h')).paid===true);
