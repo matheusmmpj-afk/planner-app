@@ -562,6 +562,8 @@ label.ck,.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:
 #sai h2{font-size:19px}#sai p{margin:8px 0 20px;color:var(--mut)}#sai .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap}
 .feito{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:16px}
 .feito>.i{width:22px;height:22px;color:var(--grn);flex:none}.feito p{flex:1;min-width:0}.feito .acts{width:100%}.feito .btn{flex:1;justify-content:center;text-align:center;white-space:nowrap;padding-inline:12px}
+.fal{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.fal small{grid-column:1/-1}.fal .ib{width:50px;height:50px;background:var(--nav);color:#fff;border-color:var(--nav)}
+.fal .ib[aria-pressed=true]{background:var(--red);border-color:var(--red);animation:ouve 1.2s ease-in-out infinite}@keyframes ouve{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.fal .ib{animation:none!important}}
 /* classificar */
 .cls{display:grid;margin:12px 0}.cls label{display:grid;gap:8px;padding:13px 0;border-top:1px solid var(--line)}.cls strong{display:block;overflow-wrap:anywhere}.cls small{color:var(--mut);font-size:13px}
 @media(min-width:600px){.cls label{grid-template-columns:1fr 230px;align-items:center}}
