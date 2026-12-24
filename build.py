@@ -68,12 +68,26 @@ if not os.path.exists('docs/icon-512.png'):
     subprocess.run(['node','icon.js'],check=True)
 F=['index.html','app.css','app.js','cloud.js','config.js','inter.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
-W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Seus dados não passam por aqui.
+W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
 const V='planner-{v}',F={json.dumps(['./']+F[1:])};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{{cache:'reload'}}))))));
 self.addEventListener('message',e=>{{if(e.data==='atualiza')self.skipWaiting()}});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('planner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{{ignoreSearch:true}})).then(r=>r||fetch(e.request)))}});
+// Avisos de vencimento: a página deixa a lista pronta em AV; aqui só se olha a data e avisa, uma vez por conta e dia.
+const AV='avisos-planner',dia=n=>{{const d=new Date;d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}};
+async function avisa(){{
+  if(!await caches.has(AV)||Notification.permission!=='granted')return;
+  const c=await caches.open(AV),le=async(k,v)=>{{const r=await c.match(k);return r?r.json():v}},poe=(k,v)=>c.put(k,new Response(JSON.stringify(v)));
+  await poe('./__visto',Date.now());const h=new Date().getHours();if(h<7||h>21)return;
+  const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>f(x)&&!E[p+x.k]);
+  const G=[['h',nv('h',x=>x.d===hj),'Hoje vence: ','contas vencem hoje'],['a',nv('a',x=>x.d===am),'Amanhã vence: ','contas vencem amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Venceu e está em aberto: ','contas venceram e estão em aberto']];
+  for(const[i,[p,l,um,mt]]of G.entries()){{if(!l.length)continue;const e=l.some(x=>x.e);
+    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o planner.'),icon:'icon-192.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
+    for(const x of l)E[p+x.k]=x.d}}
+  for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E)}}
+self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
+self.addEventListener('notificationclick',e=>{{e.notification.close();e.waitUntil(self.clients.matchAll({{type:'window'}}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))}});
 ''')
 print('ok',v,{f:os.path.getsize('docs/'+f)//1024 for f in F})

@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=13;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=14;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -69,10 +69,32 @@ async function sair(){
   if(!confirm('Sair do planner neste aparelho?\n\nSeus dados continuam na nuvem.'))return;
   const ok=await Promise.race([waitForPendingWrites(fs).then(()=>true,()=>false),espera(4000).then(()=>false)]);
   if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Conecte à internet e tente de novo.');
-  COLS.forEach(c=>LS.del(chave(c)));await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
+  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
+
+/* ---------- avisos de vencimento ----------
+   A página guarda no aparelho só nome e dia das próximas contas. Quem avisa é o sw.js, quando o Android o acorda
+   (periodicsync). O horário é decidido pelo Android; por isso a tela mostra a última checagem de verdade. */
+const AV='avisos-planner',temAv='Notification'in window&&'serviceWorker'in navigator&&!cfg.semSW;let avT=0,avFn=null,avVisto=0,avFundo='';
+const avOn=()=>{try{return temAv&&localStorage.getItem('avisos')==='1'&&Notification.permission==='granted'}catch{return false}};
+async function avGuarda(){clearTimeout(avT);if(avOn()&&avFn){const l=avFn();await(await caches.open(AV)).put('./__contas',new Response(JSON.stringify(l)))}}
+window.avisosMuda=f=>{avFn=f;if(!avOn())return;clearTimeout(avT);avT=setTimeout(()=>avGuarda().catch(()=>{}),800)};
+const avDentro=()=>{
+  if(!temAv)return'<p>Este navegador não mostra avisos.</p>';
+  if(Notification.permission==='denied')return'<p>Os avisos estão bloqueados para o planner. Libere nas configurações do Android, em Notificações do Planner ou do navegador, e volte aqui.</p>';
+  if(!avOn())return'<p>Receba um aviso na véspera e no dia do vencimento. Ele mostra só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn pri" data-n="avliga">Ativar avisos</button></div>';
+  return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos, mas este navegador não deixou o planner checar com ele fechado. Instale o planner na tela inicial e ative de novo por lá.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>`};
+window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div></section>`};
+const avPinta=()=>{const e=$('avz'),h=avDentro();if(e&&e.innerHTML!==h)e.innerHTML=h};
+async function avFundoLiga(){try{const reg=await navigator.serviceWorker.ready;if(!reg.periodicSync)throw 0;await reg.periodicSync.register('vencimentos',{minInterval:6*36e5});avFundo='ok'}catch{avFundo='nao'}}
+async function avLe(){if(!avOn())return;try{const r=await(await caches.open(AV)).match('./__visto');avVisto=r?+await r.text():0}catch{}if(!avFundo)await avFundoLiga();avPinta()}
+async function avLiga(){let p;try{p=await Notification.requestPermission()}catch{p='denied'}
+  if(p!=='granted'){avPinta();return toast(p==='denied'?'O navegador bloqueou os avisos.':'Sem a permissão, não dá para avisar.')}
+  localStorage.setItem('avisos','1');avFundo='';await avGuarda().catch(()=>{});await avLe();avPinta();toast('Avisos ativados.')}
+async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);const reg=await navigator.serviceWorker.getRegistration();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
+async function avTeste(){try{await(await navigator.serviceWorker.ready).showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',tag:'teste'});toast('Teste enviado. Confira nas notificações do celular.')}catch{toast('O navegador não mostrou o aviso.')}}
 
 /* ---------- sem pinça ----------
    Alguns navegadores ignoram o pedido de desligar o zoom (opção "forçar zoom"); aqui os dois dedos são barrados direto. */
