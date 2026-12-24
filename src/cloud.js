@@ -4,6 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
+const VERSAO=5;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -52,7 +53,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='lgf')return;e.pre
   b.disabled=true;diz('');try{await(novo?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,m,p)}catch(x){erro(x);b.disabled=false}},true);
 
 /* ---------- conta e cópia de segurança (em Ajustes) ---------- */
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">A cópia é um arquivo com todos os seus dados, sem senha. Guarde em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div></section>`;
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">A cópia é um arquivo com todos os seus dados, sem senha. Guarde em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div><p class="cap">Versão ${VERSAO}</p></section>`;
 const toast=(t)=>aviso(t,7000);
 function copia(){if(COLS.some(c=>!last[c]))return toast('Espere seus dados carregarem.');const d=new Date(),h=d.toLocaleDateString('sv');downloads.save({filename:`planner-copia-${h}.json`,data:JSON.stringify({app:'planner',v:1,em:d.toISOString(),dados:last})})}
 export function lerCopia(t){let j;try{j=JSON.parse(t)}catch{return null}if(j?.app!=='planner'||j.v!==1||typeof j.dados!=='object')return null;const out=[];
@@ -72,6 +73,10 @@ async function sair(){
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
   if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
+
+/* ---------- sem pinça ----------
+   Alguns navegadores ignoram o pedido de desligar o zoom (opção "forçar zoom"); aqui os dois dedos são barrados direto. */
+if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 
 /* ---------- início ---------- */
 const cor=()=>{const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#ffffff':'#242938'};
