@@ -679,6 +679,7 @@ main{padding-top:16px}
 @container (width<640px){tr.tn{grid-template-columns:36px 1fr 1fr 1.08fr!important;gap:4px;font-size:12px}
 tr.tn td{padding-inline:0!important}
 .row .tg .i{display:none}
+@media(max-width:480px){.row .y .tg{white-space:normal;text-align:center;line-height:1.25;max-width:100px;border-radius:14px}}
 .gl .sh{flex-wrap:nowrap}
 .gl .sh>div:first-child{flex:1 1 0;min-width:0}}
 @media(max-width:760px){.nw{min-height:64px;grid-auto-flow:column;gap:8px}
@@ -700,6 +701,7 @@ tr.tn td{padding-inline:0!important}
 .best>small:last-of-type{margin-bottom:11px!important}
 .hm{display:none;align-items:center;gap:8px;letter-spacing:-.035em}.hm svg{width:25px;height:27px}
 @media(max-width:760px){.hm{display:flex}.hd div:has(.hm)>p{display:none}.hm{font-size:23px}.hm svg{width:29px;height:31px}}
+.gr{margin:26px 0 0;font-size:18px;font-weight:700;letter-spacing:-.02em}.gr+.dy{margin-top:12px}
 .oi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;margin:0 0 2px}.oi p{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.3}.nmf{display:grid;gap:14px;margin-top:14px}.nmf label{display:grid;gap:6px}#cpr{min-height:62vh;align-content:start}#cpr[hidden]{display:none}
 /* a letra da marca é mais larga: compensa onde o espaço é contado */
 body{letter-spacing:-.012em}
@@ -748,6 +750,10 @@ function parse(s){s=String(s).replace(/[^\d,.-]/g,'');if(!/\d/.test(s))return Na
   return Math.round(parseFloat(s)*100)}
 // do mais novo para o mais velho; no mesmo dia, o último lançado vem antes (o id começa pela hora em que foi criado)
 const novos=(a,b)=>a.date<b.date?1:a.date>b.date?-1:a.id<b.id?1:a.id>b.id?-1:0;
+// mais perto de hoje primeiro: hoje e os próximos em ordem de chegada, depois os que passaram, do mais recente para trás
+const futuro=o=>o.date>=today(),perto1=(a,b)=>futuro(a)!==futuro(b)?(futuro(a)?-1:1):futuro(a)&&a.date!==b.date?(a.date<b.date?-1:1):novos(a,b);
+// tabelas sem título de dia: só vira quando tudo ainda vai acontecer
+const tabOrd=l=>l.sort(l.every(futuro)?perto1:novos);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 
@@ -1149,12 +1155,12 @@ fixos(){
     :vaz('rep','Aluguel, energia, internet, plano de saúde: lance uma vez e o gasto aparece em todos os meses seguintes, com aviso quando o preço subir.',btn('new',ic('plus')+'Novo gasto fixo','btn pri','data-p="f"'))}</section>`,rows.length?'Novo gasto fixo':'')},
 
 var(){
-  const all=per().flatMap(month).filter(o=>o.type==='d'),l=all.filter(o=>!o.card&&o.rep!=='m').sort(novos),T=sum(l,o=>o.val),P=sum(l.filter(o=>o.paid),o=>o.val),C=sum(all.filter(o=>o.card),o=>o.val);
+  const all=per().flatMap(month).filter(o=>o.type==='d'),l=tabOrd(all.filter(o=>!o.card&&o.rep!=='m')),T=sum(l,o=>o.val),P=sum(l.filter(o=>o.paid),o=>o.val),C=sum(all.filter(o=>o.card),o=>o.val);
   return period()+cad(`<section class="sec">${hd('Gastos variáveis','Pagos por conta ou dinheiro, avulsos ou parcelados. Compras no cartão ficam em Cartões.')}${bx([['Total',T,'red'],['Falta pagar',T-P,'ora'],['Registros',''+l.length],['No cartão',C,'','Somado nas faturas']])}
   ${l.length?tabela(l):vaz('bag',`Nenhum gasto variável em ${isY()?ym.slice(0,4):mLow(ym)}. Mercado, farmácia, combustível e outras compras pagas na hora entram aqui.`,btn('new',ic('plus')+'Novo gasto','btn pri','data-p="v"'))}</section>`,l.length?'Novo gasto':'')},
 
 rec(){
-  const l=per().flatMap(month).filter(o=>o.type==='r').sort(novos),T=sum(l,o=>o.val),P=sum(l.filter(o=>o.paid),o=>o.val);
+  const l=tabOrd(per().flatMap(month).filter(o=>o.type==='r')),T=sum(l,o=>o.val),P=sum(l.filter(o=>o.paid),o=>o.val);
   return period()+cad(`<section class="sec">${hd('Recebimentos','Entradas de dinheiro, fixas e avulsas')}${bx([['Total recebido',P,'grn'],['A receber',T-P,'blu'],['Registros',''+l.length]])}
   ${l.length?tabela(l):vaz('down',`Nenhum recebimento em ${isY()?ym.slice(0,4):mLow(ym)}. Lance o salário como fixo e ele aparece todo mês.`,btn('new',ic('plus')+'Novo recebimento','btn pri','data-p="r"'))}</section>`,l.length?'Novo recebimento':'')},
 
@@ -1276,10 +1282,10 @@ function lista(){
   if(/^[rdt]$/.test(flt))l=l.filter(o=>o.type===flt);l=l.filter(acha);
   const onde=isY()?'em '+ym.slice(0,4):'em '+mLow(ym);
   if(!l.length)return vaz(k?'find':'list',k||flt!=='tudo'?`Nada encontrado com esse filtro ${onde}.`:`Nenhum lançamento ${onde}.`,k||flt!=='tudo'?'':btn('new','Novo lançamento','btn pri'));
-  l.sort(novos);let d='',c=0,corte=false;const y=isY()&&!k;
-  return l.map(o=>{if(corte)return'';let h='';if(o.date!==d){d=o.date;if(y&&++c>60){corte=true;return''}h=`<h3 class="dy">${d===today()?'Hoje, ':''}${esc(dayName(d))}</h3>`}
+  l.sort(perto1);const dois=l.some(futuro)&&!l.every(futuro);let d='',c=0,corte=false,g=null;const y=isY()&&!k;
+  return l.map(o=>{let h='';const f=futuro(o);if(f!==g){g=f;c=0;if(dois)h=`<h2 class="gr">${f?'Hoje e próximos':'Já passaram'}</h2>`}else if(c>60)return'';if(o.date!==d){d=o.date;if(y&&++c>60){corte=true;return''}h+=`<h3 class="dy">${d===today()?'Hoje, ':''}${esc(dayName(d))}</h3>`}
     const cs=o.inv&&!k?month(o.m).filter(x=>x.card===o.id).sort(novos):[];
-    return h+row(o)+(cs.length?`<details class="det" data-k="f-${esc(o.id)}-${o.m}"><summary>${ic('d','cv1')}${pl(cs.length,'compra','compras')} na fatura</summary><div class="sub">${cs.map(purch).join('')}</div></details>`:'')}).join('')+(corte?'<p class="cap">Mostrando os 60 dias mais recentes com movimento. A busca procura no ano todo.</p>':'')}
+    return h+row(o)+(cs.length?`<details class="det" data-k="f-${esc(o.id)}-${o.m}"><summary>${ic('d','cv1')}${pl(cs.length,'compra','compras')} na fatura</summary><div class="sub">${cs.map(purch).join('')}</div></details>`:'')}).join('')+(corte?'<p class="cap">Mostrando os 60 dias com movimento mais perto de hoje, antes e depois. A busca procura no ano todo.</p>':'')}
 
 /* ---------- cofrinhos e investimentos: cartões e estados vazios ---------- */
 const pctGoal=(v,t)=>hidden?'••%':(t>0?Math.floor(Math.max(0,v)/t*100):0)+'%';
