@@ -685,6 +685,8 @@ tr.tn td{padding-inline:0!important}
 .dc{max-width:none}}
 @container (width<660px){.bx:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}}
 .best>small:last-of-type{margin-bottom:11px!important}
+.hm{display:none;align-items:center;gap:8px;letter-spacing:-.035em}.hm svg{width:25px;height:27px}
+@media(max-width:760px){.hm{display:flex}}
 /* a letra da marca é mais larga: compensa onde o espaço é contado */
 body{letter-spacing:-.012em}
 .bn button{letter-spacing:-.03em}

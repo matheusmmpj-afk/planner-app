@@ -1,6 +1,6 @@
 // Botão voltar. O navegador de teste não tem a tecla do Android: history.back() faz o mesmo caminho, e Esc é o que fecha as janelas.
 (async()=>{const{p,ok,fim}=await require('./base.js')(5075,{acc:{a:{id:'a',name:'Conta',ini:0}},card:{c:{id:'c',name:'Loja 1',close:5,due:12,limit:0}}});
-const volta=async()=>{await p.evaluate(()=>history.back());await p.waitForTimeout(150)},t=()=>p.innerText('#ttl'),sai=()=>p.isVisible('#sai'),n=()=>p.evaluate(()=>history.state?.n||0),w=()=>p.waitForTimeout(120);
+const volta=async()=>{await p.evaluate(()=>history.back());await p.waitForTimeout(150)},t=()=>p.innerText('#ttl').then(x=>x.trim()==='Finvisto'?'Início':x),sai=()=>p.isVisible('#sai'),n=()=>p.evaluate(()=>history.state?.n||0),w=()=>p.waitForTimeout(120);
 await p.click('.bn [data-v=lanc]');await p.click('.bn [data-v=cartoes]');await p.click('.fatu [data-a=impf]');ok('várias telas, um degrau',await n()===2);await volta();ok('voltar vai ao Início',await t()==='Início'&&!await sai());
 await volta();ok('voltar no Início pergunta',await sai());ok('texto',/Tem certeza que deseja sair\?/.test(await p.innerText('#sai')));await p.screenshot({path:__dirname+'/saida/sair.png'});ok('mais um voltar sai (fim do histórico)',await n()===0);
 await p.click('#sai [data-v=ficar]');ok('continuar fecha e rearma',!await sai()&&await n()===1);await volta();ok('pergunta de novo',await sai());await p.mouse.click(5,5);ok('tocar fora continua',!await sai()&&await n()===1);
