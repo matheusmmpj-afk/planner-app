@@ -1,0 +1,17 @@
+name: Aviso diário
+on:
+  schedule:
+    - cron: '7 11 * * *' # 8h07 em Brasília; o GitHub pode atrasar
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  envia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node avisos/envia.mjs
+        env:
+          AVISOS: ${{ secrets.AVISOS }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}

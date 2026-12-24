@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=25;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=26;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -80,7 +80,7 @@ async function sair(){
   if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Espere elas subirem e tente de novo.');
   COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='envia')envLiga();else if(n==='envcopia')envCopia();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------
@@ -95,7 +95,20 @@ const avDentro=()=>{
   if(!temAv)return'<p>Este navegador não mostra avisos.</p>';
   if(Notification.permission==='denied')return'<p>Os avisos estão bloqueados para o Finvisto. '+avCaminho+'</p>';
   if(!avOn())return'<p>Receba um aviso na véspera e no dia do vencimento. Ele mostra só o nome da conta, sem o valor.</p>'+(avPasso?`<p role="status"><b>${avPasso==='pede'?'Esperando sua resposta. Toque em Permitir na pergunta do celular.':avPasso==='mudo'?'O celular não mostrou a pergunta. '+avCaminho:'Sem a permissão, não dá para avisar. Toque de novo e escolha Permitir.'}</b></p>`:'')+`<div class="acts top"><button type="button" class="btn pri" data-n="avliga" ${avPasso==='pede'?'disabled':''}>${avPasso&&avPasso!=='pede'?'Tentar de novo':'Ativar avisos'}</button></div>`;
-  return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos, mas este navegador não deixou o Finvisto checar com ele fechado. Instale o Finvisto na tela inicial e ative de novo por lá.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>`};
+  return`<p>${avFundo==='ok'?'Ativados: na véspera e no dia do vencimento. O Android escolhe a hora de checar e pode atrasar.':avFundo==='nao'?'Permitidos. Este navegador não checa as contas com o app fechado: para isso, use o envio diário, abaixo.':'Verificando…'}</p>${avFundo!=='ok'&&!avVisto?'':`<p class="cap">${avVisto?'Última checagem do Android: '+new Date(avVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'O Android ainda não fez nenhuma checagem. A primeira pode levar um dia ou mais.'}</p>`}<div class="acts top"><button type="button" class="btn" data-n="avteste">Enviar um teste</button><button type="button" class="btn" data-n="avdesliga">Desativar</button></div>${envTela()}`};
+/* Envio diário: o GitHub acorda o app às 8h com um toque vazio (avisos/envia.mjs) e o sw.js avisa pela lista do aparelho.
+   O código tem a chave que autoriza o envio: só existe na memória até a pessoa colar no segredo do GitHub. */
+let envCod='',envVisto=0,envCaiu=false,envDiz='';
+const envTela=()=>{const tem=LS.get('envio');return`<div class="avc"><h3>Envio diário</h3><p>${envCod?'Copie o código e cole no GitHub, em um segredo chamado AVISOS. Não mande o código para ninguém.':envCaiu?'O navegador cancelou o envio neste aparelho. Gere um código novo e troque o segredo AVISOS no GitHub.':envVisto?'Funcionando. Último envio recebido: '+new Date(envVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':tem?'Código criado. Falta chegar o primeiro envio. Se você não colou o código no GitHub, gere outro.':'Todo dia, por volta das 8h, o Finvisto confere as contas mesmo fechado. Nomes e valores não saem do celular.'}</p>${envDiz?`<p role="status"><b>${envDiz}</b></p>`:''}<div class="acts top">${envCod?'<button type="button" class="btn pri" data-n="envcopia">Copiar código</button><a class="btn" href="https://github.com/matheusmmpj-afk/planner-app/settings/secrets/actions" target="_blank" rel="noopener">Abrir o GitHub</a>':`<button type="button" class="btn ${tem?'':'pri'}" data-n="envia">${tem?'Gerar outro código':'Gerar código'}</button>`}</div></div>`};
+async function envLiga(){
+  if(LS.get('envio')&&!envCaiu&&!confirm('Gerar outro código?\n\nO anterior para de funcionar, e será preciso trocar o segredo no GitHub.'))return;
+  envDiz='Gerando…';avPinta();try{
+    const par=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',par.privateKey),pub=new Uint8Array(await crypto.subtle.exportKey('raw',par.publicKey));
+    const reg=await prazo(navigator.serviceWorker.ready,4000);await(await reg.pushManager.getSubscription())?.unsubscribe();
+    const e=(await prazo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pub}),20000)).endpoint;
+    envCod=btoa(JSON.stringify({e,k:{kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');LS.set('envio',e);envCaiu=false;envVisto=0;await(await caches.open(AV)).delete('./__envio');envDiz=''
+  }catch(x){envDiz='O navegador não liberou o envio ('+esc(x?.name||'erro')+'). Confira a internet e tente de novo.'}avPinta()}
+async function envCopia(){try{await navigator.clipboard.writeText(envCod);envDiz='Código copiado.'}catch{envDiz='Não deu para copiar. Toque de novo.'}avPinta()}
 window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div>${cfg.googleId?agTela():`<div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o Finvisto fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div>`}</section>`};
 function avCal(){const r=window.agendaIcs?.(),k=$('avk');if(!r?.n){k.textContent='Nenhuma conta a vencer para levar.';return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.t],{type:'text/calendar'}));a.download='vencimentos-finvisto.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4);
@@ -104,7 +117,7 @@ const avPinta=()=>{const e=$('avz'),h=avDentro();if(e&&e.innerHTML!==h)e.innerHT
 // O navegador pode nunca responder. Nada aqui espera sem prazo.
 const prazo=(p,ms)=>Promise.race([p,espera(ms).then(()=>{throw Error('sem resposta')})]);
 async function avFundoLiga(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);if(!reg.periodicSync)throw 0;await prazo(reg.periodicSync.register('vencimentos',{minInterval:6*36e5}),4000);avFundo='ok'}catch{avFundo='nao'}}
-async function avLe(){if(!avOn())return;try{const r=await(await caches.open(AV)).match('./__visto');avVisto=r?+await r.text():0}catch{}if(!avFundo)await avFundoLiga();avPinta()}
+async function avLe(){if(!avOn())return;try{const r=await(await caches.open(AV)).match('./__visto');avVisto=r?+await r.text():0;const v=await(await caches.open(AV)).match('./__envio');envVisto=v?+await v.text():0;if(LS.get('envio')){const g=await prazo(navigator.serviceWorker.ready,4000);envCaiu=(await g.pushManager.getSubscription())?.endpoint!==LS.get('envio')}}catch{}if(!avFundo)await avFundoLiga();avPinta()}
 async function avPronto(){avPasso='';avFundo='';avPinta();await avGuarda().catch(()=>{});avLe()}
 async function avLiga(){
   LS.set('avisos','1');avPasso='pede';avPinta(); // fica marcado: se a permissão vier depois, pelas configurações, liga sozinho
@@ -114,8 +127,8 @@ async function avLiga(){
   try{p=await Notification.requestPermission()}catch{p='denied'}clearTimeout(t);window.semCheia=false;
   if(p==='granted')return avPronto();avPasso=p==='denied'?'':'fechou';avPinta()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!$('avz'))return;if(avPasso&&avOn())avPronto();else if(avPasso!=='pede')avPinta()});
-async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);const reg=await navigator.serviceWorker.getRegistration();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
-async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? Veja se as notificações do Finvisto e do Samsung Internet estão permitidas nas Configurações.')}catch{toast('O navegador não mostrou o aviso.')}}
+async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);LS.del('envio');envCod='';envVisto=0;const reg=await navigator.serviceWorker.getRegistration();await(await reg?.pushManager?.getSubscription())?.unsubscribe();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
+async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? Nas Configurações do celular, em Aplicativos, permita as notificações do Finvisto e do navegador que você usa.')}catch{toast('O navegador não mostrou o aviso.')}}
 
 /* ---------- Google Agenda ----------
    A permissão calendar.app.created só alcança agendas criadas pelo planner: as outras ficam invisíveis para ele.
