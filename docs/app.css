@@ -1,13 +1,13 @@
 /* ---------- cores e base: escuro por padrão, claro com data-theme="light" ---------- */
-:root{color-scheme:dark;--fsb:0px;--sab:max(env(safe-area-inset-bottom,0px),var(--fsb));--cya:var(--blu);--link:var(--acc);--pri:var(--nav);
---bg:light-dark(#f6f5f7,#1a1d29);--card:light-dark(#fff,#242938);--in:light-dark(#faf9fb,#1d2130);--soft:light-dark(#efedf1,#2f3547);
---ink:light-dark(#1b1d28,#f4f5fa);--mut:light-dark(#565b6e,#abb3c8);--line:light-dark(#e3e0e7,#363d51);--fline:light-dark(#8b8fa0,#737c96);
---red:light-dark(#bd1c37,#ff8292);--grn:light-dark(#08704a,#3dd9a0);--pur:light-dark(#7a35c4,#c795ff);--ora:light-dark(#b23c05,#ff9a62);--blu:light-dark(#0b62b0,#55b5ff);--yel:light-dark(#7d5200,#f5c451);
---al:light-dark(#fde2e5,#612d3e);--alt:light-dark(#8f1228,#ffd9de);--wa:light-dark(#fdf0d3,#463b27);--wat:light-dark(#6b4600,#fbdc92);
---nav:#2447e6;--nav2:#1c3ac6;--acc:light-dark(#1f40d0,#a3b5ff);--line1:light-dark(#2f55ee,#7f98ff);--focus:light-dark(#2447e6,#a3b5ff);
---c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263);--c0:light-dark(#8b8fa0,#7d859c);
---sh:light-dark(0 1px 2px #1b1d280d,0 0 #0000),light-dark(0 6px 20px -8px #1b1d281f,0 0 #0000);--sw:250px}
-:root[data-theme=light]{color-scheme:light}
+:root{color-scheme:only dark;--fsb:0px;--sab:max(env(safe-area-inset-bottom,0px),var(--fsb));--cya:var(--blu);--link:var(--acc);--pri:var(--nav);
+--bg:#1a1d29;--card:#242938;--in:#1d2130;--soft:#2f3547;
+--ink:#f4f5fa;--mut:#abb3c8;--line:#363d51;--fline:#737c96;
+--red:#ff8292;--grn:#3dd9a0;--pur:#c795ff;--ora:#ff9a62;--blu:#55b5ff;--yel:#f5c451;
+--al:#612d3e;--alt:#ffd9de;--wa:#463b27;--wat:#fbdc92;
+--nav:#2447e6;--nav2:#1c3ac6;--acc:#a3b5ff;--line1:#7f98ff;--focus:#a3b5ff;
+--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c0:#7d859c;
+--sh:0 0 #0000,0 0 #0000;--sw:250px}
+:root[data-theme=light]{color-scheme:only light;--bg:#f6f5f7;--card:#fff;--in:#faf9fb;--soft:#efedf1;--ink:#1b1d28;--mut:#565b6e;--line:#e3e0e7;--fline:#8b8fa0;--red:#bd1c37;--grn:#08704a;--pur:#7a35c4;--ora:#b23c05;--blu:#0b62b0;--yel:#7d5200;--al:#fde2e5;--alt:#8f1228;--wa:#fdf0d3;--wat:#6b4600;--acc:#1f40d0;--line1:#2f55ee;--focus:#2447e6;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c0:#8b8fa0;--sh:0 1px 2px #1b1d280d,0 6px 20px -8px #1b1d281f}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:90px}
@@ -686,3 +686,5 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 #nova .ja{background:#fff;color:#1c3ac6}
 #nova button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #nova button:disabled{opacity:.6}
+/* Diz ao navegador que o app tem os dois temas prontos, para ele não escurecer por conta própria. */
+@media(prefers-color-scheme:dark){:root{--celular:escuro}}

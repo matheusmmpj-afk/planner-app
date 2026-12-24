@@ -8,11 +8,31 @@ sub("matchMedia('(pointer:coarse)').matches;\nlet modoFs","matchMedia('(pointer:
 sub('data-v="cartoes"\')}</div></section>`}','data-v="cartoes"\')}</div></section>`+(window.contaNuvem?.()||\'\')}')
 sub('Entre na sua conta do Claude para abrir seu planner.','Entre para abrir seu planner.')
 css=re.search(r'<style>\n(.*?)</style>',s,re.S);js=re.search(r'<script>\n(.*?)</script>',s,re.S)
+# O navegador pode forçar o escuro e inverter light-dark(). Aqui cada cor vira duas listas fixas: escuro por padrão, claro com data-theme.
+def lado(t,k):
+    o='';i=0
+    while(j:=t.find('light-dark(',i))>=0:
+        o+=t[i:j];n=1;p=j+11;ini=p;corte=None
+        while n:
+            c=t[p]
+            if c=='(':n+=1
+            elif c==')':n-=1
+            elif c==','and n==1 and corte is None:corte=p
+            p+=1
+        o+=(t[ini:corte] if k==0 else t[corte+1:p-1]).strip();i=p
+    return o+t[i:]
+def cores(c):
+    raiz=re.search(r':root\{color-scheme:dark;(.*?)\}',c,re.S);claras=';'.join(d.strip() for d in re.split(r';\s*',raiz[1]) if 'light-dark(' in d)
+    # as que usam outra cor precisam ser refeitas junto
+    c=c.replace(raiz[0],':root{color-scheme:only dark;'+lado(raiz[1],1)+'}')
+    assert c.count(':root[data-theme=light]{color-scheme:light}')==1
+    c=c.replace(':root[data-theme=light]{color-scheme:light}',':root[data-theme=light]{color-scheme:only light;'+lado(claras,0)+'}')
+    assert 'light-dark(' not in c;return c
 body=s[s.index('<body>')+6:js.start()]
 assert 'claude.ai' not in s and s.count('<style')==1 and s.count('<script')==1
 os.makedirs('docs',exist_ok=True)
 W=lambda n,t:open('docs/'+n,'w',encoding='utf8').write(t)
-W('app.css',css[1]+open('src/extra.css',encoding='utf8').read());W('app.js',js[1])
+W('app.css',cores(css[1])+open('src/extra.css',encoding='utf8').read());W('app.js',js[1])
 subprocess.run(['npx','esbuild','src/cloud.js','--bundle','--minify','--format=iife','--target=chrome110','--legal-comments=none','--outfile=docs/cloud.js','--log-level=warning'],check=True)
 shutil.copy('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2','docs/inter.woff2')
 shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
@@ -27,6 +47,7 @@ W('index.html',f'''<!DOCTYPE html>
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#242938">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">

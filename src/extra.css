@@ -26,3 +26,5 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 #nova .ja{background:#fff;color:#1c3ac6}
 #nova button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #nova button:disabled{opacity:.6}
+/* Diz ao navegador que o app tem os dois temas prontos, para ele não escurecer por conta própria. */
+@media(prefers-color-scheme:dark){:root{--celular:escuro}}
