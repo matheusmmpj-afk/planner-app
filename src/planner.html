@@ -2170,7 +2170,7 @@ async function vozGrava(outro){
     $('toast').hidden=true;ditos=[{id:t.id,f}];if($('mais').open)$('mais').close();view='inicio';go()}finally{gravando=false}}
 // saudação do Início, pela hora do aparelho
 const oi=()=>{const h=new Date().getHours();return h>=5&&h<12?['Bom dia','🌞']:h>=12&&h<18?['Boa tarde','🌤️']:['Boa noite','🌙']};
-const sauda=()=>{const[t,e]=oi(),n=window.meuNome?.();return`<div class="oi" id="oi"><p>${t}${n?', '+esc(n):''} <span aria-hidden="true">${e}</span></p>${window.meuNome&&!n?btn('nome','Colocar meu nome','lk'):''}</div>`};
+const sauda=()=>{const[t,e]=oi(),n=window.meuNome?.();return`<div class="oi" id="oi"><p><span aria-hidden="true">${e}</span> ${t}${n?', '+esc(n.trim().split(/\s+/)[0]):''}</p>${window.meuNome&&!n?btn('nome','Colocar meu nome','lk'):''}</div>`};
 const reSauda=()=>{if($('oi'))$('oi').outerHTML=sauda()};window.nomeMudou=()=>{if(loaded&&!imp)render()};
 // app aberto de um dia para o outro: refaz a tela e, se estava no mês atual, passa para o novo
 let hojeEra=today();

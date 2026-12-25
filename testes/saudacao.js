@@ -1,11 +1,11 @@
 // Saudação do Início: hora do aparelho, nome do perfil, pedir e trocar o nome.
 (async()=>{const{p,ok,fim}=await require('./base.js')(5097,{acc:{a:{id:'a',name:'Conta',ini:0}},tx:{x:{id:'x',type:'d',date:'2026-12-10',val:1000,desc:'k',cat:'moradia',sub:'Energia',acc:'a',paid:true}}});
 const oi=()=>p.innerText('#oi'),w=()=>p.waitForTimeout(200),hora=async h=>{await p.context().clock.setFixedTime(new Date('2026-12-24T'+h+':00-03:00'));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));return oi()};
-ok('sem nuvem, só a saudação',/^Boa tarde/.test(await oi())&&!await p.isVisible('#oi button'));
+ok('sem nuvem, só a saudação',/^\S+ Boa tarde/.test(await oi())&&!await p.isVisible('#oi button'));
 await p.evaluate(()=>{window.__n='';window.__ok=true;window.meuNome=()=>window.__n;window.salvaNome=async(a,b)=>window.__ok&&(window.__n=a+' '+b,true);window.nomeMudou()});
-for(const[h,t]of[['04:59','Boa noite'],['05:00','Bom dia'],['11:59','Bom dia'],['12:00','Boa tarde'],['17:59','Boa tarde'],['18:00','Boa noite']])ok(h+' '+t,(await hora(h)).startsWith(t),await oi());
+for(const[h,t]of[['04:59','Boa noite'],['05:00','Bom dia'],['11:59','Bom dia'],['12:00','Boa tarde'],['17:59','Boa tarde'],['18:00','Boa noite']])ok(h+' '+t,(await hora(h)).split(' ').slice(1).join(' ').startsWith(t),await oi());
 await hora('08:00');await p.click('#oi [data-a=nome]');await p.fill('#nmN','Ana');await p.click('#nmB');ok('pede o sobrenome',/sobrenome/.test(await p.innerText('#nmE')));await p.fill('#nmS','Souza <b>');await p.evaluate(()=>window.__ok=false);await p.click('#nmB');await w();ok('falha avisa e mantém aberto',/Não foi salvo/.test(await p.innerText('#nmE'))&&await p.isEnabled('#nmB'));
-await p.evaluate(()=>window.__ok=true);await p.press('#nmS','Enter');await w();ok('mostra nome e sobrenome',/^Bom dia, Ana Souza <b> 🌞/.test(await oi()),await oi());ok('some o botão',!await p.isVisible('#oi button'));
+await p.evaluate(()=>window.__ok=true);await p.press('#nmS','Enter');await w();ok('mostra só o primeiro nome',/^🌞 Bom dia, Ana$/.test(await oi()),await oi());ok('some o botão',!await p.isVisible('#oi button'));
 await p.evaluate(()=>{window.__n='Maria Fernanda Albuquerque Vasconcelos';window.nomeMudou()});await p.setViewportSize({width:320,height:760});ok('nome longo cabe em 320',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 await p.setViewportSize({width:384,height:760});await p.evaluate(()=>{window.__n='Ana Souza';document.documentElement.dataset.theme='light';window.nomeMudou()});await w();await p.screenshot({path:__dirname+'/saida/saudacao.png'});
 await p.click('.bn [data-v=lanc]');ok('só no Início',!await p.$('#oi'));ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
