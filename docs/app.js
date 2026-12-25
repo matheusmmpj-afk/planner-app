@@ -129,7 +129,7 @@ async function commit(ops,txt,isUndo){
   if(ops.some(o=>/^g(oal|mov)$/.test(o[0]))&&!xok()){toast('Os cofrinhos não carregaram. Nada foi salvo.');return false}
   if(ops.some(o=>o[0]==='inve')&&!iok()){toast('Os investimentos não carregaram. Nada foi salvo.');return false}
   if(!isUndo){const f=faturas(ops);ops=[...f.mais,...ops];if(f.av)txt+=' '+f.av}
-  const prev=ops.map(([c,id])=>[c,id,S[c][id]||null]);
+  const prev=ops.map(([c,id,d])=>[c,id,S[c][id]||null,d||null]);
   const{done,err:e}=await many(ops,null,true);if(e){if(done.length){undo=prev.slice(0,done.length).reverse();toast('Só uma parte foi salva. Toque em Desfazer e tente de novo.',true);render();return false}toast(/quota_exceeded|resource-exhausted/.test(e?.code)?'O espaço de dados está cheio. Nada foi salvo.':'Não consegui salvar. Confira a conexão e tente de novo.');return false}
   undo=isUndo?null:prev.reverse();toast(txt+falta(),!isUndo);return true}
 const falta=()=>window.nuvemFalta?.()?' Ainda não subiu para a nuvem.':'';
@@ -1089,7 +1089,7 @@ function classificar(){
 function clsBar(){const n=sum(CLS.filter(x=>x.cat!=='|'),x=>x.ids.length),b=$('clsb');b.disabled=!n;b.textContent=n?`Salvar ${n} ${n===1?'lançamento':'lançamentos'}`:'Escolha uma categoria'}
 async function clsOk(){
   if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi salvo.');const b=$('clsb');b.disabled=true;
-  const ops=[],antes=[];CLS.filter(x=>x.cat!=='|').forEach(x=>{const[cat,sub]=x.cat.split('|');x.ids.forEach(id=>{const t=S.tx[id];if(t){ops.push(['tx',id,{...t,cat,sub}]);antes.push(['tx',id,t])}})});
+  const ops=[],antes=[];CLS.filter(x=>x.cat!=='|').forEach(x=>{const[cat,sub]=x.cat.split('|');x.ids.forEach(id=>{const t=S.tx[id];if(t){ops.push(['tx',id,{...t,cat,sub}]);antes.push(['tx',id,t,{...t,cat,sub}])}})});
   const{done,err}=await many(ops),ids=new Set(done.map(o=>o[1]));undo=antes.filter(o=>ids.has(o[1]));$('mais').close();render();
   toast(err?`Salvei ${done.length} de ${ops.length}. Confira a conexão e tente de novo.`:`${done.length} ${done.length===1?'lançamento classificado':'lançamentos classificados'}.`,undo.length>0)}
 const btCls=l=>l.length?btn('cls',ic('tag')+`Classificar ${l.length} sem categoria`,'btn'):'';
@@ -1355,7 +1355,8 @@ const impTx=r=>{const card=imp.dest[0]==='c',id=imp.dest.slice(2),[cat,sub]=r.ca
    entrou. Só uma gravação com mais de 500 registros pode ficar em partes. */
 async function many(ops,tell,vivo){ // vivo: a tela muda na hora, sem esperar a nuvem
   const done=[];let err=null;quiet=!vivo;
-  for(let i=0;i<ops.length&&!err;i+=500){const l=ops.slice(i,i+500);try{await db.lote(JSON.parse(JSON.stringify(l)));done.push(...l);tell?.(done.length)}catch(e){err=e}}
+  for(let i=0;i<ops.length&&!err;i+=500){const l=ops.slice(i,i+500);try{// o 4º item é o registro como estava: a nuvem recebe só os campos que mudaram dele para cá, e o outro aparelho não perde nada
+    await db.lote(JSON.parse(JSON.stringify(l.map(([c,id,d,de])=>[c,id,d,de===undefined?S[c][id]||null:de]))));done.push(...l);tell?.(done.length)}catch(e){err=e}}
   quiet=false;return{done,err}}
 // saldo inicial da conta corrigido em by, para ir no mesmo lote dos lançamentos
 const mexeIni=(a,by)=>a&&by?[['acc',a.id,{...a,ini:(a.ini||0)+by}]]:[];

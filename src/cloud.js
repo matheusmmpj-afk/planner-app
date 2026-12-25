@@ -1,10 +1,10 @@
 // Liga o planner ao Firebase: login por e-mail e senha, gravação na nuvem e cópia no aparelho para usar sem internet.
 import{initializeApp}from'firebase/app';
 import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,updateProfile,connectAuthEmulator}from'firebase/auth';
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=33;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=34;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -35,7 +35,16 @@ async function grava(p){
   vigia();if(!navigator.onLine||falta){tarde=true;return}
   if(await Promise.race([p.then(()=>false),espera(4000).then(()=>true)])){tarde=true;atrasou()}}
 // um lote entra inteiro ou não entra; o Firestore aceita até 500 registros em cada um
-const lote=ops=>{const b=writeBatch(fs);for(const[c,id,d]of ops)d?b.set(ref(c+'/'+id),d):b.delete(ref(c+'/'+id));return b.commit()};
+const mapa=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* Campos que mudaram de "de" para "d". Listas por mês (pagos, valores, juros, limites) vão mês a mês: o celular marca novembro,
+   o computador marca outubro, e os dois ficam. Registro que o outro aparelho excluiu não volta: a nuvem recusa a mudança. */
+export function difere(de,d){
+  const out=[];for(const k of new Set([...Object.keys(de),...Object.keys(d)])){const a=de[k],b=d[k];if(igual(a,b))continue;
+    if((mapa(a)||a===undefined)&&(mapa(b)||b===undefined)){for(const q of new Set([...Object.keys(a||{}),...Object.keys(b||{})]))if(!igual(a?.[q],b?.[q]))out.push([[k,q],b?.[q]])}
+    else out.push([[k],b])}
+  return out}
+const lote=ops=>{const b=writeBatch(fs);for(const[c,id,d,de]of ops){const r=ref(c+'/'+id);if(!d)b.delete(r);else if(!de)b.set(r,d);
+  else{const m=difere(de,d);if(m.length)b.update(r,...m.flatMap(([p,v])=>[new FieldPath(...p),v===undefined?deleteField():v]))}}return b.commit()};
 const db={
   lote:ops=>grava(lote(ops)),
   doc:p=>({set:d=>grava(setDoc(ref(p),d)),delete:()=>grava(deleteDoc(ref(p)))}),
