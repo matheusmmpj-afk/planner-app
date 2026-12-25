@@ -172,6 +172,7 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .dob>summary .cv1{flex:none;color:var(--mut)}
 .dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
 .dob>.sec>.sh h2{display:none}
+.tb .sh{flex-wrap:nowrap}.tb .sh>div:first-child{flex:1 1 0;min-width:0}.tb details{margin-top:4px}.tb details h3{margin:10px 0 0}.tr{margin-top:8px}.tpv strong{display:block;color:var(--ink);font-size:16px}
 .sec.ven{border-color:var(--red)}
 .pvb+details,.pd+details,.bd+details{margin-top:6px}
 /* gráfico */
@@ -1261,7 +1262,7 @@ var(){
 
 rec(){
   const l=tabOrd(per().flatMap(month).filter(o=>o.type==='r')),T=sum(l,o=>o.val),P=sum(l.filter(o=>o.paid),o=>o.val);
-  return period()+cad(`<section class="sec">${hd('Recebimentos','Entradas de dinheiro, fixas e avulsas')}${bx([['Total recebido',P,'grn'],['A receber',T-P,'blu'],['Registros',''+l.length]])}
+  return period()+cad(`<section class="sec">${hd('Recebimentos','Entradas de dinheiro, fixas e avulsas',lk('trab','Férias, 13º e PLR'))}${bx([['Total recebido',P,'grn'],['A receber',T-P,'blu'],['Registros',''+l.length]])}
   ${l.length?tabela(l):vaz('down',`Nenhum recebimento em ${isY()?ym.slice(0,4):mLow(ym)}. Lance o salário como fixo e ele aparece todo mês.`,btn('new',ic('plus')+'Novo recebimento','btn pri','data-p="r"'))}</section>`,l.length?'Novo recebimento':'')},
 
 cartoes(){
@@ -1467,7 +1468,7 @@ function costume(m){
   a=Math.round(a);c=Math.round(c);return{a,c,v:a+c,md}}
 function sobra(m,med){
   const o=month(m),s=f=>sum(o.filter(f),x=>x.val);
-  return{r:s(x=>x.type==='r'&&x.rep==='m'),f:s(fixo),p:s(x=>x.type==='d'&&x.rep==='p'),v:Math.max(med,s(avulso))}}
+  return{r:sum(o.filter(x=>x.type==='r'&&x.rep==='m'),x=>{const q=S.bud._trab?.sl?.[x.id+'|'+x.key];return q&&q.para===x.val-x.extra?q.de??S.tx[x.id].val:x.val}),f:s(fixo),p:s(x=>x.type==='d'&&x.rep==='p'),v:Math.max(med,s(avulso))}}
 /* Previsão dia a dia, sem a compra, pelos próximos 25 meses: saldo de hoje sem os cofrinhos, mais o que vai entrar, menos contas,
    faturas e o que costuma ser gasto além do lançado (porVir: na conta, espalhado pelos dias; no cartão, no vencimento). O que devia ter entrado até
    hoje e não entrou fica de fora. Guardada até os dados mudarem, porque o simulador refaz a conta a cada tecla. */
@@ -1510,7 +1511,7 @@ function simBuy(){const x=simCalc();if(!x)return;open('tx',{},{v:plain(x.p),desc
 function simGoal(){const x=simCalc();if(!x)return;if(!xok())return toast('Os cofrinhos não carregaram. Tente depois de recarregar a página.');open('goal',{},{name:sim.d.trim()||'Compra',v:plain(x.v),due:dateIn(addM(ymOf(today()),6),+today().slice(8))})}
 
 /* ---------- moldura e desenho da página ---------- */
-const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
+const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['trab','Férias, 13º e PLR','wal','Previsão do que vai entrar'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
 let loaded=false,col=null;
 const root=document.documentElement,escuro=()=>root.dataset.theme!=='light';
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -1704,6 +1705,94 @@ function installments(){
   list.sort((a,b)=>a.end<b.end?-1:a.end>b.end?1:b.left-a.left);
   return{months,after,list,total:sum(list,x=>x.left)}}
 
+/* ---------- férias, 13º e PLR ----------
+   Tudo fica em bud/_trab: per (dados de trabalho), pl (planos) e sl (salários que as férias diminuíram, com o valor de antes).
+   Cada parcela vira um recebimento estimado, de id fixo. Mudou um plano: tudo é recalculado e regravado junto, menos o que já foi
+   recebido, confirmado ou editado à mão. Valores em centavos.
+   Tabelas de 2026: INSS da Portaria MPS/MF 13/2026; imposto mensal com a redução da Lei 15.270/2025, que usa o rendimento bruto;
+   PLR com a tabela anual da Lei 10.101. Para outro ano, acrescente uma linha em TAB: vale a do ano ou a última anterior. */
+const TAB={2026:{inss:[[162100,.075],[290284,.09],[435427,.12],[847555,.14]],ir:[[242880,0,0],[282665,.075,18216],[375105,.15,39416],[466468,.225,67549],[1/0,.275,90873]],dep:18959,simp:60720,red:[500000,735000,97862,.133145],
+  plr:[[821440,0,0],[992228,.075,61608],[1316700,.15,136035],[1638038,.225,234785],[1/0,.275,316658]]}};
+const tab=y=>TAB[Object.keys(TAB).filter(k=>+k<=+y).pop()]||TAB[2026],faixa=(l,b)=>{const[,a,d]=l.find(x=>b<=x[0]);return Math.max(0,b*a-d)};
+function inssDe(b,y){let s=0,de=0;for(const[ate,a]of tab(y).inss){if(b>de)s+=(Math.min(b,ate)-de)*a;de=ate}return Math.round(s)}
+// simp: aceita o desconto simplificado no lugar de INSS e dependentes (salário e férias). No 13º fica de fora
+function irDe(b,inss,dep,y,simp){
+  const T=tab(y),[ate,fim,k,q]=T.red;if(b<=ate)return 0;const i=faixa(T.ir,b-Math.max(inss+dep*T.dep,simp?T.simp:0));return Math.round(Math.max(0,i-(b<=fim?k-q*b:0)))}
+const liqSal=(b,dep,y)=>{const i=inssDe(b,y);return b-i-irDe(b,i,dep,y,1)};
+// dia útil igual ou anterior
+const utilAte=d=>{while([0,6].includes(new Date(d+'T12:00').getDay())||feriados(+d.slice(0,4)).has(d))d=addD(d,-1);return d};
+/* Férias: dias de descanso com 1/3 (com INSS e imposto, à parte do salário) e dias vendidos com 1/3 (sem desconto). O salário dos
+   dias de descanso já veio nas férias: red diz quanto cai o pagamento de cada mês. Mês de 30 dias, como na folha. */
+function calcFerias(p,per){
+  const y=p.ini.slice(0,4),g={};for(let i=0;i<p.dias;i++){const m=ymOf(addD(p.ini,i));g[m]=(g[m]||0)+1}
+  let F=0,I=0;const red={};
+  for(const m in g){const n=g[m]>=dim(m)?30:Math.min(30,g[m]),f=per.sal*g[m]/30*4/3,w=per.sal*(30-n)/30,i=inssDe(f,y),iw=Math.max(0,inssDe(w+f,y)-i);F+=f;I+=i;
+    const pm=per.seg?addM(m,1):m;red[pm]=(red[pm]||0)+Math.round(liqSal(per.sal,per.dep,y)-(w-iw-irDe(w,iw,per.dep,y,1)))}
+  const ir=irDe(F,I,per.dep,y,1),ven=per.sal*(p.ven||0)/30*4/3,sal=per.sal*p.dias/30,R=Math.round;
+  return{red,date:p.pg||utilAte(addD(p.ini,-2)),val:R(F-I-ir+ven),det:[[`${p.dias} dias de férias`,R(sal)],['1/3 a mais',R(F-sal)],...(p.ven?[[`${p.ven} dias vendidos, com 1/3`,R(ven)]]:[]),['INSS',-I],['Imposto de renda',-ir]]}}
+function calcTrab(D){ // parcelas (L) e quanto cada salário diminui (red)
+  const per=D.per,L=[],red={},P=Object.entries(D.pl||{}),R=Math.round;if(!per?.sal)return{L,red};
+  for(const[pid,p]of P)if(p.t==='fer'){const c=calcFerias(p,per);L.push({pid,k:'f',date:c.date,val:c.val,det:c.det,desc:'Férias',cat:'ferias'});for(const m in c.red)red[m]=(red[m]||0)+c.red[m]}
+  for(const[pid,p]of P)if(p.t==='dec'){
+    const b=R(per.sal*p.meses/12),i=inssDe(b,p.ano),ir=irDe(b,i,per.dep,p.ano),m1=R(b/2),fer=p.modo==='fer'&&L.find(x=>x.pid===p.fer);
+    if(p.modo==='uma')L.push({pid,k:'u',date:p.d1,val:b-i-ir,desc:'13º salário',cat:'decimo',det:[['13º bruto',b],['INSS',-i],['Imposto de renda',-ir]]});
+    else L.push({pid,k:'1',date:fer?fer.date:p.d1,val:m1,desc:'13º salário, 1ª parcela',cat:'decimo',det:[[fer?'Metade do 13º, junto das férias':'Metade do 13º, sem descontos',m1]]},{pid,k:'2',date:p.d2,val:b-m1-i-ir,desc:'13º salário, 2ª parcela',cat:'decimo',det:[['Outra metade',b-m1],['INSS sobre o 13º inteiro',-i],['Imposto sobre o 13º inteiro',-ir]]})}
+  // PLR: o imposto é sobre tudo o que foi recebido no ano, menos o que já foi retido
+  const Q=P.filter(([,p])=>p.t==='plr').flatMap(([pid,p])=>{const b=p.un==='s'?R(per.sal*p.qtd):p.val,a=p.n===2?R(b*p.pct/100):b;return[{pid,k:'1',date:p.d1,b:a},...(p.n===2?[{pid,k:'2',date:p.d2,b:b-a}]:[])].map(x=>({...x,n:p.n}))}).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),ac={};
+  for(const x of Q){const y=x.date.slice(0,4),c=ac[y]||={b:0,i:0},t=R(faixa(tab(y).plr,c.b+x.b)),i=Math.max(0,t-c.i);L.push({pid:x.pid,k:x.k,date:x.date,val:x.b-i,desc:'PLR'+(x.n===2?`, ${x.k}ª parcela`:''),cat:'plr',det:[['PLR bruta',x.b],[c.b?'Imposto, somando o que já veio no ano':'Imposto de renda',-i]]});c.b+=x.b;c.i+=i}
+  return{L,red}}
+const trab=()=>S.bud._trab||{id:'_trab',m:{}},cltId=x=>`clt-${x.pid}-${x.k}`,naMao=t=>!!t.paid||!!t.vs||!t.est||t.auto!==t.val;
+const salEm=m=>Object.values(S.tx).filter(t=>t.type==='r'&&t.rep==='m'&&t.cat==='salario').map(t=>occ(t,m)).filter(Boolean).sort((a,b)=>b.val-a.val)[0];
+function trabOps(D){ // do que está gravado para o que o plano D pede
+  const td=today(),{L,red}=calcTrab(D),ops=[],quer=new Set,W={},old=S.bud._trab?.sl||{},sl={};
+  for(const x of L){const id=cltId(x),t=S.tx[id];quer.add(id);if(t?naMao(t):x.date<td)continue;const n={id,type:'r',date:x.date,val:Math.max(0,x.val),auto:Math.max(0,x.val),desc:x.desc,cat:x.cat,sub:'',acc:S.acc[D.per.acc]&&!S.acc[D.per.acc].off?D.per.acc:'',paid:false,est:true,clt:x.pid};if(!t||['date','val','acc','desc'].some(k=>t[k]!==n[k]))ops.push(['tx',id,{...t,...n}])}
+  for(const t of Object.values(S.tx))if(t.clt&&!quer.has(t.id)&&!naMao(t))ops.push(['tx',t.id,null]);
+  const poe=(id,m,v)=>{const t=W[id]||S.tx[id],vs={...t.vs};if(v===null)delete vs[m];else vs[m]=v;W[id]={...t,vs}},foi=new Set;
+  for(const m in red){const o=salEm(m);if(!o)continue;const t=S.tx[o.id],k=o.id+'|'+o.key,q=old[k],at=t.vs?.[o.key];
+    if(o.paid||o.date<td){if(q){sl[k]=q;foi.add(k)}continue}if(q&&at!==q.para){foi.add(k);continue} // a pessoa mudou o valor: fica o dela
+    const g=q||Object.entries(old).find(([z,v])=>z.endsWith('|'+o.key)&&v.para===at)?.[1],de=g?g.de:at??null,para=Math.max(0,(de??t.val)-red[m]);sl[k]={de,para};foi.add(k);if(at!==para)poe(o.id,o.key,para)}
+  for(const k in old)if(!foi.has(k)){const[id,m]=k.split('|'),t=S.tx[id];if(t&&t.vs?.[m]===old[k].para&&t.ov?.[m]!=='p')poe(id,m,old[k].de)}
+  return[['bud','_trab',{...D,id:'_trab',m:{},sl}],...ops,...Object.entries(W).map(([id,d])=>['tx',id,d])]}
+const semTab=y=>+y>Math.max(...Object.keys(TAB));
+const MODO={dois:'Duas parcelas',uma:'Uma vez só',fer:'1ª junto das férias'},plNome=p=>p.t==='fer'?`Férias de ${dmy(p.ini)}`:p.t==='dec'?`13º de ${p.ano}`:`PLR de ${p.d1.slice(0,4)}`;
+function trabTela(){
+  const D=trab(),per=D.per,td=today(),dados=btn('tdad',per?'Mudar':'Informar meus dados',per?'lk':'btn pri');
+  if(!per)return`<section class="sec">${vaz('wal','Informe seu salário bruto e o Finvisto calcula o líquido das férias, do 13º e da PLR, e já coloca na previsão.',dados)}</section>`;
+  const{L,red}=calcTrab(D),val=x=>{const t=S.tx[cltId(x)];return t?valM(t,ymOf(t.date)):x.val},P=Object.entries(D.pl||{}).sort((a,b)=>(L.find(x=>x.pid===a[0])?.date||'')<(L.find(x=>x.pid===b[0])?.date||'')?-1:1),fut=L.filter(x=>S.tx[cltId(x)]&&!S.tx[cltId(x)].paid);
+  const y0=+td.slice(0,4),so=salEm(addM(ymOf(td),1)),q=so&&D.sl?.[so.id+'|'+so.key],no=so&&(q?q.de??S.tx[so.id].val:so.val),li=liqSal(per.sal,per.dep,y0)-(per.desc||0),longe=no&&Math.abs(no-li)>no*.05;
+  const parc=x=>{const t=S.tx[cltId(x)];return`<div class="ro">${cem(x.cat)}<span class="x"><strong>${esc(x.desc)}</strong><small>${dl(t?.date||x.date)}${t?t.paid?', recebido':naMao(t)?', valor confirmado por você':', estimado':', já passou e não foi lançado'}</small></span><b class="${t?'grn':'mut'}">${fmt(val(x))}</b></div>`};
+  return`${fut.length?bx([['Ainda vai entrar',sum(fut,val),'grn',pl(fut.length,'recebimento','recebimentos')]]):''}
+  ${P.map(([pid,p])=>{const l=L.filter(x=>x.pid===pid),c=p.t==='fer'?calcFerias(p,per):null;return`<section class="sec tb">${hd(plNome(p),p.t==='fer'?`${p.dias} dias de descanso${p.ven?` e ${p.ven} vendidos`:''}, volta em ${dmy(addD(p.ini,p.dias))}`:p.t==='dec'?MODO[p.modo]+(p.meses<12?`, ${pl(p.meses,'mês','meses')} no ano`:''):p.n===2?'Duas parcelas':'Uma parcela',btn('tpl','Editar','lk',`data-id="${esc(pid)}"`))}<div class="lst">${l.map(parc).join('')}</div>
+    ${c?Object.keys(c.red).map(m=>{const o=salEm(m),r=o&&D.sl?.[o.id+'|'+o.key];return r?`<p class="cap tr">O salário de ${dm(o.date)} vem menor: de ${fmt(r.de??S.tx[o.id].val)} para ${fmt(o.val)}, porque esses dias já foram pagos nas férias.</p>`:o?'':`<p class="cap tr">O salário de ${mLow(m)} vem menor, mas não achei um salário fixo lançado para ajustar.</p>`}).join(''):''}
+    <details data-k="t-${esc(pid)}"><summary>${ic('d','cv1')}Como calculei</summary>${l.map(x=>`${l.length>1?`<h3>${esc(x.desc)}</h3>`:''}<div class="ac2">${x.det.map(([n,v])=>`<div><span>${esc(n)}</span><b>${v<0?'−'+fmt(-v):fmt(v)}</b></div>`).join('')}<div><span><strong>Líquido</strong></span><b>${fmt(x.val)}</b></div></div>`).join('')}</details></section>`}).join('')}
+  <section class="sec">${hd('Adicionar','O líquido entra sozinho nos recebimentos, como valor estimado')}<div class="acts">${btn('tnovo',ic('plus')+'Férias','btn','data-v="fer"')}${btn('tnovo',ic('plus')+'13º salário','btn','data-v="dec"')}${btn('tnovo',ic('plus')+'PLR','btn','data-v="plr"')}</div></section>
+  <section class="sec">${hd('Seus dados de trabalho','',dados)}${bx([['Salário bruto',per.sal],['Líquido calculado',li,'grn',per.desc?'com seus descontos fixos':''],['Dependentes',''+per.dep],['Descontos fixos',per.desc||0]])}
+  ${!so?`<div class="bd">${ic('al')}<span>Não achei seu salário lançado como fixo. Sem ele, a previsão não desconta o salário menor depois das férias.</span></div>`:longe?`<div class="bd">${ic('al')}<span>No app seu salário está em ${fmt(no)}, e pela conta seria ${fmt(li)}. Confira o bruto, os dependentes e os descontos.</span></div>`:''}
+  <p class="cap">Usa as tabelas de INSS e imposto de renda de 2026${P.some(([,p])=>semTab(p.ano||(p.ini||p.d2||p.d1).slice(0,4)))?', também para o que cai em 2027, porque as novas costumam sair em janeiro':''}. É uma estimativa: horas extras, faltas, pensão e acordos da empresa mudam o valor. O holerite é quem manda.</p></section>`}
+// lê o formulário aberto: devolve o plano ou {err,id}
+function lerTrab(kind){
+  const g=i=>$(i)?.value.trim()??'',dt=i=>/^\d{4}-\d\d-\d\d$/.test(g(i)),E=(err,id)=>({err,id}),per=trab().per;
+  if(kind==='tdad'){const sal=parse(g('v')),desc=g('tds')?parse(g('tds')):0,dep=+g('tdp')||0;return!(sal>0)?E('Informe o salário bruto.','v'):!(desc>=0&&desc<sal)?E('Confira os descontos.','tds'):{sal,dep,desc,acc:g('tac'),seg:g('tsg')==='1'}}
+  if(kind==='tfer'){const dias=+g('tdi'),ven=+g('tve');if(!dt('tin'))return E('Informe o primeiro dia.','tin');if(!(dias>=5&&dias<=30))return E('Escolha de 5 a 30 dias.','tdi');if(dias+ven>30)return E('Descanso e dias vendidos não podem passar de 30.','tve');
+    if(g('tpg')&&(!dt('tpg')||g('tpg')>g('tin')))return E('O pagamento vem antes de começar as férias.','tpg');return{t:'fer',ini:g('tin'),dias,ven,...(g('tpg')?{pg:g('tpg')}:{})}}
+  if(kind==='tdec'){const modo=g('tmo'),p={t:'dec',ano:+g('tan'),meses:+g('tme'),modo};if(modo==='fer'){if(!g('tfe'))return E('Cadastre as férias primeiro, para eu saber quando elas são pagas.','tmo');p.fer=g('tfe')}p.d1=dt('td1')?g('td1'):utilAte(p.ano+'-11-30');
+    if(modo!=='uma'){if(!dt('td2'))return E('Informe a data da 2ª parcela.','td2');p.d2=g('td2');if(p.d2.slice(0,4)!=p.ano)return E('A 2ª parcela sai no mesmo ano do 13º.','td2');if(modo==='dois'&&p.d1>=p.d2)return E('A 1ª parcela vem antes da 2ª.','td1')}
+    return p}
+  const un=g('tun'),n=+g('tnp'),pct=+g('tpc'),p={t:'plr',un,n,pct,d1:g('td1')};if(un==='s'){p.qtd=parseFloat(g('tqt').replace(',','.'));if(!(p.qtd>0&&p.qtd<=30))return E('Informe quantos salários, como 1,5.','tqt')}else{p.val=parse(g('v'));if(!(p.val>0))return E('Informe o valor bruto.','v')}
+  if(!dt('td1'))return E('Informe a data.','td1');if(n===2){if(!(pct>0&&pct<100))return E('A 1ª parcela vai de 1% a 99%.','tpc');if(!dt('td2'))return E('Informe a data da 2ª parcela.','td2');p.d2=g('td2');if(p.d2<=p.d1)return E('A 2ª parcela vem depois da 1ª.','td2')}
+  return p}
+const comPlano=(id,p)=>{const D=trab();return{...D,pl:{...D.pl,[id]:p}}};
+// campos que dependem de outros e a prévia do resultado
+function trabSync(mudou){
+  const k=form?.kind;if(!/^t(dad|fer|dec|plr)$/.test(k||''))return;const mo=$('tmo')?.value,h=(i,v)=>{const e=$(i);if(e)e.closest('label').hidden=v};
+  if(k==='tdec'){if(mudou==='tan'){$('td1').value=utilAte($('tan').value+'-11-30');$('td2').value=utilAte($('tan').value+'-12-20')}h('td1',mo==='fer');h('td2',mo==='uma');h('tfe',mo!=='fer');$('td1').closest('label').firstChild.textContent=mo==='uma'?'Pagamento em':'1ª parcela em'}
+  if(k==='tplr'){const s=$('tun').value==='s',d=$('tnp').value==='2';h('v',s);h('tqt',!s);h('td2',!d);h('tpc',!d)}
+  const e=$('tpv');if(!e)return;const p=lerTrab(k),limpa=()=>{$('err').hidden=true;host().querySelector('[aria-invalid]')?.removeAttribute('aria-invalid')};if(p.err){e.innerHTML='';return}
+  if(k==='tdad'){limpa();const y=today().slice(0,4),i=inssDe(p.sal,y),r=irDe(p.sal,i,p.dep,y,1);e.innerHTML=`<strong>Líquido por mês: ${fmt(p.sal-i-r-p.desc)}</strong> INSS ${fmt(i)}, imposto ${fmt(r)}${p.desc?`, descontos ${fmt(p.desc)}`:''}. Compare com seu holerite.`;return}
+  limpa();const id=form.a.id||'novo',D=comPlano(id,p),L=calcTrab(D).L.filter(x=>x.pid===id),a=p.t==='fer'&&p.ven>10?' Só até 10 dias podem ser vendidos.':p.t==='dec'&&p.modo==='fer'&&/-(01|12)-/.test(L[0].date)?' A lei prevê a 1ª parcela junto das férias de fevereiro a novembro. Confirme com o RH.':'';
+  e.innerHTML=`<strong>Líquido: ${fmt(sum(L,x=>x.val))}</strong> ${L.map(x=>`${fmt(x.val)} em ${dmy(x.date)}`).join(' e ')}.${a}`}
+document.addEventListener('input',e=>{if(e.target.closest('#dlg'))trabSync()});document.addEventListener('change',e=>{if(e.target.closest('#dlg'))trabSync(e.target.id)});
+
 /* ---------- resumo do mês ---------- */
 /* Mês em andamento contra o anterior: as compras do dia a dia vão até o mesmo dia, pela data da compra. Contas fixas e parcelas
    de compras antigas mudam de dia, então comparam o mês inteiro. */
@@ -1740,7 +1829,16 @@ function digestText(g){
   if(g.open)s.push(`O mês ainda não terminou, então estes números podem mudar.`);
   return s}
 
+V.trab=trabTela;
+const sel=(l,i,o,v,d='')=>`<label>${l}<select id="${i}">${o.map(([k,n])=>opt(''+k,n,''+v)).join('')}</select>${d?`<small class="cap">${d}</small>`:''}</label>`,dtc=(l,i,v)=>`<label>${l}<input id="${i}" type="date" value="${esc(v||'')}"></label>`,cen=(l,i,v,d='')=>`<label>${l}<span class="vi"><em>R$</em><input id="${i}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v}"></span>${d?`<small class="cap">${d}</small>`:''}</label>`,prev_='<p class="cap tpv" id="tpv" role="status"></p>',seq=(a,b)=>[...Array(b-a+1).keys()].map(i=>[a+i,''+(a+i)]);
 Object.assign(F,{
+tdad(){const p=trab().per,dia=salEm(addM(ymOf(today()),1));return`${head('Seus dados de trabalho')}${money('Salário bruto por mês',p?campo(p.sal):'')}${sel('Dependentes no imposto de renda','tdp',seq(0,10),p?.dep||0)}${cen('Descontos fixos em folha (opcional)','tds',p?.desc?campo(p.desc):'','Plano de saúde, vale-transporte, previdência. INSS e imposto eu calculo.')}
+  ${sel('O salário de um mês é pago','tsg',[['1','No mês seguinte'],['0','No próprio mês']],p?p.seg?'1':'0':!dia||+dia.date.slice(8)<=10?'1':'0','Quem recebe até o dia 10 costuma receber o mês anterior.')}${sel('Conta em que cai','tac',[['','Escolher depois'],...live('acc').map(a=>[a.id,accName(a)])],p?.acc??dia?.acc??'')}${prev_}${foot(false)}`},
+tfer({id}){const p=trab().pl?.[id];return`${head(p?'Editar férias':'Novas férias')}${dtc('Primeiro dia','tin',p?.ini)}<div class="f2">${sel('Dias de descanso','tdi',seq(5,30),p?.dias||30)}${sel('Dias vendidos','tve',seq(0,10),p?.ven||0)}</div><label>Pagamento em (opcional)<input id="tpg" type="date" value="${esc(p?.pg||'')}"><small class="cap">Sem preencher, uso o prazo da lei: dois dias antes de começar.</small></label>${prev_}${foot(!!p)}`},
+tdec({id}){const D=trab(),p=D.pl?.[id],td=today(),y=p?.ano||+td.slice(0,4)+(td.slice(5)>'12-15'?1:0),fs=Object.entries(D.pl||{}).filter(([,x])=>x.t==='fer');return`${head(p?'Editar 13º salário':'Novo 13º salário')}<div class="f2">${sel('Ano','tan',seq(Math.min(y,+td.slice(0,4)),+td.slice(0,4)+2),y)}${sel('Meses trabalhados no ano','tme',seq(1,12),p?.meses||12)}</div>${sel('Como vai receber','tmo',Object.entries(MODO),p?.modo||'dois')}${sel('Quais férias','tfe',fs.length?fs.map(([k,x])=>[k,plNome(x)]):[['','Nenhuma cadastrada']],p?.fer||fs[0]?.[0]||'')}
+  ${dtc('1ª parcela em','td1',p?.d1||utilAte(y+'-11-30'))}${dtc('2ª parcela em','td2',p?.d2||utilAte(y+'-12-20'))}${prev_}${foot(!!p)}`},
+tplr({id}){const p=trab().pl?.[id];return`${head(p?'Editar PLR':'Nova PLR')}${sel('Informar em','tun',[['v','Valor em reais'],['s','Número de salários']],p?.un||'v')}${cen('Total bruto no ano','v',p?.val?campo(p.val):'')}<label>Quantos salários<input id="tqt" inputmode="decimal" autocomplete="off" placeholder="1,5" value="${p?.qtd?String(p.qtd).replace('.',','):''}"></label>${sel('Parcelas','tnp',[['2','Duas'],['1','Uma']],p?.n||2)}
+  <label>Quanto vem na 1ª (%)<input id="tpc" type="number" inputmode="numeric" min="1" max="99" value="${p?.pct||50}"></label>${dtc('1ª parcela em','td1',p?.d1)}${dtc('2ª parcela em','td2',p?.d2)}${prev_}${foot(!!p)}`},
 goal({id}){const g=S.goal[id];return`${head((g?'Editar':'Novo')+' cofrinho')}<label>Nome<input id="name" maxlength="60" autocomplete="off" value="${esc(g?.name)}" placeholder="Viagem, reserva, compra"></label>${money('Quanto quer juntar',g?campo(g.target):'')}<label>Prazo (opcional)<input id="due" type="date" value="${esc(g?.due||'')}"></label><div class="fl">Símbolo<div class="eg" role="radiogroup" aria-label="Símbolo">${[...new Set([g?.emoji||'🎯',...EMOS])].map((e,i)=>`<label><input type="radio" name="emoji" id="emo${i}" value="${esc(e)}" ${i?'':'checked'} aria-label="${esc(e)}"><span>${esc(e)}</span></label>`).join('')}</div></div>${cores(g?corDe(g):3)}<p class="hint">O dinheiro continua nas suas contas. O cofrinho só marca quanto está reservado.</p>${foot(!!g)}`},
 gmov({id,k,v}){const g=S.goal[id],m=S.gmov[k],out=m?m.val<0:v==='out';return`${head(m?'Editar movimento':view==='cofre'?'Adicionar movimento':out?'Retirar do cofrinho':'Guardar no cofrinho')}<p class="hint">${esc(g?.name)}, com ${fmt(savedIn(id))} guardados</p>
   ${seg('dir','Tipo',[['din','in','Depósito'],['dout','out','Retirada']],out?'out':'in')}${money('Valor',m?campo(Math.abs(m.val)):'')}<label>Data<input id="date" type="date" value="${esc(m?.on||today())}"></label><label>Observação (opcional)<input id="note" maxlength="80" autocomplete="off" value="${esc(m?.note)}"></label>${foot(!!m)}`}
@@ -2303,7 +2401,7 @@ function open(kind,a={},vals){
   fill(inl?$('fh'):$('dlg'),kind,a,vals,inl);
   if(!inl){if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
   if(kind==='cv')setTimeout(()=>$('v')?.select());somaJuros();
-  const e=!vals&&!(kind==='tx'&&a.id)&&kind!=='dx'&&$(/^(tx|bud|gmov|cv)$/.test(kind)||kind==='inve'&&a.id?'v':'name');(e||$('dt')).focus()}
+  const e=!vals&&!(kind==='tx'&&a.id)&&kind!=='dx'&&$(/^(tx|bud|gmov|cv)$/.test(kind)||kind==='inve'&&a.id?'v':'name');(e||$('dt')).focus();trabSync()}
 const rad=n=>host().querySelector(`[name=${n}]:checked`)?.value;
 function sync(id){ // campos dependentes do lançamento
   const ty=rad('type'),first=id==='type',tr=ty==='t',c=$('cat');
@@ -2387,6 +2485,9 @@ async function save(){
     if(cv){if(!(v>0))return fail('Informe um valor maior que zero.','v');t={...t,vs:{...t.vs,[o.key]:v}};txt=pago?`Valor confirmado e ${t.type==='r'?'recebido':'pago'}.`:'Valor confirmado.'}
     t=comAc(t,o.key,pago&&jur);if(pago&&jur)txt=`Pago com ${fmt(jur.j+jur.m)} de juros e multa.`;
     ops=pago?pagaOps(t,o,acc):[['tx',t.id,t]]}
+  if(/^t(dad|fer|dec|plr)$/.test(kind)){const p=lerTrab(kind),D=trab();if(p.err)return fail(p.err,p.id);if(kind!=='tdad'&&!D.per)return fail('Informe antes seus dados de trabalho.');
+    if(p.t==='dec'&&Object.entries(D.pl||{}).some(([k,x])=>k!==id&&x.t==='dec'&&x.ano===p.ano))return fail(`O 13º de ${p.ano} já está cadastrado.`,'tan');
+    ops=trabOps(kind==='tdad'?{...D,per:p}:comPlano(id,p));txt=kind==='tdad'?'Dados salvos.':'Previsão salva. Os valores já estão nos recebimentos.'}
   if(kind==='goal'||kind==='gmov'){const r=saveGoal(kind,a,id,v,g);if(typeof r==='string')return fail(r);[ops,txt]=r}
   const b=host().querySelector('.pri');b.disabled=true;
   // subcategoria renomeada: os lançamentos antigos acompanham, no mesmo lote
@@ -2407,6 +2508,7 @@ async function del(){
     else if(sc==='2'){ops=[['tx',t.id,split(t,o.i)],...fora(m?depois(t.id):[])];txt=m?`Não repete mais a partir de ${mLow(o.key)}.`:'Parcelas excluídas.'}
     else ops=fora([t.id,...m?[...antes(t),...depois(t.id)]:[]])}}
   else if(kind==='gmov'){const m=S.gmov[a.k];if(!m)return close();if(savedIn(a.id)<m.val)return fail('Sem este depósito, o cofrinho ficaria negativo.');ops=[['gmov',a.k,null]]}
+  else if(/^t(fer|dec|plr)$/.test(kind)){const D=trab(),pl={...D.pl};delete pl[a.id];for(const k in pl)if(pl[k].fer===a.id){const{fer,...x}=pl[k];pl[k]={...x,modo:'dois'}}ops=trabOps({...D,pl});txt='Excluído. O que já foi recebido ou confirmado fica.'}
   else if(kind==='inve')ops=[['inve',a.id,null]];
   else{const c=kind==='cat'?allCats()[a.id]:S[kind][a.id];ops=[[kind,a.id,{...c,off:true}]];txt='Excluído. O histórico foi mantido.'}
   if(await commit(ops,txt))close()}
@@ -2462,7 +2564,7 @@ document.addEventListener('click',e=>{
   sel(){selCard=d.id;render()},fat(){if(view!=='cartoes')antesFat=[ym,mode];selCard=d.c;ym=d.m;mode='m';view='cartoes';go()},cofre(){selGoal=d.id;view='cofre';go()},day(){selDay=d.v;render();if(innerWidth<760)$('dia').scrollIntoView({block:'nearest'})},
   mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs()}`;m.showModal()},xmais(){$('mais').close()},
   new(){if(d.p)return open('tx',{p:d.p});open('tx');if(d.v==='t'){$('tyt').checked=true;return sync('type')}if(d.v){const e=$('ty'+(d.v==='c'?'d':d.v));e.checked=true;if(d.v!=='c'){$('rep').value='m';$('paid').checked=false}sync('type');if(d.v==='c'){const c=[...$('acc').options].find(o=>o.value.startsWith('c:'));if(c){$('acc').value=c.value;$('rep').value='p'}sync('acc')}}},
-  edit(){open('tx',{id:d.id,k:d.k,m:d.m})},acc(){open('acc',{id:d.id})},card(){open('card',{id:d.id})},cat(){open('cat',{id:d.id,t:d.v})},bud(){open('bud',{id:d.id})},inve(){open('inve',{id:d.id})},
+  edit(){open('tx',{id:d.id,k:d.k,m:d.m})},acc(){open('acc',{id:d.id})},card(){open('card',{id:d.id})},cat(){open('cat',{id:d.id,t:d.v})},bud(){open('bud',{id:d.id})},inve(){open('inve',{id:d.id})},tdad(){open('tdad')},tnovo(){open('t'+d.v)},tpl(){const p=trab().pl?.[d.id];if(p)open('t'+p.t,{id:d.id})},
   goal(){open('goal',{id:d.id})},gmov(){open('gmov',{id:d.id,k:d.k,v:d.v})},quick(){quick(d.id)},hist(){hist(d.id,d.m||ym)},
   dx(){const t=S.tx[d.id];if(!t)return;if(t.rep)open('dx',{id:d.id,k:d.k,m:d.m});else commit([['tx',t.id,null]],'Excluído.')},
   conf(){confAcc=d.id;confTxt='';confVal=null;render();$('cf').scrollIntoView({block:'start'});$('cfv').focus({preventScroll:true})},sug(){aplicar(+d.v)},ajuste(){lancarAjuste()},
