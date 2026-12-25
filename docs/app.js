@@ -1307,20 +1307,47 @@ function existing(dest,a,b){
   const ate=Math.max(num(b)+(card?2:1),card&&imp.im?num(imp.im):0);
   for(const t of Object.values(S.tx)){if(card?t.card!==id:t.card||t.acc!==id&&t.to!==id)continue;
     for(let n=num(a)-1;n<=ate;n++){const o=occ(t,toYm(n));if(!o)continue;
-      const v=card?-o.val:t.type==='t'?(t.to===id?o.val:-o.val):t.type==='r'?o.val:-o.val,e={date:o.date,v,m:o.m,desc:o.desc+(o.lbl?' '+o.lbl:'')};out.push(e);
+      const v=card?-o.val:t.type==='t'?(t.to===id?o.val:-o.val):t.type==='r'?o.val:-o.val,e={date:o.date,v,m:o.m,desc:o.desc+(o.lbl?' '+o.lbl:''),o};if(!card&&!o.paid)continue;out.push(e); // conta em aberto não é repetida: vira baixa
+     
       if(card&&t.rep==='p'&&o.i)out.push({...e,date:t.date,same:e})}}
   return out}
+/* Conta já lançada e em aberto que pode ser a linha do extrato: nome parecido, ou o mesmo valor com data próxima. Também a
+   fatura do cartão. nota: 0 nome e valor iguais, 1 nome igual e valor perto, 2 só o valor, 9 só aparece na lista. */
+const temNome=(P,o)=>{const B=palC(o.desc),s=palC(o.sub||'');return B.length>0&&B.every(w=>P.includes(w))||s.length>0&&s.every(w=>P.includes(w))||P.length>0&&P.every(w=>B.includes(w))};
+function candidatas(L){
+  const id=imp.dest.slice(2),ult=L.map(r=>r.date).sort().at(-1)||today(),ate=addM([ymOf(ult),ymOf(today())].sort()[1],1),out=[];
+  const A=pend(ate).map(o=>({o,k:o.inv?`f:${o.id}:${o.m}`:`b:${o.id}:${o.m}`,v:o.inv?-o.val:o.type==='t'?(o.to===id?o.val:o.acc===id?-o.val:0):o.type==='r'?o.val:-o.val})).filter(({o,v})=>v&&(o.inv||o.type==='t'||!o.acc||o.acc===id));
+  L.forEach((r,i)=>{r.cands=[];if(!r.date||!r.val||r.dup&&!r.fatu)return;const P=palC(r.desc);
+    for(const{o,k,v}of A){if(v<0!==r.val<0)continue;const n=Math.abs(days(r.date,o.date)),nome=o.inv?!!r.fatu:temNome(P,o),x=Math.abs(r.val)/Math.abs(v),ig=v===r.val;if(n>(o.inv?20:12)||!nome&&!(ig&&n<=4))continue;
+      const nota=nome&&ig?0:nome&&!o.inv&&(o.est?x>.4&&x<2.5:x>.7&&x<1.4)?1:ig?2:9;out.push({r,k,nota,n});r.cands.push({k,nota,n,t:`${o.inv?'Pagar a '+o.desc.replace(/^F/,'f'):(o.type==='t'?'Fazer a transferência ':'Dar baixa em ')+o.desc}, ${dm(o.date)}, ${fmt(Math.abs(v))}`})}});
+  const ja=new Set(L.filter(r=>r.maoC&&r.como).map(r=>r.como)),fim=new Set;
+  L.forEach(r=>{r.cands.sort((a,b)=>a.nota-b.nota||a.n-b.n);r.cands=r.cands.slice(0,5);if(r.maoC&&/^[bf]:/.test(r.como)&&!r.cands.some(c=>c.k===r.como)){r.maoC=0;ja.delete(r.como)}if(!r.maoC)r.como=''});
+  for(const x of out.sort((a,b)=>a.nota-b.nota||a.n-b.n)){if(x.nota>2||x.r.maoC||fim.has(x.r)||ja.has(x.k)||!x.r.cands.some(c=>c.k===x.k))continue;x.r.como=x.k;fim.add(x.r);ja.add(x.k);x.r.dup=false}}
+// nome da compra sem o número da parcela, para juntar as parcelas da mesma compra
+const nomeParc=s=>String(s).replace(PARC,' ').replace(/\b(parcela|parc)\b\.?/gi,' ').replace(/[\s\-–(),.*]+$/,'').replace(/\s+/g,' ').trim();
+const perto=(a,b)=>Math.abs(a-b)<=Math.max(100,Math.abs(b)*.02);
+// parcelas que a linha cria: da que veio até a última, parando antes da primeira que já existe na fatura
+function parcFalta(r){
+  const k=imp.dest[0]==='c'&&imp.im&&imp.parc!==false&&!r.fix&&r.val<0&&parcDe(r.desc);if(!k)return null;
+  const[a,of]=k.split('/').map(Number),nm=plainTxt(nomeParc(r.desc)),c=imp.dest.slice(2);let n=1;
+  for(;a+n<=of;n++){const m=addM(imp.im,n),q=(a+n)+'/'+of;if(Object.values(S.tx).some(t=>{if(t.card!==c)return false;const o=occ(t,m,1);return o&&parcDe(o.desc+' '+(o.lbl||''))===q&&plainTxt(nomeParc(o.desc))===nm&&perto(-r.val,o.val)}))break}
+  return n>1?{a,of,n}:null}
 function mark(first){ // etiqueta cada linha; na primeira leitura também desmarca o que não deve entrar por padrão
   const L=imp.list,card=imp.dest[0]==='c';if(!L.length)return;
-  const ds=L.map(r=>r.date).filter(Boolean).sort(),by={};if(ds.length)existing(imp.dest,ymOf(ds[0]),ymOf(ds.at(-1))).forEach(e=>(by[e.v]||=[]).push(e));
-  for(const r of L){r.tag='';r.dup=false;const l=by[r.val]||[],pc=card&&parcDe(r.desc),outra=e=>{const k=pc&&parcDe(e.desc);return k&&k!==pc}, // parcelas da mesma compra têm data e valor iguais: só o número diferencia
-      e=l.find(e=>e.date===r.date&&!(e.same||e).used&&!outra(e))||pc&&imp.im&&l.find(e=>e.m===imp.im&&parcDe(e.desc)===pc&&!(e.same||e).used),nm=e=>`“${e.desc}” de ${dm(e.date)}`;
-    if(e){(e.same||e).used=1;r.dup=true;r.tag='Possível repetido: já existe '+nm(e)}
+  const ds=L.map(r=>r.date).filter(Boolean).sort(),by={},EX=ds.length?existing(imp.dest,ymOf(ds[0]),ymOf(ds.at(-1))):[];EX.forEach(e=>(by[e.v]||=[]).push(e));
+  // a conta foi paga por aqui e o banco lançou uns dias depois
+  const paga=(r,l)=>{const P=palC(r.desc);return l.find(e=>{const n=Math.abs(days(e.date,r.date));return!e.used&&(e.o.type==='t'?n<=3:e.o.rep&&n<=4||n<=12&&temNome(P,e.o)&&(e.o.rep||n<=4))})};
+  for(const r of L){r.tag='';r.dup=false;r.fatu=false;const l=by[r.val]||[],pc=card&&parcDe(r.desc),outra=e=>{const k=pc&&parcDe(e.desc);return k&&k!==pc}, // parcelas da mesma compra têm data e valor iguais: só o número diferencia
+      e=l.find(e=>e.date===r.date&&!(e.same||e).used&&!outra(e))||pc&&imp.im&&l.find(e=>e.m===imp.im&&parcDe(e.desc)===pc&&!(e.same||e).used),nm=e=>`“${e.desc}” de ${dm(e.date)}`,j=!e&&!card&&r.date&&paga(r,l),
+      z=!e&&pc&&imp.im&&EX.find(e=>e.m===imp.im&&!(e.same||e).used&&parcDe(e.desc)===pc&&plainTxt(nomeParc(e.desc))===plainTxt(nomeParc(r.desc))&&perto(r.val,e.v));
+    if(j||z){(z?.same||z||j).used=1;r.dup=true;r.tag=z?`Esta parcela já está na fatura: “${z.desc}”`:`Já ${j.o.type==='t'?'entrou como transferência':j.v>0?'foi recebida':'está paga'}: ${nm(j)}`}
+    else if(e){(e.same||e).used=1;r.dup=true;r.tag='Possível repetido: já existe '+nm(e)}
     else if(/^saldo\b/i.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece linha de saldo, não um lançamento'}
     else if(card&&r.val>0&&/pagamento|pagto|pgto/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento da fatura, que se registra em Cartões'}
-    else if(!card&&r.val<0&&/fatura|(pagamento|pagto|pgto).*(cartao)/.test(plainTxt(r.desc))){r.dup=true;r.tag='Parece pagamento de fatura, que se registra em Cartões'}
+    else if(!card&&r.val<0&&/fatura|(pagamento|pagto|pgto).*(cartao)/.test(plainTxt(r.desc))){r.dup=true;r.fatu=true;r.tag='Parece pagamento de fatura, que se registra em Cartões'}
     else{const n=r.date&&l.find(e=>Math.abs(dayN(e.date)-dayN(r.date))<=4&&!outra(e));if(n)r.tag='Parecido com '+nm(n)}
-    if(first)r.on=!r.dup}
+    if(!card&&!r.dup&&!r.tag){const a=live('acc').find(a=>'a:'+a.id!==imp.dest&&palC(accName(a)).length&&palC(accName(a)).every(w=>palC(r.desc).includes(w)));if(a)r.tag=`Se foi entre as suas contas, escolha transferência ${r.val<0?'para':'de'} ${accName(a)}`}}
+  if(!card){candidatas(L);L.forEach(r=>{if(/^[bf]:/.test(r.como||''))r.tag=''})}else L.forEach(r=>{r.como='';r.cands=[]});if(first)L.forEach(r=>r.on=!r.dup);
   // fatura que já entrou com o sinal trocado: só vale se for a maior parte do arquivo, para não confundir com um estorno
   L.forEach(r=>r.fix='');if(card){const ja=new Set,F=L.map(r=>{const t=r.dup?null:Object.values(S.tx).find(t=>t.card===imp.dest.slice(2)&&!t.rep&&t.date===r.date&&t.val===r.val&&t.desc===(r.desc.trim()||'Sem descrição')&&!ja.has(t.id));if(t)ja.add(t.id);return t});
     if(ja.size>1&&ja.size>L.length/2)L.forEach((r,i)=>{if(F[i]){r.fix=F[i].id;r.tag='Já entrou com o sinal trocado. Importar corrige, sem duplicar'}})}}
@@ -1350,6 +1377,8 @@ async function readFile(f){
   render()}
 
 const impTx=r=>{const card=imp.dest[0]==='c',id=imp.dest.slice(2),[cat,sub]=r.cat.split('|'),x={id:r.id,type:card||r.val<0?'d':'r',date:r.date,val:card?-r.val:Math.abs(r.val),desc:r.desc.trim()||'Sem descrição',cat,sub:sub||''};
+  if(r.como?.[0]==='t'){const o=r.como.slice(2);return{id:r.id,type:'t',date:r.date,val:x.val,desc:x.desc,acc:r.val<0?id:o,to:r.val<0?o:id,paid:r.date<=today()}}
+  const p=parcFalta(r);if(p)return{...x,desc:nomeParc(r.desc)||x.desc,card:id,im:imp.im,rep:'p',of:p.of,k0:p.a,n:p.n,ov:{}};
   if(card)return{...x,card:id,im:imp.im||invMonth(r.date,S.card[id]),paid:false};return{...x,acc:id,paid:r.date<=today()}};
 /* Grava em lotes de até 500, o limite da nuvem: cada lote entra inteiro ou não entra. Para no primeiro erro e devolve o que
    entrou. Só uma gravação com mais de 500 registros pode ficar em partes. */
@@ -1358,26 +1387,41 @@ async function many(ops,tell,vivo){ // vivo: a tela muda na hora, sem esperar a 
   for(let i=0;i<ops.length&&!err;i+=500){const l=ops.slice(i,i+500);try{// o 4º item é o registro como estava: a nuvem recebe só os campos que mudaram dele para cá, e o outro aparelho não perde nada
     await db.lote(JSON.parse(JSON.stringify(l.map(([c,id,d,de])=>[c,id,d,de===undefined?S[c][id]||null:de]))));done.push(...l);tell?.(done.length)}catch(e){err=e}}
   quiet=false;return{done,err}}
-// saldo inicial da conta corrigido em by, para ir no mesmo lote dos lançamentos
-const mexeIni=(a,by)=>a&&by?[['acc',a.id,{...a,ini:(a.ini||0)+by}]]:[];
+// saldo inicial das contas corrigido em by ({conta: centavos}), para ir no mesmo lote dos lançamentos; de: contas antes da importação
+const mexeIni=(de,by,s=1)=>Object.entries(by||{}).filter(([id,v])=>v&&de[id]).map(([id,v])=>['acc',id,{...de[id],ini:(de[id].ini||0)+s*v}]);
+/* Linhas que dão baixa em contas já lançadas ou pagam faturas. Duas linhas podem mexer na mesma série (energia de novembro e de
+   dezembro), então cada uma parte do que a anterior deixou, e cada registro é gravado uma vez só. null: algo mudou no caminho. */
+function baixasImp(L,conta){
+  const W={},I={},mv={},q=r=>r.como.split(':');
+  for(const r of L.slice().sort((a,b)=>q(a)[2]<q(b)[2]?-1:1)){const[k,id,m]=q(r),v=Math.abs(r.val);
+    if(k==='f'){const x=id+'_'+m,a=I[x]??S.inv[x],p={acc:conta,on:r.date>today()?today():r.date,val:v};if(!S.card[id]||!a&&!invTotal(id,m))return null;I[x]=a?{...a,val:a.val??invTotal(id,m),mais:[...(a.mais||[]),p]}:{card:id,m,...p};r.docs=[x];continue}
+    const de=mv[id]||id;let t=W[de]??S.tx[de];const o=t&&occ(t,m);if(!o||o.paid)return null;
+    if(v!==o.val||t.est)t=t.rep?{...t,vs:{...t.vs,[o.key]:v-(o.extra||0)}}:{...t,val:v-(o.extra||0)};
+    const ops=pagaOps(t,occ(t,m),t.acc||conta);ops.forEach(([,i,d])=>W[i]=d);if(ops.length>1)mv[id]=ops[0][1];r.docs=ops.map(o=>o[1])}
+  return{tx:Object.entries(W).map(([id,d])=>['tx',id,d]),inv:Object.entries(I).map(([id,d])=>['inv',id,d])}}
 async function runImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi salvo.');
-  const L=imp.list.filter(r=>r.on&&!S.tx[r.id]),idDe=r=>r.fix||r.id,bad=L.find(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date)||!r.val);
+  const L=imp.list.filter(r=>r.on&&!S.tx[r.id]),bad=L.find(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date)||!r.val);
   if(bad){imp.msg='Há uma linha marcada sem data ou sem valor. Corrija ou desmarque antes de importar.';return render()}
   if(!L.length)return;const job=imp;job.busy=true;job.msg='';
   const tell=n=>{const e=$('igo');if(e)e.textContent=`Gravando ${n} de ${L.length}…`};if($('igo'))$('igo').disabled=true;tell(0);
-  const TX=L.map(r=>{const x=impTx(r),o=S.tx[r.fix];if(o){(job.antes||={})[o.id]=o;return['tx',o.id,{...x,id:o.id,cat:o.cat||x.cat,sub:o.cat?o.sub:x.sub}]}return['tx',r.id,x]}),fp=faturas(TX);
-  // lançamentos, valor pago das faturas e saldo da conta vão juntos em cada lote
-  const conta=job.keep&&job.dest[0]==='a'?S.acc[job.dest.slice(2)]:null,done=[],note=fp.av?' '+fp.av:'';let err=null,by=0;if(fp.mais.length)job.inv=[...(job.inv||[]),...fp.mais.map(([c,id])=>[c,id,S.inv[id]])];
-  for(let i=0;i<TX.length&&!err;i+=400){const l=TX.slice(i,i+400),n=conta?by-sum(l.filter(o=>o[2].paid),o=>o[2].type==='r'?o[2].val:-o[2].val):0;
-    err=(await many([...(i?[]:fp.mais),...l,...mexeIni(conta,n)])).err;if(!err){done.push(...l);by=n;tell(done.length)}}
-  if(!done.length&&fp.mais.length)job.inv=job.inv.slice(0,-fp.mais.length);job.by=(job.by||0)+by;const ids=new Set(done.map(o=>o[1]));
-  job.undo=[...(job.undo||[]),...ids];
-  job.entered=[...(job.entered||[]),...L.filter(r=>ids.has(idDe(r)))];job.busy=false;undo=null;
-  if(err){job.list=job.list.filter(r=>!ids.has(idDe(r)));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${/quota_exceeded|resource-exhausted/.test(err?.code)?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
+  const conta=job.dest[0]==='a'?job.dest.slice(2):'',BX=L.filter(r=>/^[bf]:/.test(r.como||'')),NV=L.filter(r=>!BX.includes(r)),bx=baixasImp(BX,conta);
+  if(!bx){job.busy=false;mark();job.msg='Uma das contas mudou enquanto você conferia. Refiz as sugestões: confira e importe de novo.';return render()}
+  const TX=NV.map(r=>{const x=impTx(r),o=S.tx[r.fix];r.docs=[o?o.id:r.id];return o?['tx',o.id,{...x,id:o.id,cat:o.cat||x.cat,sub:o.cat?o.sub:x.sub}]:['tx',r.id,x]}),fp=faturas(TX),de=S.acc,antes=S.tx,anInv=S.inv;
+  // baixas, lançamentos, faturas e saldo da conta vão juntos em cada lote
+  const done=[],by={},soma=r=>{if(!job.keep)return;const t=r.como?.[0]==='t';if(BX.includes(r)||r.date<=today()){by[conta]=(by[conta]||0)-r.val;if(t){const o=r.como.slice(2);by[o]=(by[o]||0)+r.val}}};let err=null,certo={};
+  for(let i=0;(!i||i<NV.length)&&!err;i+=400){const R=[...(i?[]:BX),...NV.slice(i,i+400)],ops=[...(i?[]:bx.tx),...TX.slice(i,i+400)],inv=i?[]:[...fp.mais,...bx.inv];if(conta)R.forEach(soma);
+    err=(await many([...inv,...ops,...mexeIni(de,by)])).err;if(err)break;done.push(...R);certo={...by};tell(done.length);
+    for(const[,id,d]of ops){if(antes[id])(job.antes||={})[id]??=antes[id];(job.fez||={})[id]=d}job.inv=[...(job.inv||[]),...inv.map(([c,id,d])=>[c,id,anInv[id]||null,d])];
+    job.undo=[...(job.undo||[]),...ops.map(o=>o[1])]}
+  for(const k in certo)(job.by||={})[k]=(job.by[k]||0)+certo[k];
+  const PC=TX.filter(o=>o[2].rep==='p'&&done.some(r=>r.docs[0]===o[1])),np=sum(PC,o=>o[2].n-1),nb=done.filter(r=>BX.includes(r)).length;
+  const note=(np?` ${np===1?'Também criei 1 parcela que falta':`Também criei as ${np} parcelas que faltam`}, ${fmt(sum(PC,o=>o[2].val*(o[2].n-1)))} nas próximas faturas.`:'')+(nb?` ${nb===1?'1 deu baixa em conta que já estava lançada':nb+' deram baixa em contas que já estavam lançadas'}.`:'')+(fp.av?' '+fp.av:'');
+  job.entered=[...(job.entered||[]),...done];job.busy=false;undo=null;
+  if(err){job.list=job.list.filter(r=>!done.includes(r));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${/quota_exceeded|resource-exhausted/.test(err?.code)?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
   else{job.done=true;job.raw=job.list=null;job.msg=note.trim()}
   if(!err&&!(job.dest[0]==='c'&&view==='importar'))toast(`${done.length} ${done.length===1?'lançamento importado':'lançamentos importados'}.${falta()}`);
-  if(!err&&job.dest[0]==='c'&&imp===job){const q={};done.forEach(o=>q[o[2].im]=(q[o[2].im]||0)+1);job.fats=Object.keys(q).sort();
+  if(!err&&job.dest[0]==='c'&&imp===job){const q={};TX.forEach(o=>q[o[2].im]=(q[o[2].im]||0)+1);job.fats=Object.keys(q).sort();
     if(view==='importar'){antesFat??=[ym,mode];selCard=job.dest.slice(2);ym=Object.entries(q).sort((a,b)=>b[1]-a[1])[0][0];mode='m';view='cartoes';return go()}}
   render();if(view==='importar')scrollTo(0,0)}
 // na tela de cartões, logo depois de importar
@@ -1386,18 +1430,21 @@ function impFeito(c){
   return`<div class="feito" role="status">${ic('ok')}<p><strong>${n} ${n===1?'lançamento entrou':'lançamentos entraram'} ${f.length>1?`em ${f.length} faturas, de ${monthYear(f[0])} a ${monthYear(f.at(-1))}`:'na fatura de '+monthYear(f[0]||ym)}.</strong>${imp.msg?`<br>${esc(imp.msg)}`:''}</p>${btn('iok',ic('x'),'ib','aria-label="Fechar aviso"')}<div class="acts">${btn('impf','Importar outra','btn',`data-id="${esc(c.id)}"`)}${imp.undo?.length?btn('iundo','Desfazer','btn'):''}</div></div>`}
 async function undoImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi desfeito.');const job=imp;job.busy=true;
-  const volta=job.undo.map(id=>['tx',id,job.antes?.[id]||null]),done=[];let ok=true;
-  for(let i=0;(i<volta.length||!i)&&ok;i+=400){const l=volta.slice(i,i+400),fim=i+400>=volta.length;ok=!(await many([...l,...(fim?[...(job.inv||[]),...mexeIni(S.acc[job.dest.slice(2)],-(job.by||0))]:[])])).err;if(ok)done.push(...l)}
-  const gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));if(ok){job.inv=null;job.by=0}
-  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!gone.has(r.fix||r.id));job.msg=`${done.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados.`:'Nada foi desfeito.'} Confira a conexão e tente de novo.`}
+  const volta=job.undo.map(id=>['tx',id,job.antes?.[id]||null,job.fez?.[id]||undefined]),done=[];let ok=true;
+  for(let i=0;(i<volta.length||!i)&&ok;i+=400){const l=volta.slice(i,i+400),fim=i+400>=volta.length;ok=!(await many([...l,...(fim?[...(job.inv||[]),...mexeIni(S.acc,job.by,-1)]:[])])).err;if(ok)done.push(...l)}
+  const gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));if(ok){job.inv=null;job.by=null}
+  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!r.docs.some(d=>gone.has(d)));job.msg=`${done.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados.`:'Nada foi desfeito.'} Confira a conexão e tente de novo.`}
   render()}
 
 /* tela de importação */
 const catOpts=(ty,s)=>'<option value="|">Sem categoria</option>'+cats(ty).map(x=>{return x.subs.length?`<optgroup label="${esc(x.name)}">${x.subs.map(b=>opt(x.id+'|'+b,emoOf(x.id,b)+' '+b,s)).join('')}</optgroup>`:opt(x.id+'|',emoOf(x.id)+' '+x.name,s)}).join('');
+function comoSel(r){
+  if(imp.dest[0]==='c')return'';const as=live('acc').filter(a=>'a:'+a.id!==imp.dest);if(!as.length&&!r.cands?.length)return'';
+  return`<select class="cm ${r.como?'tem':''}" data-f="como" aria-label="Como importar">${opt('','Lançamento novo',r.como||'')}${(r.cands||[]).map(c=>opt(c.k,c.t,r.como)).join('')}${as.map(a=>opt('t:'+a.id,`Transferência ${r.val<0?'para':'de'} ${accName(a)}`,r.como)).join('')}</select>`}
 function impRow(r,i){const ty=imp.dest[0]==='c'||r.val<0?'d':'r',what=imp.dest[0]==='c'?r.val>0?'Estorno':'Compra':r.val>0?'Receita':'Despesa';
   return`<div class="ir ${r.on?'':'off'}" data-r="${i}"><label class="tk"><input type="checkbox" data-f="on" ${r.on?'checked':''} aria-label="Importar ${esc(r.desc)}"></label>
   <input type="date" data-f="date" value="${esc(r.date)}" aria-label="Data"><input class="iv" data-f="val" autocomplete="off" value="${r.val?campo(imp.dest[0]==='c'?-r.val:r.val):''}" aria-label="Valor"><input class="de" data-f="desc" maxlength="120" autocomplete="off" value="${esc(r.desc)}" aria-label="Descrição">
-  <select class="ca" data-f="cat" aria-label="Categoria">${catOpts(ty,r.cat)}</select><small>${what}${r.tag?`. <span class="${r.dup?'bad':''}">${esc(r.tag)}</span>`:''}</small></div>`}
+  ${r.como?'':`<select class="ca" data-f="cat" aria-label="Categoria">${catOpts(ty,r.cat)}</select>`}${comoSel(r)}<small>${r.como?(r.como[0]==='t'?`Transferência ${r.val<0?'para':'de'} ${esc(accName(S.acc[r.como.slice(2)]||{name:''}))}`:esc((r.cands||[]).find(c=>c.k===r.como)?.t||'')):what}${(p=>p?`. Cria também ${p.n===2?'a parcela':'as parcelas'} ${p.a+1}/${p.of}${p.n>2?` ${p.n>3?'a':'e'} ${p.a+p.n-1}/${p.of}`:''}`:'')(r.dup?null:parcFalta(r))}${r.tag&&!(r.como&&!r.dup)?`. <span class="${r.dup?'bad':''}">${esc(r.tag)}</span>`:''}</small></div>`}
 function impBar(){
   const l=imp.list.filter(r=>r.on),i=sum(l,r=>r.val>0?r.val:0),o=sum(l,r=>r.val<0?-r.val:0),card=imp.dest[0]==='c',a=S.acc[imp.dest.slice(2)],d=sum(l.filter(r=>r.date<=today()),r=>r.val);
   return`<p>${card?`Compras ${fmt(o)}${i?`, estornos ${fmt(i)}`:''}`:`Entradas ${fmt(i)}, saídas ${fmt(o)}`}${!card&&a?`. ${imp.keep?`O saldo de ${esc(accName(a))} continua ${fmt(bal(a))}`:`O saldo de ${esc(accName(a))} vai de ${fmt(bal(a))} para ${fmt(bal(a)+d)}`}`:''}.</p>
@@ -1419,7 +1466,7 @@ V.importar=()=>{
   ${l?`${imp.raw?`<details class="ler" data-k="ler" ${imp.sure?'':'open'}><summary>${ic('r')}Como ler o arquivo</summary><div class="i4">${sel('date','Data')}${sel('desc','Descrição','Nenhuma')}${sel('val','Valor','Usar entrada e saída')}${m.val<0?sel('cin','Entrada','Nenhuma')+sel('cout','Saída','Nenhuma'):sel('dc','Coluna de débito ou crédito','Nenhuma')}
     <label>Casas decimais<select data-m="dec">${opt('','Detectar em cada valor',m.dec)}${opt(',','Vírgula: 1.234,56',m.dec)}${opt('.','Ponto: 1,234.56',m.dec)}</select></label></div>${sample?`<p class="cap">Exemplo de linha: ${sample.slice(0,8).map(x=>esc(String(x).slice(0,40))||'vazio').join(' | ')}. Mudar a leitura refaz a lista abaixo.</p>`:''}</details>`:''}
   <div class="i2">${imp.raw?`<label>${card?'No arquivo, os gastos vêm como':'Valor positivo é'}<select id="iflip">${card?opt('0','Negativo (-50,00)',imp.flip?'1':'0')+opt('1','Positivo (50,00)',imp.flip?'1':'0'):opt('0','Dinheiro que entrou',imp.flip?'1':'0')+opt('1','Dinheiro que saiu',imp.flip?'1':'0')}</select></label>`:''}
-  ${card?`<label>Colocar na fatura de<select id="iim">${opt('','Separar pela data de cada compra',imp.im||'')}${ims.map(x=>opt(x,mName(x)+' de '+x.slice(0,4),imp.im||'')).join('')}</select><small class="cap">${fora?`${fora} ${fora===1?'linha tem data':'linhas têm data'} de outra fatura. É normal em parcelas. Se o arquivo junta várias faturas, escolha separar pela data.`:imp.im?'Confira se é o mês do vencimento.':'O arquivo parece juntar várias faturas.'}</small></label>`:`<label class="ck"><input type="checkbox" id="ikeep" ${imp.keep?'checked':''}><span>Manter o saldo de hoje<small>Marque se o saldo da conta já está certo e o extrato é só histórico.</small></span></label>`}</div>
+  ${card?`<label>Colocar na fatura de<select id="iim">${opt('','Separar pela data de cada compra',imp.im||'')}${ims.map(x=>opt(x,mName(x)+' de '+x.slice(0,4),imp.im||'')).join('')}</select><small class="cap">${fora?`${fora} ${fora===1?'linha tem data':'linhas têm data'} de outra fatura. É normal em parcelas. Se o arquivo junta várias faturas, escolha separar pela data.`:imp.im?'Confira se é o mês do vencimento.':'O arquivo parece juntar várias faturas.'}</small></label>${l.some(r=>r.val<0&&parcDe(r.desc))?`<label class="ck"><input type="checkbox" id="iparc" ${imp.im&&imp.parc!==false?'checked':''} ${imp.im?'':'disabled'}><span>Criar as parcelas que faltam<small>${imp.im?'Compra na 4/6 cria também a 5/6 e a 6/6 nas próximas faturas.':'Escolha o mês da fatura para poder criar.'}</small></span></label>`:''}`:`<label class="ck"><input type="checkbox" id="ikeep" ${imp.keep?'checked':''}><span>Manter o saldo de hoje<small>Marque se o saldo da conta já está certo e o extrato é só histórico.</small></span></label>`}</div>
   ${warn}${imp.entered?.length?`<div class="acts" style="margin-top:12px">${und}</div>${ent}`:''}
   <div class="rh" style="margin-top:28px"><h2>Conferir ${l.length} ${l.length===1?'linha':'linhas'}</h2>${l.length?`<button type="button" class="lk" data-a="iall">${l.every(r=>r.on)?'Desmarcar todas':'Marcar todas'}</button>`:''}</div>
   ${l.length?`<p class="cap">${l.some(r=>r.dup)?`${l.filter(r=>r.dup).length} ${l.filter(r=>r.dup).length===1?'linha começou desmarcada, por parecer repetida ou não ser um lançamento':'linhas começaram desmarcadas, por parecerem repetidas ou não serem lançamentos'}. `:''}${imp.bad?`${imp.bad} ${imp.bad===1?'linha do arquivo foi ignorada':'linhas do arquivo foram ignoradas'} por não ter data ou valor. `:''}${imp.over?`O arquivo tem mais ${imp.over} linhas além das ${MAXROWS} primeiras, que ficaram de fora. `:''}${card?'Gasto aparece sem sinal. Estorno aparece com menos, porque diminui a fatura.':'Valor negativo é despesa, positivo é receita.'}</p>
@@ -1429,7 +1476,7 @@ function impChange(e){ // mudanças nos campos da tela
   const t=e.target,row=t.closest('.ir');if(!imp||view!=='importar')return;
   if(t.id==='ifile'){if(t.files[0])readFile(t.files[0]);return}
   if(row){const i=+row.dataset.r,r=imp.list[i],f=t.dataset.f;
-    if(f==='on')r.on=t.checked;else if(f==='val'){const v=parse(t.value.replace(/−/g,'-'));const was=r.val<0;r.val=isNaN(v)?0:imp.dest[0]==='c'?-v:v;if(imp.dest[0]!=='c'&&was!==r.val<0)r.cat=learner()(r.val<0?'d':'r',r.desc)}else r[f]=t.value;
+    if(f==='on')r.on=t.checked;else if(f==='val'){const v=parse(t.value.replace(/−/g,'-'));const was=r.val<0;r.val=isNaN(v)?0:imp.dest[0]==='c'?-v:v;if(imp.dest[0]!=='c'&&was!==r.val<0)r.cat=learner()(r.val<0?'d':'r',r.desc)}else if(f==='como'){r.como=t.value;r.maoC=1;if(r.como){r.on=true;imp.list.forEach((x,j)=>{if(x!==r&&/^[bf]:/.test(r.como)&&x.como===r.como){x.como='';x.maoC=1;const e=document.querySelector(`.ir[data-r="${j}"]`);if(e)e.outerHTML=impRow(x,j)}})}}else r[f]=t.value;
     if(f==='cat'&&e.type==='change'){r.hand=1;const L=imp.list.map(x=>({ty:imp.dest[0]==='c'||x.val<0?'d':'r',desc:x.desc,cat:x.cat,hand:x.hand})),m=espalha(L,i);
       m.forEach(k=>{imp.list[k].cat=L[k].cat;const s=document.querySelector(`.ir[data-r="${k}"] [data-f=cat]`);if(s)s.value=L[k].cat});if(m.length)toast(`Apliquei em mais ${m.length} ${m.length===1?'parecido':'parecidos'}.`)}
     if(f==='val'||f==='date')mark();
@@ -1439,6 +1486,7 @@ function impChange(e){ // mudanças nos campos da tela
   if(t.id==='idest'){const was=imp.dest[0];imp.dest=t.value;imp.im='';imp.imu=0;if(imp.raw)build(was!==imp.dest[0]);else if(imp.list){if(imp.dest[0]==='c')imp.im=faturaDoArquivo();mark(true)}return render()}
   if(t.id==='iflip'){imp.flip=t.value==='1';build(false);return render()}
   if(t.id==='iim'){imp.im=t.value;imp.imu=1;const was=imp.list.map(r=>r.dup);mark();imp.list.forEach((r,i)=>{if(r.dup!==was[i])r.on=!r.dup});return render()}
+  if(t.id==='iparc'){imp.parc=t.checked;return render()}
   if(t.id==='ikeep'){imp.keep=t.checked;$('ibar').innerHTML=impBar()}}
 // estado guardado entre versões da página; o conteúdo bruto fica de fora quando é grande
 function impState(){
