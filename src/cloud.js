@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=31;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=32;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -34,7 +34,10 @@ async function grava(p){
   let tarde=false;p.catch(()=>{if(tarde)aviso('Uma alteração não foi aceita pela nuvem. Recarregue a página e confira o último lançamento.',15000)});
   vigia();if(!navigator.onLine||falta){tarde=true;return}
   if(await Promise.race([p.then(()=>false),espera(4000).then(()=>true)])){tarde=true;atrasou()}}
+// um lote entra inteiro ou não entra; o Firestore aceita até 500 registros em cada um
+const lote=ops=>{const b=writeBatch(fs);for(const[c,id,d]of ops)d?b.set(ref(c+'/'+id),d):b.delete(ref(c+'/'+id));return b.commit()};
 const db={
+  lote:ops=>grava(lote(ops)),
   doc:p=>({set:d=>grava(setDoc(ref(p),d)),delete:()=>grava(deleteDoc(ref(p)))}),
   collection:c=>({onSnapshot(f,erro){let ok=false;
     return onSnapshot(col(c),{includeMetadataChanges:true},s=>{
@@ -68,26 +71,80 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='lgf')return;e.pre
 const juntaNome=(n,s)=>[n,s].map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean).join(' ').slice(0,81);
 window.meuNome=()=>user?.displayName||'';
 window.salvaNome=async(n,s)=>{if(!navigator.onLine)return false;try{await Promise.race([updateProfile(user,{displayName:juntaNome(n,s)}),espera(10000).then(()=>{throw 0})]);return true}catch{return false}};
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${user?.displayName?esc(user.displayName)+'<br>':''}${esc(user?.email)}</p></div></div><p class="cap">A cópia é um arquivo com todos os seus dados, sem senha. Guarde em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-a="nome">${user?.displayName?'Mudar nome':'Colocar meu nome'}</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div><p class="cap">Versão ${VERSAO}</p></section>`;
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${user?.displayName?esc(user.displayName)+'<br>':''}${esc(user?.email)}</p></div></div><p class="cap">${ultCopia()?`Última cópia neste aparelho: ${dia(ultCopia())}.`:'Nenhuma cópia feita neste aparelho.'} É um arquivo com todos os seus dados, sem senha. Guarde fora do celular, em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-a="nome">${user?.displayName?'Mudar nome':'Colocar meu nome'}</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div>${antes()?`<p class="cap">Você restaurou uma cópia em ${dia(antes())}.</p><div class="acts"><button type="button" class="btn" data-n="desvolta">Desfazer a restauração</button></div>`:''}<p class="cap">Versão ${VERSAO}</p></section>`;
 const toast=(t)=>aviso(t,7000);
-function copia(){if(COLS.some(c=>!last[c]))return toast('Espere seus dados carregarem.');const d=new Date(),h=d.toLocaleDateString('sv');downloads.save({filename:`finvisto-copia-${h}.json`,data:JSON.stringify({app:'planner',v:1,em:d.toISOString(),dados:last})})}
-export function lerCopia(t){let j;try{j=JSON.parse(t)}catch{return null}if(j?.app!=='planner'||j.v!==1||typeof j.dados!=='object')return null;const out=[];
-  for(const c of COLS)for(const[id,d]of Object.entries(j.dados[c]||{})){if(!/^[\w.-]{1,120}$/.test(id)||/^\.+$|^__/.test(id)||!d||typeof d!=='object'||Array.isArray(d)||JSON.stringify(d).length>20000)return null;out.push([c,id,{...d,id}])}return out}
+const dia=ms=>new Date(+ms).toLocaleDateString('pt-BR');
+const ultCopia=()=>+LS.get('copia:'+user?.uid)||0;
+const arquivo=(nome,dados)=>downloads.save({filename:`${nome}-${new Date().toLocaleDateString('sv')}.json`,data:JSON.stringify({app:'planner',v:1,em:new Date().toISOString(),dados})});
+const redesenha=()=>dispatchEvent(new Event('planner:tela'));
+function copia(){if(COLS.some(c=>!last[c]))return toast('Espere seus dados carregarem.');arquivo('finvisto-copia',last);LS.set('copia:'+user.uid,Date.now());$('cpb')?.remove();redesenha();toast('Cópia baixada. Guarde também fora do celular, no Drive ou no e-mail, por exemplo.')}
+// faixa no Início: 30 dias sem cópia neste aparelho, ou nenhuma, depois que já há o que perder
+window.copiaBanda=n=>{const u=ultCopia();return!user||n<20||Date.now()-u<30*864e5||Date.now()<+LS.get('copiaDepois:'+user.uid)?'':`<div class="bd w pc" id="cpb"><span>${u?`Sua última cópia de segurança é de ${dia(u)}.`:'Você ainda não tem uma cópia de segurança.'}</span><button type="button" data-n="copia">Baixar cópia</button><button type="button" data-n="depois">Depois</button></div>`};
+
+/* Um registro com campo faltando ou trocado deixaria a tela em branco. Esses não são restaurados. */
+const DT=/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,MS=/^\d{4}-(0[1-9]|1[0-2])$/;
+const num=v=>typeof v==='number'&&Number.isFinite(v),txt=v=>typeof v==='string',diaMes=v=>num(v)&&v>=1&&v<=31,objDe=(o,f)=>o===undefined||!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>MS.test(k)&&f(v));
+const opD=v=>v===undefined||v===null||v===''||DT.test(v),opM=v=>v===undefined||v===null||v===''||MS.test(v);
+const CERTO={
+  tx:d=>/^[rdt]$/.test(d.type)&&DT.test(d.date)&&num(d.val)&&txt(d.desc)&&(d.card?MS.test(d.im):true)&&(!d.rep||d.rep==='m'||d.rep==='p'&&d.n>=1&&d.of>=1&&(d.k0??1)>=1)&&opM(d.end)&&objDe(d.ov,v=>v==='p'||v==='x')&&objDe(d.vs,num)&&objDe(d.ac,v=>!!v&&typeof v==='object'),
+  acc:d=>txt(d.name)&&(d.ini===undefined||num(d.ini))&&opD(d.conf),card:d=>txt(d.name)&&diaMes(d.close)&&diaMes(d.due)&&(!d.limit||num(d.limit)),
+  cat:d=>txt(d.name)&&/^[rd]$/.test(d.t)&&(d.subs===undefined||Array.isArray(d.subs)&&d.subs.every(txt)),bud:d=>!!d.m&&objDe(d.m,num),
+  inv:d=>txt(d.card)&&MS.test(d.m)&&opD(d.on)&&(d.val===undefined||num(d.val))&&(d.mais===undefined||Array.isArray(d.mais)&&d.mais.every(p=>p&&num(p.val)&&opD(p.on))),
+  goal:d=>txt(d.name)&&num(d.target)&&opD(d.due)&&opD(d.on),gmov:d=>txt(d.goal)&&num(d.val)&&opD(d.on),inve:d=>txt(d.name)&&num(d.val)&&opD(d.on)&&(!d.ap||num(d.ap))};
+// null: não é uma cópia do Finvisto. Senão, os registros bons em l e as chaves dos ruins em ruins.
+export function lerCopia(t){let j;try{j=JSON.parse(t)}catch{return null}if(j?.app!=='planner'||j.v!==1||!j.dados||typeof j.dados!=='object')return null;const l=[],ruins=[];
+  for(const c of COLS)for(const[id,d]of Object.entries(j.dados[c]||{})){if(!/^[\w.-]{1,120}$/.test(id)||/^\.+$|^__/.test(id)||!d||typeof d!=='object'||Array.isArray(d)||JSON.stringify(d).length>20000)return null;
+    if(CERTO[c](d))l.push([c,id,{...d,id}]);else ruins.push(c+'/'+id)}
+  return{l,ruins,em:Date.parse(j.em)||0}}
+const igual=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>Object.hasOwn(b,x)&&igual(a[x],b[x]))};
+/* O que muda para voltar à cópia. exata: fica igual a ela, então sai o que foi criado depois. falta: só traz de volta o que
+   sumiu, sem tocar no que existe; assim uma conta que mudou de preço depois da cópia não conta em dobro. */
+export function planoCopia(p,atual,modo){
+  const traz=[],muda=[],sai=[],na=new Set(p.ruins);
+  for(const[c,id,d]of p.l){na.add(c+'/'+id);const a=atual[c]?.[id];if(!a)traz.push([c,id,d]);else if(modo==='exata'&&!igual({...a,id},d))muda.push([c,id,d])}
+  if(modo==='exata')for(const c of COLS)for(const id in atual[c]||{})if(!na.has(c+'/'+id))sai.push([c,id,null]);
+  return{traz,muda,sai,ops:[...traz,...muda,...sai]}}
+
+/* Antes de restaurar, os dados atuais ficam guardados no aparelho por 7 dias, para desfazer, e também descem como arquivo. */
+const SEG='seguranca-planner',antes=()=>{const v=+LS.get('antes:'+user?.uid)||0;return Date.now()-v<7*864e5?v:0};
+const esquece=async()=>{if(user)LS.del('antes:'+user.uid);try{await caches.delete(SEG)}catch{}};
+const lig=n=>`${n} ${n===1?'registro':'registros'}`;
+let resto=null;
+const folha=(t,h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class="dh"><h2 id="mst">${t}</h2><button type="button" class="ib" data-a="xmais" aria-label="Fechar">✕</button></div>${h}`;if(!d.open)d.showModal();d.scrollTop=0};
+function podeVoltar(){if(!navigator.onLine){toast('Para restaurar é preciso internet.');return false}if(falta){toast('Há alterações que ainda não subiram para a nuvem. Espere elas subirem e tente de novo.');return false}if(COLS.some(c=>!last[c])){toast('Espere seus dados carregarem.');return false}return true}
 async function volta(){
-  if(!navigator.onLine)return toast('Para restaurar é preciso internet.');
-  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;const l=lerCopia(await f.text());
-    if(!l)return toast('Este arquivo não é uma cópia do Finvisto. Nada mudou.');if(!l.length)return toast('A cópia está vazia. Nada mudou.');
-    if(!confirm(`Restaurar ${l.length} registros?\n\nOs que já existem voltam a ser como na cópia. O que não está nela continua no Finvisto.`))return;
-    try{const e=[];for(let k=0;k<l.length;k+=400){const b=writeBatch(fs);l.slice(k,k+400).forEach(([c,id,d])=>b.set(ref(c+'/'+id),d));e.push(b.commit())}vigia();
-      const foi=await Promise.race([Promise.all(e).then(()=>true),espera(20000).then(()=>false)]);toast(`Cópia restaurada: ${l.length} registros.${foi?'':' Ainda não subiu para a nuvem.'}`)}catch{toast('A restauração parou no meio. Confira a internet e restaure de novo: nada fica duplicado.')}};
+  if(!podeVoltar())return;
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;const p=lerCopia(await f.text());
+    if(!p)return toast('Este arquivo não é uma cópia do Finvisto. Nada mudou.');if(!p.l.length)return toast('A cópia está vazia. Nada mudou.');
+    resto=p;const x=planoCopia(p,last,'exata'),y=planoCopia(p,last,'falta');
+    folha('Restaurar cópia',`<p class="hint">Cópia ${p.em?'de '+dia(p.em):'sem data'}, com ${lig(p.l.length)}.${p.ruins.length?` ${p.ruins.length===1?'Um registro está danificado e não será restaurado':p.ruins.length+' registros estão danificados e não serão restaurados'}.`:''}</p>${x.ops.length?`<div class="resto">
+      <button type="button" class="btn" data-n="falta" ${y.ops.length?'':'disabled'}><strong>Trazer só o que falta</strong><small>${y.ops.length?`Volta o que foi apagado depois da cópia: ${lig(y.ops.length)}. O resto fica como está.`:'Não falta nada: tudo o que está na cópia ainda existe.'}</small></button>
+      <button type="button" class="btn" data-n="exata"><strong>Voltar exatamente a esta cópia</strong><small>Tudo fica como estava naquele dia: ${x.traz.length} ${x.traz.length===1?'volta':'voltam'}, ${x.muda.length} ${x.muda.length===1?'muda':'mudam'} e ${x.sai.length} ${x.sai.length===1?'criado depois sai':'criados depois saem'}.</small></button></div>
+      <p class="hint">Antes, o Finvisto baixa um arquivo com os dados de agora. Você também pode desfazer em Ajustes por 7 dias.</p>`:'<p>Seus dados já estão iguais a esta cópia. Não há nada para restaurar.</p>'}`)};
   i.click()}
+const envia=async ops=>{const e=[];for(let k=0;k<ops.length;k+=500)e.push(lote(ops.slice(k,k+500)));vigia();return Promise.race([Promise.all(e).then(()=>true),espera(20000).then(()=>false)])};
+async function restaura(modo){
+  const p=resto;if(!p||!podeVoltar())return;const agora=last&&JSON.parse(JSON.stringify(last)),x=planoCopia(p,agora,modo);
+  if(modo==='exata'&&x.sai.length&&!confirm(`Voltar exatamente à cópia?\n\n${x.sai.length===1?'1 registro criado depois dela será apagado':x.sai.length+' registros criados depois dela serão apagados'}.`))return;
+  resto=null;$('mais').close();
+  // sem a cópia de volta guardada no aparelho, não começa
+  try{await(await caches.open(SEG)).put('./__antes',new Response(JSON.stringify({uid:user.uid,app:'planner',v:1,em:new Date().toISOString(),dados:agora})))}catch{return toast('Não consegui guardar os dados atuais neste aparelho. Nada mudou.')}
+  arquivo('finvisto-antes-de-restaurar',agora);
+  try{const foi=await envia(x.ops);LS.set('antes:'+user.uid,Date.now());redesenha();toast(`Cópia restaurada: ${lig(x.ops.length)}.${foi?'':' Ainda não subiu para a nuvem.'} Para desfazer, vá em Ajustes.`)}
+  catch{LS.set('antes:'+user.uid,Date.now());redesenha();toast('A nuvem não aceitou a restauração inteira. Confira a internet e tente de novo, ou desfaça em Ajustes.')}}
+async function desvolta(){
+  if(!podeVoltar())return;let j;try{const r=await(await caches.open(SEG)).match('./__antes'),s=await r.text();if(JSON.parse(s).uid!==user.uid)throw 0;j=JSON.parse(s)}catch{return toast('Os dados de antes não estão mais neste aparelho. Use o arquivo finvisto-antes-de-restaurar.')}
+  // aqui os dados saíram do próprio app: voltam todos, sem conferência
+  const l=COLS.flatMap(c=>Object.entries(j.dados[c]||{}).map(([id,d])=>[c,id,d])),x=planoCopia({l,ruins:[]},last,'exata');
+  if(!confirm(`Desfazer a restauração?\n\nTudo volta a ser como era antes dela. O que você lançou ou mudou depois da restauração se perde.`))return;
+  try{const foi=await envia(x.ops);await esquece();redesenha();toast('Restauração desfeita.'+(foi?'':' Ainda não subiu para a nuvem.'))}catch{toast('Não deu para desfazer agora. Confira a internet e tente de novo.')}}
 async function sair(){
   if(!confirm('Sair do Finvisto neste aparelho?\n\nSeus dados continuam na nuvem.'))return;
   const ok=await Promise.race([waitForPendingWrites(fs).then(()=>true,()=>false),espera(4000).then(()=>false)]);
   if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Espere elas subirem e tente de novo.');
-  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
+  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await esquece();await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}location.reload()}
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='envia')envLiga();else if(n==='envcopia')envCopia();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='exata'||n==='falta')restaura(n);else if(n==='desvolta')desvolta();else if(n==='depois'){LS.set('copiaDepois:'+user.uid,Date.now()+7*864e5);$('cpb')?.remove()}else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='envia')envLiga();else if(n==='envcopia')envCopia();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------

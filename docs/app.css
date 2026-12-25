@@ -703,6 +703,7 @@ tr.tn td{padding-inline:0!important}
 .pdt strong{display:block;font-size:17px;margin-bottom:4px}.pdt span{color:var(--mut)}.smn{display:grid;gap:10px;margin-top:16px}.smn>div{display:grid;grid-template-columns:68px 1fr 92px;align-items:center;gap:10px;font-size:14px}.smn b{text-align:right}.pad{margin-top:16px}
 .bnm{font-weight:700;display:inline-flex;align-items:center;gap:4px;margin:-11px 0}.bnm svg{width:15px;height:15px;color:var(--mut)}
 @media(max-width:760px){.cal.mp .mv{font-size:10.5px;letter-spacing:-.03em}}
+.resto+.hint{margin-top:14px}.resto{display:grid;gap:10px;margin-top:14px}.resto .btn{display:block;width:100%;height:auto;padding:12px 14px;text-align:left}.resto small{display:block;font-weight:500;opacity:.85;line-height:1.4}
 .casa{display:block!important;width:100%;height:auto!important;padding:10px 14px!important;text-align:left}.casa small{display:block;font-weight:500;opacity:.8}.vzc{display:grid;gap:8px;width:100%}.vzc[hidden]{display:none}#falaS .casa{margin:8px 0}#falaS span{display:block}.pgf{margin:12px 0 0;color:var(--mut);font-size:14px}
 .oi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;margin:0 0 2px}.oi p{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.3}.nmf{display:grid;gap:14px;margin-top:14px}.nmf label{display:grid;gap:6px}#cpr{min-height:62vh;align-content:start}#cpr[hidden]{display:none}
 /* a letra da marca é mais larga: compensa onde o espaço é contado */

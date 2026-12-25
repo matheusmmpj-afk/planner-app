@@ -130,8 +130,7 @@ async function commit(ops,txt,isUndo){
   if(ops.some(o=>o[0]==='inve')&&!iok()){toast('Os investimentos não carregaram. Nada foi salvo.');return false}
   if(!isUndo){const f=faturas(ops);ops=[...f.mais,...ops];if(f.av)txt+=' '+f.av}
   const prev=ops.map(([c,id])=>[c,id,S[c][id]||null]);
-  try{for(const[c,id,d]of ops){const r=db.doc(c+'/'+id);if(d)await r.set(JSON.parse(JSON.stringify(d)));else await r.delete()}}
-  catch(e){toast(/quota_exceeded|resource-exhausted/.test(e?.code)?'O espaço de dados está cheio. Nada foi salvo.':'Não consegui salvar. Confira a conexão e tente de novo.');return false}
+  const{done,err:e}=await many(ops,null,true);if(e){if(done.length){undo=prev.slice(0,done.length).reverse();toast('Só uma parte foi salva. Toque em Desfazer e tente de novo.',true);render();return false}toast(/quota_exceeded|resource-exhausted/.test(e?.code)?'O espaço de dados está cheio. Nada foi salvo.':'Não consegui salvar. Confira a conexão e tente de novo.');return false}
   undo=isUndo?null:prev.reverse();toast(txt+falta(),!isUndo);return true}
 const falta=()=>window.nuvemFalta?.()?' Ainda não subiu para a nuvem.':'';
 function toast(t,u){$('toast').hidden=false;$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
@@ -397,6 +396,7 @@ function hist(id,m){
   const up=L.map(([,v],i)=>i>0&&L[i-1][1]>0&&v*100>=L[i-1][1]*103);
   janela('Preço de '+esc(t.desc),L.length?`<p class="mut">De ${monthYear(L[0][0])} a ${monthYear(L.at(-1)[0])}.${up.some(Boolean)?' As barras amarelas marcam aumento de 3% ou mais.':''}</p><div class="hb" role="img" aria-label="De ${fmt(f)} a ${fmt(z)}">${L.map(([x,v],i)=>`<div class="${up[i]?'u':''}" title="${mY(x)}: ${fmt(v)}"><i style="height:${Math.max(0,v)/mx*82}%"></i>${mShort(x)[0].toUpperCase()}</div>`).join('')}</div>${bx([['Começo',f],['Agora',z],['Mudou',d?signed(d):fmt(0),d>0?'ora':d<0?'grn':'']])}
     <p>${L.length<2?'Ainda só há um mês registrado.':u?`Subiu ${fmt(u)} em ${mLow(m)}, ${hidden?'••':Math.round(u/(z-u)*100)}% a mais. Se continuar assim, são ${fmt(u*12)} a mais em um ano.`:'Não houve aumento de 3% ou mais neste mês.'}</p>`:'<p class="empty">Nenhuma cobrança nos últimos 12 meses.</p>',`<p class="hint mt">Quando o valor mudar, edite o gasto e escolha “Este e os próximos”. O preço antigo continua no histórico.</p>`)}
+const copiaB=()=>window.copiaBanda?.(Object.keys(S.tx).length)||'';
 const janela=(t,...h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class="dh"><h2 id="mst">${t}</h2>${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>`+h.join('');if(!d.open)d.showModal();d.scrollTop=0};
 // linhas de gastos fixos do mês, mais as de meses anteriores ainda em aberto
 const fixRows=()=>{const all=month(ym).filter(fixo).sort((a,b)=>a.date<b.date?-1:1),old=pend(ym).filter(o=>!o.inv&&fixo(o)&&o.m<ym);return{all,old,rows:[...old,...all]}};
@@ -467,9 +467,9 @@ inicio(){
   const gs=live('goal'),cofres=`<section class="sec">${hd('Seus cofrinhos','O dinheiro continua nas contas e só sai do valor por dia',gs.length&&xok()?lk('cofres','Ver cofrinhos'):'','pig')}${!xok()||!gs.length?cofreVazio():`<div class="g3 car">${gs.map(g=>goalMini(g)).join('')}</div>`}</section>`;
   const is=invs(),investe=`<section class="sec">${hd('Seus investimentos','Fora do saldo das contas',is.length&&iok()?lk('invest','Ver carteira'):'','up')}${!iok()||!is.length?investVazio():carteira(is)}</section>`;
   if(fresh&&!y){const lim=cats('d').map(c=>[c,budget(c.id,ym)]).filter(x=>x[1]);
-    return sauda()+(window.agBanda?.()||'')+pendVal()+pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
+    return sauda()+(window.agBanda?.()||'')+copiaB()+pendVal()+pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
   const its=ms.flatMap(items),comp=ms.flatMap(m=>month(m).filter(o=>o.card)),rec=[...its.filter(o=>!o.inv&&o.paid),...comp].filter(o=>o.date<=td).sort(novos).slice(0,6);
-  return sauda()+(window.agBanda?.()||'')+pendVal()+pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
+  return sauda()+(window.agBanda?.()||'')+copiaB()+pendVal()+pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
   +`<div class="h2"><section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(ms.flatMap(month),'Os gastos deste período aparecem aqui, separados por categoria.')}</section><section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section></div>`
   +(y?'':resumo())},
 
@@ -1224,6 +1224,7 @@ let hojeEra=today();
 function virou(){
   const d=today();if(d===hojeEra)return false;const m=ymOf(hojeEra);hojeEra=d;if(ym===m)ym=ymOf(d);if(antesFat?.[0]===m)antesFat[0]=ymOf(d);selDay='';if(loaded&&!imp?.busy&&!gravando)render();return true}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!virou())reSauda()});setInterval(virou,60000);
+addEventListener('planner:tela',()=>{if(loaded&&!imp?.busy&&!gravando)render()});
 function pedeNome(){
   const[n,...s]=(window.meuNome?.()||'').split(' ');
   janela('Seu nome',`<div class="nmf"><label>Nome<input id="nmN" maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" value="${esc(n)}"></label><label>Sobrenome<input id="nmS" maxlength="40" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" value="${esc(s.join(' '))}"></label><p id="nmE" class="err" role="alert"></p></div>`,`<div class="fa">${btn('nomeok','Salvar','btn pri','id="nmB"')}</div>`);$('nmN').focus()}
@@ -1325,12 +1326,14 @@ async function readFile(f){
 
 const impTx=r=>{const card=imp.dest[0]==='c',id=imp.dest.slice(2),[cat,sub]=r.cat.split('|'),x={id:r.id,type:card||r.val<0?'d':'r',date:r.date,val:card?-r.val:Math.abs(r.val),desc:r.desc.trim()||'Sem descrição',cat,sub:sub||''};
   if(card)return{...x,card:id,im:imp.im||invMonth(r.date,S.card[id]),paid:false};return{...x,acc:id,paid:r.date<=today()}};
-// grava muitos documentos, alguns por vez; para no primeiro erro e devolve o que entrou
-async function many(ops,tell){
-  const done=[];let i=0,err=null;quiet=true;
-  const work=async()=>{while(i<ops.length&&!err){const o=ops[i++],[c,id,d]=o;try{const r=db.doc(c+'/'+id);if(d)await r.set(JSON.parse(JSON.stringify(d)));else await r.delete();done.push(o);tell?.(done.length)}catch(e){err??=e}}};
-  await Promise.all([...Array(6)].map(work));quiet=false;return{done,err}}
-const shift=async(id,by)=>{const a=S.acc[id];if(!a||!by)return true;return!(await many([['acc',id,{...a,ini:(a.ini||0)+by}]])).err};
+/* Grava em lotes de até 500, o limite da nuvem: cada lote entra inteiro ou não entra. Para no primeiro erro e devolve o que
+   entrou. Só uma gravação com mais de 500 registros pode ficar em partes. */
+async function many(ops,tell,vivo){ // vivo: a tela muda na hora, sem esperar a nuvem
+  const done=[];let err=null;quiet=!vivo;
+  for(let i=0;i<ops.length&&!err;i+=500){const l=ops.slice(i,i+500);try{await db.lote(JSON.parse(JSON.stringify(l)));done.push(...l);tell?.(done.length)}catch(e){err=e}}
+  quiet=false;return{done,err}}
+// saldo inicial da conta corrigido em by, para ir no mesmo lote dos lançamentos
+const mexeIni=(a,by)=>a&&by?[['acc',a.id,{...a,ini:(a.ini||0)+by}]]:[];
 async function runImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi salvo.');
   const L=imp.list.filter(r=>r.on&&!S.tx[r.id]),idDe=r=>r.fix||r.id,bad=L.find(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date)||!r.val);
@@ -1338,10 +1341,12 @@ async function runImport(){
   if(!L.length)return;const job=imp;job.busy=true;job.msg='';
   const tell=n=>{const e=$('igo');if(e)e.textContent=`Gravando ${n} de ${L.length}…`};if($('igo'))$('igo').disabled=true;tell(0);
   const TX=L.map(r=>{const x=impTx(r),o=S.tx[r.fix];if(o){(job.antes||={})[o.id]=o;return['tx',o.id,{...x,id:o.id,cat:o.cat||x.cat,sub:o.cat?o.sub:x.sub}]}return['tx',r.id,x]}),fp=faturas(TX);
-  if(fp.mais.length){const a=fp.mais.map(([c,id])=>[c,id,S.inv[id]]),z=await many(fp.mais);if(z.err){job.busy=false;job.msg='A gravação parou por uma falha de conexão. Nenhum lançamento entrou.';return render()}job.inv=[...(job.inv||[]),...a]}
-  const{done,err}=await many(TX,tell),ids=new Set(done.map(o=>o[1]));let note=fp.av?' '+fp.av:'';
+  // lançamentos, valor pago das faturas e saldo da conta vão juntos em cada lote
+  const conta=job.keep&&job.dest[0]==='a'?S.acc[job.dest.slice(2)]:null,done=[],note=fp.av?' '+fp.av:'';let err=null,by=0;if(fp.mais.length)job.inv=[...(job.inv||[]),...fp.mais.map(([c,id])=>[c,id,S.inv[id]])];
+  for(let i=0;i<TX.length&&!err;i+=400){const l=TX.slice(i,i+400),n=conta?by-sum(l.filter(o=>o[2].paid),o=>o[2].type==='r'?o[2].val:-o[2].val):0;
+    err=(await many([...(i?[]:fp.mais),...l,...mexeIni(conta,n)])).err;if(!err){done.push(...l);by=n;tell(done.length)}}
+  if(!done.length&&fp.mais.length)job.inv=job.inv.slice(0,-fp.mais.length);job.by=(job.by||0)+by;const ids=new Set(done.map(o=>o[1]));
   job.undo=[...(job.undo||[]),...ids];
-  if(job.keep&&job.dest[0]==='a'){const by=-sum(done.filter(o=>o[2].paid),o=>o[2].type==='r'?o[2].val:-o[2].val);if(await shift(job.dest.slice(2),by))job.by=(job.by||0)+by;else note=' Não consegui manter o saldo da conta: confira o valor em Contas.'}
   job.entered=[...(job.entered||[]),...L.filter(r=>ids.has(idDe(r)))];job.busy=false;undo=null;
   if(err){job.list=job.list.filter(r=>!ids.has(idDe(r)));job.msg=`${done.length?`Entraram ${done.length} de ${L.length} lançamentos.`:'Nenhum lançamento entrou.'} ${/quota_exceeded|resource-exhausted/.test(err?.code)?'O espaço de dados está cheio.':'A gravação parou por uma falha de conexão.'} ${L.length-done.length} não ${L.length-done.length===1?'entrou e continua':'entraram e continuam'} na lista abaixo.${note}`}
   else{job.done=true;job.raw=job.list=null;job.msg=note.trim()}
@@ -1355,10 +1360,10 @@ function impFeito(c){
   return`<div class="feito" role="status">${ic('ok')}<p><strong>${n} ${n===1?'lançamento entrou':'lançamentos entraram'} ${f.length>1?`em ${f.length} faturas, de ${monthYear(f[0])} a ${monthYear(f.at(-1))}`:'na fatura de '+monthYear(f[0]||ym)}.</strong>${imp.msg?`<br>${esc(imp.msg)}`:''}</p>${btn('iok',ic('x'),'ib','aria-label="Fechar aviso"')}<div class="acts">${btn('impf','Importar outra','btn',`data-id="${esc(c.id)}"`)}${imp.undo?.length?btn('iundo','Desfazer','btn'):''}</div></div>`}
 async function undoImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi desfeito.');const job=imp;job.busy=true;
-  const{done,err}=await many(job.undo.map(id=>['tx',id,job.antes?.[id]||null])),gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));let ok=!err;
-  if(ok&&job.inv){ok=!(await many(job.inv)).err;if(ok)job.inv=null}
-  if(ok&&job.by){ok=await shift(job.dest.slice(2),-job.by);if(ok)job.by=0}
-  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!gone.has(r.fix||r.id));job.msg=job.undo.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados. Tente desfazer de novo.`:'Os lançamentos saíram, mas o saldo da conta não voltou. Tente desfazer de novo.'}
+  const volta=job.undo.map(id=>['tx',id,job.antes?.[id]||null]),done=[];let ok=true;
+  for(let i=0;(i<volta.length||!i)&&ok;i+=400){const l=volta.slice(i,i+400),fim=i+400>=volta.length;ok=!(await many([...l,...(fim?[...(job.inv||[]),...mexeIni(S.acc[job.dest.slice(2)],-(job.by||0))]:[])])).err;if(ok)done.push(...l)}
+  const gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));if(ok){job.inv=null;job.by=0}
+  job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!gone.has(r.fix||r.id));job.msg=`${done.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados.`:'Nada foi desfeito.'} Confira a conexão e tente de novo.`}
   render()}
 
 /* tela de importação */
@@ -1511,9 +1516,9 @@ async function save(){
     ops=pago?pagaOps(t,o,acc):[['tx',t.id,t]]}
   if(kind==='goal'||kind==='gmov'){const r=saveGoal(kind,a,id,v,g);if(typeof r==='string')return fail(r);[ops,txt]=r}
   const b=host().querySelector('.pri');b.disabled=true;
+  // subcategoria renomeada: os lançamentos antigos acompanham, no mesmo lote
+  if(Object.keys(troca).length)for(const t of Object.values(S.tx))if(t.cat===id&&pega(troca,t.sub))ops.push(['tx',t.id,{...t,sub:troca[t.sub]}]);
   if(await commit(ops,txt)){
-    // subcategoria renomeada: os lançamentos antigos acompanham
-    const T=Object.values(S.tx).filter(t=>t.cat===id&&pega(troca,t.sub));if(T.length){const u=undo,{done,err}=await many(T.map(t=>['tx',t.id,{...t,sub:troca[t.sub]}])),k=new Set(done.map(o=>o[1]));undo=[...T.filter(t=>k.has(t.id)).map(t=>['tx',t.id,t]),...(u||[])];render();if(err)toast('A categoria foi salva, mas nem todos os lançamentos mudaram de nome.',true)}
     close()}else{b.disabled=false;fail('Não foi salvo. Tente de novo.')}}
 function close(){
   form=null;if($('dlg').open){$('dlg').close();$('dlg').innerHTML='';return dock()}
