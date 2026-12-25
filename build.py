@@ -67,8 +67,10 @@ W('index.html',f'''<!DOCTYPE html>
 <div id="entra" hidden></div>{body}</body>
 </html>
 ''')
-W('manifest.webmanifest',json.dumps({"id":"./","name":"Finvisto","short_name":"Finvisto","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#073b32","theme_color":"#0d2c26","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},indent=1))
-for n in('icon-192','icon-512','icon-mask','badge'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
+# atalhos ao segurar o dedo no ícone; quem abre é abreJa, em planner.html
+ATALHOS=[('novo','Novo lançamento'),('voz','Falar um gasto'),('importar','Importar fatura')]
+W('manifest.webmanifest',json.dumps({"id":"./","name":"Finvisto","short_name":"Finvisto","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#073b32","theme_color":"#0d2c26","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],"shortcuts":[{"name":n,"short_name":n,"url":"./?abre="+v,"icons":[{"src":f"at-{v}.png","sizes":"192x192","type":"image/png","purpose":p}for p in("any","maskable")]}for v,n in ATALHOS]},indent=1))
+for n in('icon-192','icon-512','icon-mask','badge','at-novo','at-voz','at-importar'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
 F=['index.html','app.css','app.js','cloud.js','config.js','jakarta.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.

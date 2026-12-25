@@ -26,5 +26,64 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "Novo lan\u00e7amento",
+   "short_name": "Novo lan\u00e7amento",
+   "url": "./?abre=novo",
+   "icons": [
+    {
+     "src": "at-novo.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "at-novo.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
+    }
+   ]
+  },
+  {
+   "name": "Falar um gasto",
+   "short_name": "Falar um gasto",
+   "url": "./?abre=voz",
+   "icons": [
+    {
+     "src": "at-voz.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "at-voz.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
+    }
+   ]
+  },
+  {
+   "name": "Importar fatura",
+   "short_name": "Importar fatura",
+   "url": "./?abre=importar",
+   "icons": [
+    {
+     "src": "at-importar.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    },
+    {
+     "src": "at-importar.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "maskable"
+    }
+   ]
+  }
  ]
 }

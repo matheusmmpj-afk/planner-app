@@ -1650,7 +1650,7 @@ const favC=()=>live('card').find(c=>c.fav);
 const F={
 tx({id,k,m,p}){
   const t=S.tx[id],o=t&&occ(t,m),type=o?.type||(p==='r'?'r':'d'),d=o?.date||today();
-  const last=live('acc')[0]?.id||'',fv=!o&&type==='d'&&p!=='f'&&favC();
+  const fv=!o&&type==='d'&&p!=='f'&&favC();
   // p: página de onde veio. f gasto fixo, v gasto variável, r recebimento
   const T={f:'Novo gasto fixo',v:'Novo gasto',r:'Novo recebimento'}[p]||(t?'Editar':'Novo')+' lançamento';
   return`${head(T)}${t?'':`<div class="fal"><input id="fala" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Fale ou escreva o lançamento" aria-describedby="falaS" placeholder="Fale ou escreva tudo aqui">${btn('falar',ic('mic'),'ib','id="falaB" aria-label="Falar" aria-pressed="false"')}<small id="falaS" class="hint" role="status">Ex.: pix para o João de 50 reais ontem</small></div>`}${t||p==='f'?'':quickBar(p)}
@@ -1661,7 +1661,7 @@ tx({id,k,m,p}){
   <div id="duL" class="dul" data-n="${t&&!t.rep?1:''}" hidden><label>Dia do recebimento<select id="du"><option value="">Em uma data (escolha abaixo)</option>${[1,2,3,4,5,6,7,8,9,10,-1].map(n=>opt(n,n<0?'Último dia útil, todo mês':n+'º dia útil, todo mês',t?.du||'')).join('')}</select></label>
   <div id="dusL"><label class="ck"><input type="checkbox" id="dus" ${t?.dus?'checked':''}><span>Contar sábado como dia útil<small>Se cair no sábado, vale a sexta.</small></span></label><p class="hint" id="duH" role="status"></p></div></div>
   <div class="f2"><label><span id="dtl">${p==='f'?'1º vencimento':'Data'}</span><input id="date" type="date" value="${esc(d)}" required>${t?'':'<small id="dtH" class="hint" role="status" hidden></small>'}</label>
-  <label><span id="al">Conta ou cartão</span><select id="acc"><option value="">Sem conta</option>${keep('acc',o?.acc).map(a=>opt('a:'+a.id,a.name,o?'a:'+o.acc:fv?'':'a:'+last)).join('')}<optgroup label="Cartões" id="cg">${keep('card',o?.card).map(c=>opt('c:'+c.id,c.name,o?.card?'c:'+o.card:fv?'c:'+fv.id:'')).join('')}</optgroup></select></label></div>
+  <label><span id="al">Conta ou cartão</span><select id="acc"><option value="">Sem conta</option>${keep('acc',o?.acc).map(a=>opt('a:'+a.id,a.name,o?'a:'+o.acc:'')).join('')}<optgroup label="Cartões" id="cg">${keep('card',o?.card).map(c=>opt('c:'+c.id,c.name,o?.card?'c:'+o.card:fv?'c:'+fv.id:'')).join('')}</optgroup></select></label></div>
   <label id="toL">Para a conta<select id="to">${keep('acc',o?.to).map(a=>opt(a.id,a.name,o?.to)).join('')}</select></label>
   <label id="cardB">Cai na fatura de<select id="im" data-s="${o?.card?o.m:''}"></select></label>
   ${t?.rep?`<div id="scB"><p class="hint" id="scH">${t.rep==='p'?'Parcela '+esc(o.lbl):'Lançamento fixo mensal'}. Aplicar a:</p>${seg('sc','Aplicar a',[['sc1','1','Só este'],['sc2','2','Este e os próximos']],'1')}</div>`:
@@ -1760,10 +1760,10 @@ document.addEventListener('change',e=>{if(e.target.id==='lrp')lemSync()});
 document.addEventListener('input',e=>{if(e.target.id!=='v'||form?.kind!=='tx'||form.sc||!$('scB'))return;const t=S.tx[form.a.id],o=t&&occ(t,form.a.m);if(!o||t.rep!=='m'||$('est').checked)return;
   const mudou=Math.abs(parse($('v').value))!==Math.abs(o.val-o.extra);$('sc1').checked=!mudou;$('sc2').checked=false;$('scH').textContent=mudou?'O valor mudou. Vale para:':'Lançamento fixo mensal. Aplicar a:'});
 document.addEventListener('change',e=>{if(form&&(e.target.name==='sc'||/^(est|dus?)$/.test(e.target.id)))form.sc=1});
-// aviso tocado no celular: abre a importação no último cartão usado, sem passar por cima de um formulário aberto
+// aviso tocado no celular ou atalho do ícone (manifesto, em build.py): a importação abre no último cartão usado. Nada passa por cima de um formulário aberto
 let abrir=new URLSearchParams(location.search).get('abre')||'';if(abrir)history.replaceState(history.state,'',location.pathname);
-function abreImp(){if($('dlg').open||imp?.busy)return;const c=lemD().card,id=S.card[c]&&!S.card[c].off?c:live('card')[0]?.id;if(id&&!(imp?.list&&imp.dest==='c:'+id))imp={dest:'c:'+id};view='importar';go()}
-const abreJa=()=>{if(abrir&&loaded){const v=abrir;abrir='';if(v==='importar')abreImp()}};
+function abreImp(){if($('dlg').open||imp?.busy)return;const c=lemD().card,id=S.card[c]&&!S.card[c].off?c:live('card')[0]?.id;if(id){if(!(imp?.fat&&imp.list&&imp.dest==='c:'+id))imp={dest:'c:'+id,fat:1};imp.ver=invMonth(today(),S.card[id])}view='importar';go()}
+const abreJa=()=>{if(abrir&&loaded){const v=abrir;abrir='';if(v==='importar')return abreImp();if($('dlg').open||$('mais').open||imp?.busy)return;if(v==='novo')open('tx');else if(v==='voz')voz()}};
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.abre){abrir=e.data.abre;abreJa()}});
 
 /* ---------- férias, 13º e PLR ----------
@@ -2161,7 +2161,7 @@ function preenche(){
   if(p)x.type=p==='r'?'r':'d';if(p&&/^c:/.test(x.acc)&&p==='r')delete x.acc;
   const ty=$('ty'+x.type);if(!ty.checked){ty.checked=true;sync('ty'+x.type)}
   if(x.val)$('v').value=campo(x.val);if(x.date){$('date').value=x.date;sync('date')}
-  if(x.acc&&[...$('acc').options].some(o=>o.value===x.acc)){$('acc').value=x.acc;sync('acc')}else if(x.conta&&$('acc').value.startsWith('c:')&&live('acc')[0]){$('acc').value='a:'+live('acc')[0].id;sync('acc')}if(x.to){$('to').value=x.to}
+  if(x.acc&&[...$('acc').options].some(o=>o.value===x.acc)){$('acc').value=x.acc;sync('acc')}else if(x.conta&&$('acc').value.startsWith('c:')){$('acc').value='';sync('acc')}if(x.to){$('to').value=x.to}
   if(x.rep&&p!=='f'){$('rep').value=x.rep;if(x.of){$('of').value=x.of;$('k0').value=1}sync('rep')}
   $('neg').checked=!!x.neg;if(x.desc)$('desc').value=x.desc;sugere();if(form.inl)form.dirty=true;
   const l=contasDe(x,e.value);if(l.length){$('falaS').innerHTML=`<span>Já existe em aberto. É esta?</span>${casosBt(x,l)}<span>Se for outro gasto, continue abaixo.</span>`;return}
@@ -2189,7 +2189,7 @@ function voz(){
   if(!loaded)return;janela('Lançar por voz',`<div class="vz">${btn('vozfala',ic('mic'),'ib','id="vzB" aria-label="Falar" aria-pressed="false"')}<p id="vzS" role="status">Toque no microfone e fale.</p><label>Ou escreva<input id="vzT" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Ex.: uber de 23,50 ontem"></label>${btn('vozok','Lançar','btn pri')}<div id="vzC" class="vzc" hidden></div></div>`);casos=null;$('vzB').focus({preventScroll:true});vozFala()}
 function vozFala(){const b=$('vzB');ouvir({vivo:()=>b.isConnected&&$('mais').open,txt:x=>$('vzS').textContent=x,liga:on=>botao(b,on),foco:()=>$('vzT').focus(),ok:x=>{$('vzT').value=x;vozGrava()}})}
 function txDaFrase(x){ // mesmo formato que o formulário grava
-  const date=x.date||today(),[cat,sub]=x.type==='t'?['','']:learner()(x.type,x.desc).split('|'),t={id:uid(),type:x.type,date,val:x.neg?-x.val:x.val,desc:x.desc||(x.type==='t'?'Transferência':'Sem descrição')},A=x.acc||(x.type==='d'&&!x.conta&&x.rep!=='m'&&favC()?'c:'+favC().id:live('acc')[0]?'a:'+live('acc')[0].id:'');
+  const date=x.date||today(),[cat,sub]=x.type==='t'?['','']:learner()(x.type,x.desc).split('|'),t={id:uid(),type:x.type,date,val:x.neg?-x.val:x.val,desc:x.desc||(x.type==='t'?'Transferência':'Sem descrição')},A=x.acc||(x.type==='d'&&!x.conta&&x.rep!=='m'&&favC()?'c:'+favC().id:x.type==='t'&&live('acc')[0]?'a:'+live('acc')[0].id:'');
   if(x.type==='t'){t.acc=A.slice(2);t.to=x.to}else{t.cat=cat;t.sub=sub;if(A[0]==='c'){t.card=A.slice(2);t.im=invMonth(date,S.card[t.card])}else t.acc=A.slice(2)}
   const paid=!t.card&&date<=today();if(x.rep){t.rep=x.rep;t.ov=paid?{[ymOf(date)]:'p'}:{};if(x.rep==='p')Object.assign(t,{of:x.of,k0:1,n:x.of})}else t.paid=paid;return t}
 async function vozGrava(outro){
@@ -2479,7 +2479,9 @@ function sync(id){ // campos dependentes do lançamento
   const ty=rad('type'),first=id==='type',tr=ty==='t',c=$('cat');
   if(first||/^ty/.test(id)){const s=first?c.dataset.s:c.value;c.innerHTML=tr?'<option value="|">Sem categoria</option>':catOpts(ty,s);
     if(s&&s!=='|'&&c.value!==s&&first){c.insertAdjacentHTML('beforeend',opt(s,s.replace(/^.*\|/,'')||(k=>k&&k.name+(k.subs.length?': escolha a subcategoria':''))(allCats()[s.slice(0,-1)])||'Categoria removida',s));c.value=s}}
-  $('cg').hidden=$('cg').disabled=ty!=='d';if(ty!=='d'&&$('acc').value.startsWith('c:'))$('acc').selectedIndex=$('acc').options.length>1&&$('acc').options[1].value.startsWith('a:')?1:0;
+  $('cg').hidden=$('cg').disabled=ty!=='d';if(ty!=='d'&&$('acc').value.startsWith('c:'))$('acc').value='';
+  // lançamento novo vem sem conta; só a transferência, que precisa de duas, já traz a primeira
+  if(!form.a.id&&!$('acc').dataset.t){const a1=live('acc')[0];if(ty==='t'){if(!$('acc').value&&a1){$('acc').value='a:'+a1.id;$('acc').dataset.p=1}}else if($('acc').dataset.p){$('acc').value='';delete $('acc').dataset.p}}
   if(id==='acc')$('acc').dataset.t=1;else if(id==='tyd'&&!form.a.id&&!$('acc').dataset.t&&form.a.p!=='f'&&favC())$('acc').value='c:'+favC().id; // voltou para despesa sem ter escolhido
   // dia útil só existe no que repete todo mês: escolher um liga a repetição, e tirar a repetição volta para data
   if($('rep')){if(id==='du'&&$('du').value)$('rep').value='m';else if(id==='rep'&&$('rep').value!=='m')$('du').value=''}

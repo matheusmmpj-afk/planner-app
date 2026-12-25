@@ -1,0 +1,12 @@
+// Lançamento novo vem sem conta; a pessoa escolhe se quiser.
+(async()=>{const{p,ok,fim}=await require('./base.js')(5123,{acc:{a:{id:'a',name:'Banco Azul',ini:100000},b:{id:'b',name:'Carteira',ini:0}},card:{c:{id:'c',name:'Dourado',close:5,due:12,limit:0}},tx:{x:{id:'x',type:'d',date:'2026-12-20',val:900,desc:'Pão',cat:'mercado',sub:'',acc:'b',paid:true}}},true);
+const w=()=>p.waitForTimeout(250),acc=()=>p.inputValue('#acc'),novo=async()=>{await p.click('.bn [data-a=new]');await w()},tipo=async t=>{await p.click(`label[for=ty${t}]`).catch(()=>p.click(`label:has(#ty${t})`));await w()},fecha=()=>p.click('#dlg [data-a=close]'),D=e=>p.evaluate(e=>__dentro(e),e);
+await novo();ok('despesa nova: sem conta',await acc()==='');await tipo('r');ok('receita nova: sem conta',await acc()==='');await tipo('t');ok('transferência traz a primeira conta',await acc()==='a:a',await acc());await tipo('d');ok('de volta à despesa: sem conta',await acc()==='',await acc());
+await p.selectOption('#acc','a:b');await tipo('r');ok('a conta escolhida não se perde',await acc()==='a:b');await tipo('d');
+await p.fill('#v','2500');await p.fill('#desc','Feira');await p.click('#dlg .fa .pri');await w();if(await p.isVisible('#dlg')){ok('salvou',false,await p.innerText('#dlg'))}
+ok('grava com a conta escolhida',await D("Object.values(S.tx).find(t=>t.desc==='Feira')?.acc")==='b');
+await novo();await p.fill('#v','1200');await p.fill('#desc','Lanche');await p.click('#dlg .fa .pri');await w();const L=await D("Object.values(S.tx).find(t=>t.desc==='Lanche')");ok('grava sem conta',!!L&&!L.acc&&!L.card,JSON.stringify(L));ok('e o saldo das contas não muda',await D("bal(S.acc.a)")===100000);
+const V=t=>D(`txDaFrase(entende(${JSON.stringify(t)}))`).catch(e=>({erro:e.message}));let v=await V('uber 20 reais');ok('por voz: sem conta',!v.erro&&!v.acc&&!v.card,JSON.stringify(v));v=await V('uber 20 reais na carteira');ok('por voz, dizendo a conta, usa ela',v.acc==='b',JSON.stringify(v));
+await p.click('.bn [data-v=lanc]');await w();await p.locator('#list [data-a=edit]',{hasText:'Pão'}).click();await w();ok('editar mantém a conta',await acc()==='a:b');await fecha();
+await D("(S.card.c.fav=true,render())");await novo();ok('com cartão favorito, a despesa vem nele',await acc()==='c:c');await tipo('r');ok('e a receita, sem conta',await acc()==='',await acc());
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
