@@ -7,7 +7,7 @@ for(const[d,m]of[['2026-08-10','2026-09'],['2026-09-10','2026-10'],['2026-10-10'
 const inv=Object.fromEntries(['2026-09','2026-10','2026-11','2026-12'].map(m=>['c_'+m,{card:'c',m,acc:'a',on:m+'-10',val:12000}]));
 tx.al={id:'al',type:'d',rep:'m',date:'2026-11-27',val:50000,desc:'Aluguel',cat:'moradia',sub:'',acc:'a',ov:{'2026-11':'p'}};
 const{p,ok,fim}=await require('./base.js')(5115,{acc:{a:{id:'a',name:'Banco Azul',ini:1000000}},card:{c:{id:'c',name:'Bege',close:28,due:10,limit:400000}},inv,tx},true);
-const D=e=>p.evaluate(e=>__dentro(e),e),R=v=>new RegExp(v.replace(/[$.()]/g,'\\$&').replace(/ /g,'\\s')),t=s=>p.innerText(s);
+const D=e=>p.evaluate(e=>__dentro(e),e),R=v=>new RegExp(v.replace(/[$.()]/g,'\\$&').replace(/ /g,'\\s')),t=async s=>{await p.$$eval('#main details',l=>l.forEach(e=>e.open=true));return p.innerText(s)};
 const gasto=93000+15000+48000+50000,now=1000000-gasto;
 ok('saldo de hoje',await D('sum(live("acc"),bal)')===now,await D('sum(live("acc"),bal)'));
 ok('média separada',await D('(x=>[x.n,x.v,x.a,x.c.c].join())(mediaVar())')==='3,43000,31000,12000',await D('JSON.stringify(mediaVar())'));

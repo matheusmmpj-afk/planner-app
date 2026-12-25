@@ -155,6 +155,16 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .bt.d{color:var(--red)}
 .h2{display:grid;gap:20px;grid-template-columns:1fr 1fr;align-items:start}
 .h2>.sec{height:100%}
+.dbs{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.dob{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);min-width:0}
+.dob>summary{min-height:56px;padding:6px 18px;gap:12px;font-size:16px}
+.dob>summary strong{flex:0 1 auto;font-weight:700}
+.dob>summary span{flex:1;min-width:0;text-align:end;color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dob>summary .cv1{flex:none;color:var(--mut)}
+.dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
+.dob>.sec>.sh h2{display:none}
+.sec.ven{border-color:var(--red)}
+.pvb+details,.pd+details,.bd+details{margin-top:6px}
 /* gráfico */
 .lg{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:8px}
 .lg span{display:flex;align-items:center;gap:7px}
