@@ -261,6 +261,41 @@ const versus=(a,b,m)=>{if(hidden)return'';if(!b)return a?`Sem dados de ${mLow(m)
 let mode='m',pop=false,popY=0,pt='d',more=false,bk='',selGoal='',allFix=false;
 const HASY=['inicio','lanc','var','rec'],hasY=()=>HASY.includes(view),isY=()=>mode==='y'&&hasY();
 const per=()=>isY()?yr():[ym], mY=m=>cap1(monthYear(m)), pname=()=>isY()?'Ano de '+ym.slice(0,4):ym===ymOf(today())?'Este mês':mY(ym);
+/* Gastos pelo dia da compra, e não pelo mês da fatura. dc: dia da compra; fora: conta fixa ou parcela de compra antiga, que
+   entra no orçamento mas não no mapa. Parcelado conta uma parcela por mês, a partir do mês da compra. Fatura importada pode
+   trazer a parcela 4/6 com a data original: a distância normal entre a compra e a fatura diz em que mês cada uma conta. */
+function gastosDe(m){
+  const out=[];
+  for(const t of Object.values(S.tx)){if(t.type!=='d')continue;const c=S.card[t.card];let o,dc;
+    if(!t.card){o=occ(t,m);dc=o?.date}
+    else if(!t.rep){if(ymOf(t.date)!==m)continue;o=occ(t,t.im);dc=t.date}
+    else{const L=c&&(t.k0||1)>1?num(invMonth(t.date,c))-num(ymOf(t.date)):num(t.im)-num(ymOf(t.date));o=occ(t,addM(m,L));dc=dateIn(m,+t.date.slice(8))}
+    if(o)out.push({...o,dc,fora:t.rep==='m'||t.rep==='p'&&(t.k0||1)+o.i>1||/^([2-9]|\d\d+)\/\d+$/.test(t.lbl||'')})}
+  return out}
+const SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],diaSem=d=>(dayN(d)+4)%7,catDe=o=>allCats()[o.cat]?o.cat:'-';
+// média de cada dia da semana nos 3 meses que terminam em m. Só aponta um dia se ele ganha mesmo sem a sua maior compra
+function padrao(m,f){
+  const td=today(),fim=dateIn(m,31)<td?dateIn(m,31):td,L=[-2,-1,0].flatMap(k=>gastosDe(addM(m,k))).filter(o=>!o.fora&&o.dc<=fim),ini=L.map(o=>o.dc).sort()[0],F=L.filter(f);if(!ini||!F.length)return null;
+  const D={},s=Array(7).fill(0),n=Array(7).fill(0),mx=Array(7).fill(0),q=Array(7).fill(0);F.forEach(o=>D[o.dc]=(D[o.dc]||0)+o.val);
+  for(let d=ini;d<=fim;d=addD(d,1)){const w=diaSem(d),v=D[d]||0;n[w]++;s[w]+=v;if(v>0){q[w]++;mx[w]=Math.max(mx[w],v)}}
+  const N=days(ini,fim)+1,me=s.map((v,i)=>n[i]?Math.max(0,v/n[i]):0),w=me.indexOf(Math.max(...me)),T=sum(s,x=>x),re=(T-s[w])/Math.max(1,N-n[w]);
+  const fs=n[0]+n[6]?(s[0]+s[6])/(n[0]+n[6]):0,ut=N-n[0]-n[6]?(T-s[0]-s[6])/(N-n[0]-n[6]):0;
+  return{N,me,w,re,fs,ut,ini,poucos:N<28,vale:N>=28&&q[w]>=3&&(s[w]-mx[w])/Math.max(1,n[w]-1)>=re*1.2}}
+let modoCal='s',catMapa='';
+function mapa(){
+  const td=today(),cur=ymOf(td),f=o=>!catMapa||catDe(o)===catMapa,all=gastosDe(ym).filter(f),A=all.filter(o=>!o.fora&&o.dc<=td),fora=all.filter(o=>o.fora),fut=all.filter(o=>!o.fora&&o.dc>td);
+  const nd=ym<cur?dim(ym):ym>cur?0:+td.slice(8),dias=[...Array(dim(ym)).keys()].map(i=>{const d=dateIn(ym,i+1),l=A.filter(o=>o.dc===d);return{d,l,v:sum(l,o=>o.val)}}),T=sum(A,o=>o.val),top=dias.reduce((a,b)=>b.v>a.v?b:a);
+  const pm=addM(ym,-1),PA=nd?gastosDe(pm).filter(f).filter(o=>!o.fora&&(ym<cur||+o.dc.slice(8)<=nd)):[],PT=sum(PA,o=>o.val),df=T-PT,c=catMapa&&allCats()[catMapa],nome=c?c.name:catMapa==='-'?'Sem categoria':'';
+  if(!selDay||ymOf(selDay)!==ym)selDay=ym===cur?td:top.d;const s=dias[+selDay.slice(8)-1]||dias[0],niv=v=>v>0?Math.min(4,Math.ceil(4*Math.sqrt(v/top.v))):0,P=nd?padrao(ym,f):null,ant=fora.filter(o=>o.rep!=='m');
+  const usadas=[...new Set([-2,-1,0].flatMap(k=>gastosDe(addM(ym,k))).map(catDe))],op=[...cats('d').map(x=>x.id),...usadas.filter(k=>k==='-'||allCats()[k]?.off),catMapa].filter((k,i,a)=>k&&a.indexOf(k)===i);
+  return`<label class="dc mcl">Categoria<select id="mcat"><option value="">Todas</option>${op.map(k=>opt(k,k==='-'?'Sem categoria':emoOf(k)+' '+(allCats()[k]?.name||''),catMapa)).join('')}</select></label>
+  ${bx([[nome?'Gasto em '+esc(nome):'No dia a dia',T,'',pl(A.length,'compra','compras')],['Média por dia',nd?Math.round(T/nd):0,'',nd?`em ${pl(nd,'dia','dias')}`:'O mês não começou'],['Dia mais caro',top.v>0?'Dia '+ +top.d.slice(8):'Nenhum','',top.v>0?`${fmt(top.v)}, ${SEM[diaSem(top.d)].toLowerCase()}`:'Sem compras'],['Ante '+mLow(pm),!PT?'Sem base':!df?'Igual':fmt(Math.abs(df)),PT&&df?df>0?'red':'grn':'',!PT?'':(df?df>0?'a mais':'a menos':'')+(ym===cur?(df?', ':'')+'até o dia '+nd:'')]])}
+  <div class="cal2"><section class="sec">${hd('Mapa de gastos','Cada compra no dia em que foi feita, também as do cartão')}<div class="cal mp">${['dom','seg','ter','qua','qui','sex','sáb'].map(x=>`<span class="wd">${x}</span>`).join('')}${dias.map((p,i)=>`<button type="button" class="n${niv(p.v)} ${p.d===td?'hj':''} ${p.d>td?'vir':''}" ${i?'':`style="grid-column:${diaSem(p.d)+1}"`} data-a="day" data-v="${p.d}" aria-pressed="${p.d===selDay}" aria-label="Dia ${i+1}, ${p.d>td?'ainda não chegou':p.v?fmt(p.v)+' em '+pl(p.l.length,'compra','compras'):'sem compras'}"><span class="d">${i+1}</span>${p.v>0?`<span class="mv">${sho(p.v)}</span>`:''}</button>`).join('')}</div>
+  <div class="mpl"><span>Menos</span>${[0,1,2,3,4].map(k=>`<i class="n${k}"></i>`).join('')}<span>Mais</span></div>
+  ${fora.length?`<p class="cap">Fora do mapa: ${fmt(sum(fora,o=>o.val))} em contas fixas${ant.length?' e parcelas de compras antigas':''}. Não dependem do dia.</p>`:''}${fut.length?`<p class="cap">${fmt(sum(fut,o=>o.val))} com data mais à frente entram quando o dia chegar.</p>`:''}</section>
+  <section class="sec" id="dia">${hd(`${+s.d.slice(8)} de ${mLow(s.d)}`,SEM[diaSem(s.d)]+(s.d===td?', hoje':''))}${s.l.length?bx([['Gasto no dia',s.v]]):''}<div class="lst">${s.l.slice().sort((a,b)=>b.val-a.val).map(o=>`<div class="ro"><button type="button" class="nm x" data-a="edit" ${dat(o)}>${cem(o.cat,o.sub)}<span class="x"><strong>${ttl(o)}</strong><small>${esc(catShow(o))} · ${esc(onde(o))}</small></span><span class="y"><b>${o.val<0?'+'+fmt(-o.val):fmt(o.val)}</b></span></button></div>`).join('')||`<p class="empty">${s.d>td?'Este dia ainda não chegou.':'Nenhuma compra neste dia.'}</p>`}</div></section></div>
+  ${P?`<section class="sec pad">${hd('Seu padrão na semana',`De ${dm(P.ini)} a ${dm(ym<cur?dateIn(ym,31):td)}, média por dia${nome?' em '+esc(nome):''}`)}<p class="pdt"><strong>${P.poucos?'Ainda é cedo para apontar um padrão':P.vale?`${SEM[P.w]} é seu dia mais caro`:'Nenhum dia da semana se destaca'}</strong><span>${P.poucos?'Com pelo menos quatro semanas de compras, o Finvisto diz qual dia pesa mais.':P.vale?`Em média ${fmt(Math.round(P.me[P.w]))}, contra ${fmt(Math.round(P.re))} nos outros dias.`:'Quando um dia sobe, é por uma compra grande isolada ou por pouca diferença.'}${P.poucos?'':` No fim de semana são ${fmt(Math.round(P.fs))} por dia; de segunda a sexta, ${fmt(Math.round(P.ut))}.`}</span></p>
+  <div class="smn">${[1,2,3,4,5,6,0].map(w=>`<div><span>${SEM[w]}</span>${bar(P.me[w],Math.max(...P.me),`var(--${P.vale&&w===P.w?'ora':'c0'})`)}<b>${fmt(Math.round(P.me[w]))}</b></div>`).join('')}</div></section>`:''}`}
 function period(){
   const y=isY(),cur=ymOf(today()),t=!y&&ym===cur,k=y?12:1,b=addM(ym,-k),n=addM(ym,k),nm=m=>y?'Ano de '+m.slice(0,4):mName(m)+' de '+m.slice(0,4);
   const ar=(v,m)=>btn('ym',ic(v==='b'?'l':'r'),'ib',`data-v="${v}" data-m="${m}" aria-label="${nm(m)}"`);
@@ -501,7 +536,7 @@ invest(){
   return`<div class="per"><div><strong>${pl(l.length,'investimento','investimentos')}</strong><span class="mut">Fora do saldo das contas, das despesas e das previsões</span></div>${btn('inve',ic('plus')+'Novo investimento','bt p')}</div><section class="sec">${hd('Sua carteira','Toque em um investimento para atualizar o valor','','up')}${carteira(l,1)}<p class="cap">Os valores são os que você digita. O Finvisto não busca cotação nem calcula rendimento, e o aporte mensal é só um lembrete: para sair do saldo, lance a saída em Lançamentos.</p></section>`},
 
 orc(){
-  const os=month(ym),sp=id=>os.filter(o=>o.type==='d'&&(allCats()[o.cat]?o.cat:'')===id);
+  const os=gastosDe(ym),sp=id=>os.filter(o=>o.type==='d'&&(allCats()[o.cat]?o.cat:'')===id);
   const list=cats('d').map(c=>({c,l:sp(c.id),b:budget(c.id,ym)}));
   Object.values(allCats()).filter(c=>c.off&&sp(c.id).length).forEach(c=>list.push({c,l:sp(c.id),b:0}));
   if(sp('').length)list.push({c:{id:'',name:'Sem categoria'},l:sp(''),b:0});
@@ -509,17 +544,18 @@ orc(){
   const B=sum(list,x=>x.b),T=sum(list,x=>x.s),est=list.filter(x=>x.b&&x.s>x.b).length,ok=B>=T;
   const item=x=>{
     const m={};x.l.forEach(o=>m[o.sub||'Geral']=(m[o.sub||'Geral']||0)+o.val);const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),p=x.b?x.s/x.b:0,sub=e.length>1||(e[0]&&e[0][0]!=='Geral');
-    return`<li class="bo" style="align-items:flex-start">${cem(x.c.id)}<div class="x"><div class="va"><strong>${esc(x.c.name)}</strong><span><b class="g">${fmt(x.s)}</b>${x.b?` <span class="lim">de ${fmt(x.b)}</span>`:''}</span></div>${x.b?bar(x.s,x.b,`var(--${p>1?'red':p>=.85?'c4':'grn'})`):''}
+    return`<li class="bo" style="align-items:flex-start">${cem(x.c.id)}<div class="x"><div class="va">${btn('mapa',`${esc(x.c.name)}${ic('r')}`,'bnm',`data-id="${esc(x.c.id||'-')}" aria-label="Ver os dias de gasto em ${esc(x.c.name)}"`)}<span><b class="g">${fmt(x.s)}</b>${x.b?` <span class="lim">de ${fmt(x.b)}</span>`:''}</span></div>${x.b?bar(x.s,x.b,`var(--${p>1?'red':p>=.85?'c4':'grn'})`):''}
     <div class="va" style="align-items:center"><span class="${p>1?'red':''}">${x.b?p>1?`Passou ${fmt(x.s-x.b)}`:`${pctOf(x.s,x.b)}, restam ${fmt(x.b-x.s)}`:`Sem limite${T>0&&x.s>0?`, ${pctOf(x.s,T)} dos gastos`:''}`}</span>${x.c.id&&!x.c.off?btn('bud',x.b?'Alterar limite':'Definir limite','lk',`data-id="${esc(x.c.id)}" aria-label="${x.b?'Alterar':'Definir'} limite de ${esc(x.c.name)}"`):''}</div>
     ${sub?`<details data-k="s-${esc(x.c.id)}"><summary>${ic('d','cv1')}Subcategorias</summary><div class="sub">${e.map(([n,v])=>`<div class="va" style="padding:5px 0"><span>${esc(emoOf(x.c.id,n==='Geral'?'':n))} ${esc(n)}</span><b style="font-size:14px">${fmt(v)}</b></div>`).join('')}</div></details>`:''}</div></li>`};
   const A=list.filter(x=>x.b),Z=list.filter(x=>!x.b);
-  return period()+`<section class="sec bh">${hd('Orçamento de '+mLow(ym),'Conta o que já foi lançado, pago ou não. Compras no cartão entram no mês da fatura.')}${bx([['Planejado',B],['Gasto no mês',T,B&&!ok?'red':''],...(B?[[ok?'Restam':'Passou',Math.abs(B-T),ok?'grn':'red']]:[]),['Acima do limite',est?pl(est,'categoria','categorias'):B?'Nenhuma':'Sem limites',est?'red':'']])}${B?bar(T,B,`var(--${ok?'grn':'red'})`,'data-big'):'<p class="cap">Defina limites abaixo para acompanhar quanto ainda pode gastar.</p>'}</section>
+  return period()+`<section class="sec bh">${hd('Orçamento de '+mLow(ym),'Compra no cartão conta no mês em que foi feita. Toque na categoria para ver os dias.')}${bx([['Planejado',B],['Gasto no mês',T,B&&!ok?'red':''],...(B?[[ok?'Restam':'Passou',Math.abs(B-T),ok?'grn':'red']]:[]),['Acima do limite',est?pl(est,'categoria','categorias'):B?'Nenhuma':'Sem limites',est?'red':'']])}${B?bar(T,B,`var(--${ok?'grn':'red'})`,'data-big'):'<p class="cap">Defina limites abaixo para acompanhar quanto ainda pode gastar.</p>'}</section>
   ${A.length?`<section class="sec">${hd('Com limite definido')}<ul class="ls">${A.map(item).join('')}</ul></section>`:''}${Z.length?`<section class="sec">${hd(A.length?'Sem limite definido':'Categorias')}<ul class="ls">${Z.map(item).join('')}</ul></section>`:''}`},
 
 cal(){
+  const abas=`<div class="sg abc" role="group" aria-label="O que mostrar">${btn('mcal','Saldo','',`data-v="s" aria-pressed="${modoCal==='s'}"`)}${btn('mcal','Gastos','',`data-v="g" aria-pressed="${modoCal==='g'}"`)}</div>`;if(modoCal==='g')return period()+abas+mapa();
   const{P,past}=daily(ym),td=today(),sv=savedAll(),fu=P.filter(p=>p.date>=td),F=fu.length?fu:P,g=p=>sum(p.ev,e=>e.v<0?-e.v:0),r=p=>sum(p.ev,e=>e.v>0?e.v:0),lo=F.reduce((a,b)=>b.end<a.end?b:a),hv=F.reduce((a,b)=>g(b)>g(a)?b:a),movs=P.some(p=>p.ev.length);
   if(!selDay||ymOf(selDay)!==ym)selDay=ym===ymOf(td)?td:lo.date;const s=P[+selDay.slice(8)-1],wd=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).getDay(),now=sum(live('acc'),bal),R=past?'Resultado':'Saldo';
-  return period()+(movs?bx([[past?'Menor resultado':'Dia mais apertado','Dia '+ +lo.date.slice(8),'',fmt(lo.end)+(past?' acumulados':' nas contas')],...(past?[]:[['Livre nesse dia',lo.end-sv,lo.end-sv<0?'red':'grn',sv?'Sem mexer nos cofrinhos':'Nada em cofrinhos']]),['Dia que mais pesa',g(hv)?'Dia '+ +hv.date.slice(8):'Nenhum','',g(hv)?fmt(g(hv))+' em contas':'Nada a pagar']],'cb2'):`<section class="sec">${vaz('cal',`Nenhum movimento em ${mLow(ym)}. Quando você lançar contas e recebimentos, cada dia mostra o que entra, o que sai e quanto sobra.`,btn('new',ic('plus')+'Novo lançamento','btn pri'))}</section>`)
+  return period()+abas+(movs?bx([[past?'Menor resultado':'Dia mais apertado','Dia '+ +lo.date.slice(8),'',fmt(lo.end)+(past?' acumulados':' nas contas')],...(past?[]:[['Livre nesse dia',lo.end-sv,lo.end-sv<0?'red':'grn',sv?'Sem mexer nos cofrinhos':'Nada em cofrinhos']]),['Dia que mais pesa',g(hv)?'Dia '+ +hv.date.slice(8):'Nenhum','',g(hv)?fmt(g(hv))+' em contas':'Nada a pagar']],'cb2'):`<section class="sec">${vaz('cal',`Nenhum movimento em ${mLow(ym)}. Quando você lançar contas e recebimentos, cada dia mostra o que entra, o que sai e quanto sobra.`,btn('new',ic('plus')+'Novo lançamento','btn pri'))}</section>`)
   +`<div class="cal2"><section class="sec">${hd('Calendário do dinheiro',past?'Entradas, saídas e resultado acumulado de cada dia':'Entradas, saídas e saldo ao fim de cada dia')}<div class="cal">${['dom','seg','ter','qua','qui','sex','sáb'].map(x=>`<span class="wd">${x}</span>`).join('')}${P.map((p,i)=>{const a=r(p),b=g(p);return`<button type="button" class="${p.date===td?'hj':''} ${movs&&p===lo?'lo':''}" ${i?'':`style="grid-column:${wd+1}"`} data-a="day" data-v="${p.date}" aria-pressed="${p.date===selDay}" aria-label="Dia ${i+1}${a?', entram '+fmt(a):''}${b?', saem '+fmt(b):''}, ${R.toLowerCase()} ${fmt(p.end)}"><span class="d">${i+1}</span>${a?`<span class="v grn">+${sho(a)}</span>`:''}${b?`<span class="v red">−${sho(b)}</span>`:''}<span class="e">${sho(p.end)}</span><span class="dt">${a?'<i style="background:var(--grn)"></i>':''}${b?'<i style="background:var(--red)"></i>':''}</span></button>`}).join('')}</div><div class="lg" style="margin:14px 0 0"><span><i style="--c:var(--grn)"></i>Entrada</span><span><i style="--c:var(--red)"></i>Saída</span>${movs?`<span><i style="--c:var(--yel)"></i>${past?'Menor resultado':'Dia mais apertado'}</span>`:''}</div></section>
   <section class="sec" id="dia">${hd(`${+selDay.slice(8)} de ${mLow(selDay)}`,past?'Mês encerrado':selDay===td?'Hoje':selDay>td?'Previsto':'Já passou')}${bx([[R+' no fim do dia',s.end]])}<div class="lst">${s.ev.map(e=>`<div class="ro" style="min-height:56px">${e.o?emo(e.o):chip('swap')}<span class="x"><strong>${esc(e.desc)}</strong><small>${e.open?e.o.date<td?'Atrasada desde '+dm(e.o.date):'Previsto':'Realizado'}</small></span><b class="${e.v>0?'grn':''}">${signed(e.v)}</b></div>`).join('')||'<p class="empty">Nenhum movimento neste dia.</p>'}</div></section></div>
   ${past?'':`<section class="sec mes">${hd('Saldo previsto no fim de cada mês','Com tudo o que já está lançado')}<div class="fw">${[0,1,2,3,4,5].map(k=>{const m=addM(ym,k),v=now+sum(pend(m),sgn);return`<div><span>${mName(m)}${m.slice(0,4)!==ym.slice(0,4)?' de '+m.slice(0,4):''}</span>${fitB(v,isBad(v))}</div>`}).join('')}</div></section>`}`},
@@ -663,7 +699,7 @@ function simBuy(){const x=simCalc();if(!x)return;open('tx',{},{v:plain(x.p),desc
 function simGoal(){const x=simCalc();if(!x)return;if(!xok())return toast('Os cofrinhos não carregaram. Tente depois de recarregar a página.');open('goal',{},{name:sim.d.trim()||'Compra',v:plain(x.v),due:dateIn(addM(ymOf(today()),6),+today().slice(8))})}
 
 /* ---------- moldura e desenho da página ---------- */
-const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],0,['cal','Calendário','cal','O saldo de cada dia'],['sim','Simular compra','calc','Veja antes se a parcela cabe'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
+const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Veja antes se a parcela cabe'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
 let loaded=false,col=null;
 const root=document.documentElement,escuro=()=>root.dataset.theme!=='light';
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -697,7 +733,7 @@ function shell(){
 // seletor do botão em foco, para devolver o foco depois que a página é redesenhada
 const keyOf=e=>e?.dataset?.a?`[data-a="${e.dataset.a}"]`+['v','id','c','m'].filter(k=>e.dataset[k]&&!(e.dataset.a==='ym'&&e.dataset.v&&k==='m')).map(k=>`[data-${k}="${CSS.escape(e.dataset[k])}"]`).join(''):'';
 const refocus=k=>{if(k&&document.activeElement===document.body)[...document.querySelectorAll(k)].find(e=>e.offsetParent)?.focus({preventScroll:true})};
-const LIVRES='#q,#simd,#simv,#simn,#simb,#cfa,#cfv,#buy'; // campos soltos na página que mantêm o foco
+const LIVRES='#q,#simd,#simv,#simn,#simb,#cfa,#cfv,#buy,#mcat'; // campos soltos na página que mantêm o foco
 function render(an){
   const act=document.activeElement,fi=act?.matches?.(LIVRES)?act.id:'',sel=fi&&/^(text|search)$/.test(act.type)?act.selectionStart:-1,key=keyOf(act);
   const op=[...document.querySelectorAll('#main details[open]')].map(d=>d.dataset.k),px=document.querySelector('#main .car')?.scrollLeft;
@@ -1540,7 +1576,7 @@ const vai=m=>{ym=m;mode='m';pop=false;render(true)};
 document.addEventListener('click',e=>{
   if(e.target===$('mais')||e.target===$('emj'))return e.target.close();
   const b=e.target.closest('[data-a]');if(!b){if(pop&&!e.target.closest('.pop')){pop=false;render()}return}const d=b.dataset;({
-  ym(){ym=d.m;pop=false;render(true)},now(){vai(ymOf(today()))},ano(){mode='y';pop=false;render(true)},pop(){pop=!pop;popY=+ym.slice(0,4);render()},popy(){popY+=+d.v;render()},mon(){vai(d.m)},goto(){antesFat=null;ym=d.m;mode='m';go()},
+  ym(){ym=d.m;pop=false;render(true)},now(){vai(ymOf(today()))},ano(){mode='y';pop=false;render(true)},pop(){pop=!pop;popY=+ym.slice(0,4);render()},popy(){popY+=+d.v;render()},mon(){vai(d.m)},mcal(){modoCal=d.v;selDay='';render()},mapa(){modoCal='g';catMapa=d.id;selDay='';view='cal';go()},goto(){antesFat=null;ym=d.m;mode='m';go()},
   folga(){folga=+d.v;guarda('folga',d.v);poeFolga();render()},
   async fs(){modoFs=d.v;guarda('fs',d.v);render();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});if(modoFs!=='0')cheia(true)},
   hide(){hidden=!hidden;guarda('hide',hidden?'1':'0');render()},theme(){root.dataset.theme=d.v||(escuro()?'light':'dark');guarda('theme',root.dataset.theme);render()},col(){col=!recolhido();guarda('menu',col?'1':'0');shell();refocus(keyOf(b))},
@@ -1587,7 +1623,7 @@ document.addEventListener('input',e=>{const t=e.target,i=t.id;
   if(i==='desc'&&form?.kind==='tx'&&t.closest('#dlg,#fh'))sugere()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('.im'))return impChange(e);
   if(t.dataset.g){const i=+t.dataset.g;CLS[i].cat=t.value;CLS[i].hand=1;espalha(CLS,i).forEach(k=>document.querySelector(`[data-g="${k}"]`).value=CLS[k].cat);return clsBar()}
-  if(t.id==='simb'){sim.by=t.value;return reSim()}if(t.id==='cfa'){confAcc=t.value;confTxt='';confVal=null;return render()}if(t.id==='buy'){if(t.value){buy=t.value;render()}return}
+  if(t.id==='simb'){sim.by=t.value;return reSim()}if(t.id==='cfa'){confAcc=t.value;confTxt='';confVal=null;return render()}if(t.id==='mcat'){catMapa=t.value;selDay='';return render()}if(t.id==='buy'){if(t.value){buy=t.value;render()}return}
   if(!t.closest('#dlg,#fh'))return;if(form?.inl)form.dirty=true;if(form?.kind==='tx'){sync(t.id);if(t.id==='cat')$('catS').hidden=true;else if(/^ty/.test(t.id))sugere()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('#dlg,#fh'))save();else if(e.target.dataset.f==='conf')conferir()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.sbl input')){e.preventDefault();const l=e.target.closest('.sbl');if(l.querySelector('#nsn'))return l.querySelector('[data-a=subok]').click();const p=l.nextElementSibling;p?p.querySelector('.sn').focus():e.target.value.trim()&&subAdd();return}

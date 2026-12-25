@@ -7,7 +7,7 @@ await S('registro antigo vale a soma',430000,100000,100000);
 await p.click('.bn [data-v=cartoes]');await p.click('.chp [data-m="2027-01"]');await p.click('#main [data-a=pay].pri');await w();ok('sugere o total e hoje',await p.inputValue('#v')==='1.000,00'&&await p.inputValue('#pon')==='2026-12-24');
 await p.fill('#v','0');await p.click('#dlg .fa .pri');ok('não aceita zero',/quanto você pagou/.test(await p.innerText('#err')));
 await p.fill('#v','40000');await p.click('#dlg .fa .pri');await w();await S('parte: o resto continua',390000,60000,60000);ok('tela mostra o que falta',/Faltam R\$\s600,00/.test(await p.innerText('.fatu'))&&/Pagar o que falta/.test(await p.innerText('.fatu')),await p.innerText('.fatu'));
-await p.screenshot({path:__dirname+'/saida/pagamento.png'});
+ok('rótulos da fatura cabem',await p.evaluate(()=>[...document.querySelectorAll('.bx .lb')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getClientRects()[0].height<20)));await p.screenshot({path:__dirname+'/saida/pagamento.png'});
 await p.click('#main .fatu [data-a=pay].pri');await w();ok('oferece o resto',await p.inputValue('#v')==='600,00');await p.click('#dlg .fa .pri');await w();await S('dois pagamentos quitam',330000,0,0);
 ok('contas do mês batem',await D("(t=>[t.d,t.dp].join())(totals('2027-01'))")==='100000,100000');
 await p.evaluate(()=>0);const add=(id,val,card,im)=>D(`commit([['tx','${id}',{id:'${id}',type:'d',date:'2026-12-02',val:${val},desc:'${id}',cat:'mercado',sub:'',card:'${card}',im:'${im}'}]],'Salvo.')`);
