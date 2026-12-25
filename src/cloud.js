@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=38;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=39;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -201,7 +201,7 @@ async function avLiga(){
   if(p==='granted')return avPronto();avPasso=p==='denied'?'':'fechou';avPinta()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!$('avz'))return;if(avPasso&&avOn())avPronto();else if(avPasso!=='pede')avPinta()});
 async function avDesliga(){try{localStorage.removeItem('avisos')}catch{}clearTimeout(avT);avFundo='';avVisto=0;try{await caches.delete(AV);LS.del('envio');envCod='';envVisto=0;const reg=await navigator.serviceWorker.getRegistration();await(await reg?.pushManager?.getSubscription())?.unsubscribe();await reg?.periodicSync?.unregister('vencimentos')}catch{}avPinta()}
-async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Hoje vence: Energia (teste)',{body:'É assim que o aviso vai aparecer.',icon:'icon-192.png',badge:'badge.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? '+(samsung?'Veja a orientação sobre o Samsung Internet, logo abaixo.':'Nas Configurações do celular, em Aplicativos, permita as notificações do Finvisto e do navegador que você usa.'))}catch{toast('O navegador não mostrou o aviso.')}}
+async function avTeste(){try{const reg=await prazo(navigator.serviceWorker.ready,4000);await prazo(reg.showNotification('Vence hoje',{body:'Energia (teste)',icon:'icon-192.png',badge:'badge.png',tag:'teste'}),4000);toast('Teste enviado. Não apareceu no celular? '+(samsung?'Veja a orientação sobre o Samsung Internet, logo abaixo.':'Nas Configurações do celular, em Aplicativos, permita as notificações do Finvisto e do navegador que você usa.'))}catch{toast('O navegador não mostrou o aviso.')}}
 
 /* ---------- Google Agenda ----------
    A permissão calendar.app.created só alcança agendas criadas pelo planner: as outras ficam invisíveis para ele.

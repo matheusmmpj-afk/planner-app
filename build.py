@@ -81,9 +81,9 @@ async function avisa(){{
   const c=await caches.open(AV),le=async(k,v)=>{{const r=await c.match(k);return r?r.json():v}},poe=(k,v)=>c.put(k,new Response(JSON.stringify(v)));
   await poe('./__visto',Date.now());const h=new Date().getHours();if(h<7||h>21)return;
   const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>f(x)&&!E[p+x.k]);
-  const G=[['h',nv('h',x=>x.d===hj),'Hoje vence: ','contas vencem hoje'],['a',nv('a',x=>x.d===am),'Amanhã vence: ','contas vencem amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Venceu e está em aberto: ','contas venceram e estão em aberto']];
-  for(const[i,[p,l,um,mt]]of G.entries()){{if(!l.length)continue;foi++;const e=l.some(x=>x.e);
-    await self.registration.showNotification(l.length>1?l.length+' '+mt:um+l[0].t,{{body:(l.length>1?l.map(x=>x.t).join(', ')+'. ':'')+(e?'Toque para confirmar o valor.':'Toque para abrir o Finvisto.'),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
+  const G=[['h',nv('h',x=>x.d===hj),'Vence hoje'],['a',nv('a',x=>x.d===am),'Vence amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Em atraso']];
+  for(const[i,[p,l,tit]]of G.entries()){{if(!l.length)continue;foi++;const e=l.some(x=>x.e);
+    await self.registration.showNotification(tit,{{body:l.map(x=>x.t).join(', ')+(e?'. Toque para confirmar o valor.':''),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
     for(const x of l)E[p+x.k]=x.d}}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E);return foi}}
 self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
@@ -91,7 +91,7 @@ self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(a
 self.addEventListener('push',e=>e.waitUntil((async()=>{{
   if(!await caches.has(AV)||Notification.permission!=='granted')return;
   const foi=await avisa().catch(()=>0);await(await caches.open(AV)).put('./__envio',new Response(JSON.stringify(Date.now())));
-  if(!foi)await self.registration.showNotification('Finvisto: nada novo hoje',{{body:'Nenhum aviso novo de vencimento.',icon:'icon-192.png',badge:'badge.png',tag:'dia',silent:true,lang:'pt-BR'}})}})()));
+  if(!foi)await self.registration.showNotification('Nada novo hoje',{{body:'Nenhum aviso novo de vencimento.',icon:'icon-192.png',badge:'badge.png',tag:'dia',silent:true,lang:'pt-BR'}})}})()));
 self.addEventListener('notificationclick',e=>{{e.notification.close();e.waitUntil(self.clients.matchAll({{type:'window'}}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))}});
 ''')
 print('ok',v,{f:os.path.getsize('docs/'+f)//1024 for f in F})
