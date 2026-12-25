@@ -155,7 +155,7 @@ list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
 rep:'<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
 bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>',
 card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>',
-down:'<path d="M12 3v13M6 11l6 6 6-6M4 21h16"/>',
+abaixo:'<path d="M6 9.5l6 6 6-6"/>',down:'<path d="M12 3v13M6 11l6 6 6-6M4 21h16"/>',
 pig:'<path d="M19 9c-1-3-4-4-8-4-5 0-8 3-8 7 0 2 1 4 3 5v3h4v-2h4v2h4v-4c1-.6 1.7-1.4 2-2.500h2v-5h-2.500L19 5c-1.5 0-2.7.7-3.3 1.500M7.5 11h.01"/>',
 bank:'<path d="M3 21h18M4 10h16M12 3 4 7v3h16V7zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16"/>',
 up:'<path d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6"/>',
@@ -314,7 +314,7 @@ function period(){
   const y=isY(),cur=ymOf(today()),t=!y&&ym===cur,k=y?12:1,b=addM(ym,-k),n=addM(ym,k),nm=m=>y?'Ano de '+m.slice(0,4):mName(m)+' de '+m.slice(0,4);
   const ar=(v,m)=>btn('ym',ic(v==='b'?'l':'r'),'ib',`data-v="${v}" data-m="${m}" aria-label="${nm(m)}"`);
   return`<div class="per" id="per"><div class="pn"><div><span class="lb">Período</span><strong class="mon" aria-live="polite">${y?'Ano de '+ym.slice(0,4):mY(ym)}</strong></div>${ar('b',b)}${ar('n',n)}</div><div class="pl">
-  ${btn('now','Este mês','',`aria-pressed="${t}"`)}${btn('pop',ic('cal')+(t||y?'Escolher mês':cap1(mShort(ym))+' '+ym.slice(0,4)),'',`aria-pressed="${!t&&!y}" aria-expanded="${pop}"`)}${hasY()?btn('ano',ic('cal')+'Ano','',`aria-pressed="${y}"`):''}</div>
+  ${btn('now','Este mês','',`aria-pressed="${t}"`)}${btn('pop',(t||y?'Outro mês':cap1(mShort(ym))+' '+ym.slice(0,4))+ic('abaixo'),'',`aria-pressed="${!t&&!y}" aria-expanded="${pop}"`)}${hasY()?btn('ano','Ano','',`aria-pressed="${y}"`):''}</div>
   ${pop?`<div class="pop" role="group" aria-label="Escolher mês"><div>${btn('popy',ic('l'),'ib',`data-v="-1" aria-label="${popY-1}"`)}<strong>${popY}</strong>${btn('popy',ic('r'),'ib',`data-v="1" aria-label="${popY+1}"`)}</div><div class="gm">${MES.map((x,i)=>{const m=popY+'-'+p2(i+1);return btn('mon',x.slice(0,3),'',`data-m="${m}" aria-label="${x} de ${popY}" aria-pressed="${m===ym&&!y}"`)}).join('')}</div></div>`:''}</div>`}
 
 /* ---------- saldo dia a dia ----------

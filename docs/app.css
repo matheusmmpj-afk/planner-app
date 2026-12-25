@@ -164,6 +164,12 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
 .dob>.sec>.sh h2{display:none}
 .tb .sh{flex-wrap:nowrap}.tb .sh>div:first-child{flex:1 1 0;min-width:0}.lm{flex-wrap:wrap}.lm>.x{flex:1 1 150px}.tb details{margin-top:4px}.tb details h3{margin:10px 0 0}.tr{margin-top:8px}.tpv strong{display:block;color:var(--ink);font-size:16px}
+/* Período: abas com sublinhado, iguais nos dois temas */
+.per .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.per .pl button{min-height:44px;padding:3px 6px 0;margin-bottom:-1px;border-radius:0;border-bottom:3px solid transparent;font-size:14.5px;gap:4px}
+.per .pl [aria-pressed=true],.per .pl [aria-pressed=true]:hover{background:none;color:var(--fil);border-bottom-color:var(--fil);font-weight:700}
+.per .pl .i{width:15px;height:15px}
+@media(min-width:761px){.per .pl button{padding-inline:20px}}
 /* Lançamentos no celular: uma linha para o nome e outra para o detalhe; pago é o próprio ✓ verde */
 .lct .sch{flex-wrap:nowrap}.lct .sch label{flex:1 1 0;min-width:0}.lct .sch .btn{flex:none}.lct .acts{margin:0 0 4px}
 @media(max-width:760px){
