@@ -456,20 +456,23 @@ inicio(){
   const td=today(),cur=ymOf(td),y=isY(),Y=ym.slice(0,4),past=y?Y<cur.slice(0,4):ym<cur,now0=!y&&ym===cur,pm=addM(ym,-1),ms=per(),E=ms.at(-1),end=dm(dateIn(E,31));
   const t=ms.map(totals).reduce((a,b)=>({r:a.r+b.r,d:a.d+b.d,rp:a.rp+b.rp,dp:a.dp+b.dp,open:a.open||b.open})),p=totals(pm),pe=pend(ym),accs=live('acc'),cs=live('card'),now=sum(accs,bal),prev=endOf(E),left=t.r-t.d;
   const open=pe.filter(o=>o.type==='d'),D=y?t.d-t.dp:sum(open,o=>o.val),fresh=!Object.keys(S.tx).length,D0=now0&&!fresh?perDay():null;
+  const C=past||fresh?null:costume(E),pv=C?prev-C.v:prev,PV=C?'Provável':'Previsto',MD=now0?mesmoDia():null;
   const nu=v=>fmt(v).replace(/R\$\s/,''),linhas=v=>v.filter(Boolean).join('<br>');
-  const kps=`<div class="ks">${kpi('Total de gastos',t.d,y?'Fixos + variáveis + cartão':versus(t.d,p.d,pm)||'Fixos + variáveis + cartão','red','dn')}${kpi('Total de recebimentos',t.r,linhas([t.r?t.rp<t.r?fmt(t.rp)+' já recebidos':'Tudo já recebido':'',y?'':versus(t.r,p.r,pm)])||'Nada lançado','grn','up')}${kpi('Total pago',t.dp,t.d>0?pctOf(t.dp,t.d)+' dos gastos':'Nada pago ainda','pur','okc')}${kpi('Falta pagar',D,y?D>0?'Em aberto no ano':'Tudo quitado':open.length?`${pl(open.length,'conta','contas')} até ${end}`:'Nenhuma conta','ora','clock')}
-    ${past?kpi(y?'Resultado de '+Y:'Resultado de '+mLow(ym),left,`Hoje nas contas: <span class="money">${fmt(now)}</span>`,'blu','wal'):now0||y?kpi('Saldo disponível',now,`Previsto em ${end}: <span class="money">${fmt(prev)}</span>`,'blu','wal'):kpi('Saldo previsto',prev,`Em ${end}. Hoje nas contas: <span class="money">${fmt(now)}</span>`,'blu','wal')}</div>`;
+  const kps=`<div class="ks">${kpi('Total de gastos',t.d,y?'Fixos + variáveis + cartão':now0?MD.b>0&&!hidden?`Dia a dia: ${difP(MD.a,MD.b)} ${mLow(pm)} até o dia ${MD.nd}`:'':versus(t.d,p.d,pm)||'Fixos + variáveis + cartão','red','dn')}${kpi('Total de recebimentos',t.r,linhas([t.r?t.rp<t.r?fmt(t.rp)+' já recebidos':'Tudo já recebido':'',y?'':versus(t.r,p.r,pm)])||'Nada lançado','grn','up')}${kpi('Total pago',t.dp,t.d>0?pctOf(t.dp,t.d)+' dos gastos':'Nada pago ainda','pur','okc')}${kpi('Falta pagar',D,y?D>0?'Em aberto no ano':'Tudo quitado':open.length?`${pl(open.length,'conta','contas')} até ${end}`:'Nenhuma conta','ora','clock')}
+    ${past?kpi(y?'Resultado de '+Y:'Resultado de '+mLow(ym),left,`Hoje nas contas: <span class="money">${fmt(now)}</span>`,'blu','wal'):now0||y?kpi('Saldo disponível',now,`${PV} em ${end}: <span class="money">${fmt(pv)}</span>`,'blu','wal'):kpi(C?'Saldo provável':'Saldo previsto',pv,`Em ${end}. Hoje nas contas: <span class="money">${fmt(now)}</span>`,'blu','wal')}</div>`;
   const nums=fresh?'':`<details data-k="nums"><summary>${ic('d','cv1')}Ver os números</summary><p class="mut">Valores em reais.</p><table><thead><tr><th>${y?'Mês':'Dia'}</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">${past&&!y?'Resultado':'Saldo'}</th></tr></thead><tbody>${series().filter(p=>p.r||p.g).map(p=>`<tr class="tn"><td>${p.l}</td><td class="n">${nu(p.r)}</td><td class="n">${nu(p.g)}</td><td class="n"><b>${nu(p.end)}</b></td></tr>`).join('')}</tbody></table></details>`;
   const nota=y?'Saldo no fim de cada mês, com entradas e saídas do mês. Meses passados são refeitos a partir do que foi lançado e baixado.':past?`Receitas menos despesas somadas dia a dia, pela data prevista. Faturas contam no vencimento${t.open?', e o que ficou em aberto também entra':''}.`:fresh?'A linha ganha forma com o primeiro lançamento.':ym===cur?'O que já foi pago ou recebido conta na data prevista; faturas, no dia do pagamento. As vencidas entram a partir de hoje.':'Parte do saldo de hoje, com tudo o que está em aberto entrando na data prevista.';
-  const grafico=`<section class="sec evo">${hd('Evolução do saldo',y?'Fim de cada mês, com entradas e saídas do mês':past?'Resultado acumulado no mês, com entradas e saídas do dia':'Soma das contas no fim de cada dia, com entradas e saídas do dia',now0?st([['Hoje',fmt(now)],['Previsto '+end,fmt(prev)],...(D0?[['Por dia',D0.free>0?fmt(D0.v):'Sem folga',D0.free>0?'grn':'red']]:[])]):past&&!y?st([['Resultado',fmt(left),isBad(left)]]):st([[past?'Saldo final':'Previsto em '+end,fmt(prev)]]))}
+  const grafico=`<section class="sec evo">${hd('Evolução do saldo',y?'Fim de cada mês, com entradas e saídas do mês':past?'Resultado acumulado no mês, com entradas e saídas do dia':'Soma das contas no fim de cada dia, com entradas e saídas do dia',now0?st([['Hoje',fmt(now)],['Só o lançado '+end,fmt(prev)],...(D0?[['Por dia',D0.free>0?fmt(D0.v):'Sem folga',D0.free>0?'grn':'red']]:[])]):past&&!y?st([['Resultado',fmt(left),isBad(left)]]):st([[past?'Saldo final':'Previsto em '+end,fmt(prev)]]))}
     <div class="lg"><span><i style="--c:var(--line1)"></i>${past&&!y?'Resultado':'Saldo'}</span>${past?'':'<span><i class="ds" style="--c:var(--line1)"></i>Previsto</span>'}<span><i style="--c:var(--grn)"></i>Entradas</span><span><i style="--c:var(--red)"></i>Saídas</span></div><div class="ch" id="saldo"></div>${D0?perDayText():''}<p class="cap">${nota}</p>${nums}</section>`;
+  const previsao=y||past||fresh?'':`<section class="sec" id="prev">${hd('Previsão de '+mLow(ym),'O que está lançado, mais o que você costuma gastar')}${C?`${bx([['Só o lançado',prev,isBad(prev)],['Ainda deve gastar',C.v,'ora'],['Provável em '+end,pv,pv<0?'red':'grn']])}
+    ${pv<0&&prev>=0?`<div class="bd">${ic('al')}<span>Pelo lançado o mês fecha no azul, mas com seus gastos de costume faltariam ${fmt(-pv)}.</span></div>`:''}<p class="cap">Seu dia a dia custa em média ${fmt(C.md.v)} por mês, contando os últimos ${C.md.n} meses fechados. ${C.v?`Até ${end}, ${[C.a?`${fmt(C.a)} ainda devem sair das contas`:'',C.c?`${fmt(C.c)} devem entrar nas faturas que vencem até lá`:''].filter(Boolean).join(' e ')}.`:'O que já está lançado cobre essa média.'}${now0&&Object.values(C.md.c).some(x=>x)?' O que você comprar no cartão agora pesa no mês em que a fatura vencer.':''}</p>`:`<p class="cap">Com dois meses fechados de compras lançadas, o Finvisto soma aqui o que você costuma gastar no dia a dia. Por enquanto, a previsão conta só o que está lançado: <strong>${fmt(prev)}</strong> em ${end}.</p>`}</section>`;
   const cartoes=`<section class="sec cre">${hd('Seus cartões','Fatura aberta, limite e vencimento',cs.length?lk('cartoes','Ver faturas'):'','card')}${cs.length?`<div class="g3 car">${cs.map(c=>cardMini(c,invMonth(td,c))).join('')}${bestBox()}</div>`:vaz('card','Com os dias de fechamento e vencimento, cada compra cai sozinha na fatura certa.',btn('card','Cadastrar cartão','btn pri'))}</section>`;
   const gs=live('goal'),cofres=`<section class="sec">${hd('Seus cofrinhos','O dinheiro continua nas contas e só sai do valor por dia',gs.length&&xok()?lk('cofres','Ver cofrinhos'):'','pig')}${!xok()||!gs.length?cofreVazio():`<div class="g3 car">${gs.map(g=>goalMini(g)).join('')}</div>`}</section>`;
   const is=invs(),investe=`<section class="sec">${hd('Seus investimentos','Fora do saldo das contas',is.length&&iok()?lk('invest','Ver carteira'):'','up')}${!iok()||!is.length?investVazio():carteira(is)}</section>`;
   if(fresh&&!y){const lim=cats('d').map(c=>[c,budget(c.id,ym)]).filter(x=>x[1]);
     return sauda()+(window.agBanda?.()||'')+copiaB()+pendVal()+pendCat()+vozFeito()+period()+kps+(past?'':steps(accs,cs))+grafico+cartoes+(lim.length?`<section class="sec">${hd('Orçamento de '+mLow(ym),`<span class="money">${fmt(sum(lim,x=>x[1]))}</span> planejados, nada gasto ainda`,lk('orc','Ver orçamento'),'bars')}<div class="g3">${lim.map(([c,b])=>`<div class="mc" style="${cv(corOf(c.id))}"><span class="h" style="margin:0">${cem(c.id)}<span><strong>${esc(c.name)}</strong><small>${fmt(b)} por mês</small></span></span>${bar(0,b)}</div>`).join('')}</div></section>`:'')+`<div class="h2">${cofres}${investe}</div>`}
   const its=ms.flatMap(items),comp=ms.flatMap(m=>month(m).filter(o=>o.card)),rec=[...its.filter(o=>!o.inv&&o.paid),...comp].filter(o=>o.date<=td).sort(novos).slice(0,6);
-  return sauda()+(window.agBanda?.()||'')+copiaB()+pendVal()+pendCat()+vozFeito()+period()+kps+grafico+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
+  return sauda()+(window.agBanda?.()||'')+copiaB()+pendVal()+pendCat()+vozFeito()+period()+kps+grafico+previsao+(y?fluxo(t)+anoFixos(ms):fixosBox(pe))+cartoes+cofres+investe
   +`<div class="h2"><section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(ms.flatMap(month),'Os gastos deste período aparecem aqui, separados por categoria.')}</section><section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section></div>`
   +(y?'':resumo())},
 
@@ -558,7 +561,7 @@ cal(){
   return period()+abas+(movs?bx([[past?'Menor resultado':'Dia mais apertado','Dia '+ +lo.date.slice(8),'',fmt(lo.end)+(past?' acumulados':' nas contas')],...(past?[]:[['Livre nesse dia',lo.end-sv,lo.end-sv<0?'red':'grn',sv?'Sem mexer nos cofrinhos':'Nada em cofrinhos']]),['Dia que mais pesa',g(hv)?'Dia '+ +hv.date.slice(8):'Nenhum','',g(hv)?fmt(g(hv))+' em contas':'Nada a pagar']],'cb2'):`<section class="sec">${vaz('cal',`Nenhum movimento em ${mLow(ym)}. Quando você lançar contas e recebimentos, cada dia mostra o que entra, o que sai e quanto sobra.`,btn('new',ic('plus')+'Novo lançamento','btn pri'))}</section>`)
   +`<div class="cal2"><section class="sec">${hd('Calendário do dinheiro',past?'Entradas, saídas e resultado acumulado de cada dia':'Entradas, saídas e saldo ao fim de cada dia')}<div class="cal">${['dom','seg','ter','qua','qui','sex','sáb'].map(x=>`<span class="wd">${x}</span>`).join('')}${P.map((p,i)=>{const a=r(p),b=g(p);return`<button type="button" class="${p.date===td?'hj':''} ${movs&&p===lo?'lo':''}" ${i?'':`style="grid-column:${wd+1}"`} data-a="day" data-v="${p.date}" aria-pressed="${p.date===selDay}" aria-label="Dia ${i+1}${a?', entram '+fmt(a):''}${b?', saem '+fmt(b):''}, ${R.toLowerCase()} ${fmt(p.end)}"><span class="d">${i+1}</span>${a?`<span class="v grn">+${sho(a)}</span>`:''}${b?`<span class="v red">−${sho(b)}</span>`:''}<span class="e">${sho(p.end)}</span><span class="dt">${a?'<i style="background:var(--grn)"></i>':''}${b?'<i style="background:var(--red)"></i>':''}</span></button>`}).join('')}</div><div class="lg" style="margin:14px 0 0"><span><i style="--c:var(--grn)"></i>Entrada</span><span><i style="--c:var(--red)"></i>Saída</span>${movs?`<span><i style="--c:var(--yel)"></i>${past?'Menor resultado':'Dia mais apertado'}</span>`:''}</div></section>
   <section class="sec" id="dia">${hd(`${+selDay.slice(8)} de ${mLow(selDay)}`,past?'Mês encerrado':selDay===td?'Hoje':selDay>td?'Previsto':'Já passou')}${bx([[R+' no fim do dia',s.end]])}<div class="lst">${s.ev.map(e=>`<div class="ro" style="min-height:56px">${e.o?emo(e.o):chip('swap')}<span class="x"><strong>${esc(e.desc)}</strong><small>${e.open?e.o.date<td?'Atrasada desde '+dm(e.o.date):'Previsto':'Realizado'}</small></span><b class="${e.v>0?'grn':''}">${signed(e.v)}</b></div>`).join('')||'<p class="empty">Nenhum movimento neste dia.</p>'}</div></section></div>
-  ${past?'':`<section class="sec mes">${hd('Saldo previsto no fim de cada mês','Com tudo o que já está lançado')}<div class="fw">${[0,1,2,3,4,5].map(k=>{const m=addM(ym,k),v=now+sum(pend(m),sgn);return`<div><span>${mName(m)}${m.slice(0,4)!==ym.slice(0,4)?' de '+m.slice(0,4):''}</span>${fitB(v,isBad(v))}</div>`}).join('')}</div></section>`}`},
+  ${past?'':`<section class="sec mes">${costume(ym)?hd('Saldo provável no fim de cada mês','O que está lançado, mais o que você costuma gastar'):hd('Saldo previsto no fim de cada mês','Com tudo o que já está lançado')}<div class="fw">${[0,1,2,3,4,5].map(k=>{const m=addM(ym,k),l=now+sum(pend(m),sgn),C=costume(m),v=l-(C?.v||0);return`<div><span>${mName(m)}${m.slice(0,4)!==ym.slice(0,4)?' de '+m.slice(0,4):''}</span>${fitB(v,isBad(v))}${C?`<small>Só o lançado: ${fmt(l)}</small>`:''}</div>`}).join('')}</div></section>`}`},
 
 sim(){
   const cs=live('card'),as=live('acc');if(!cs.length&&!as.length)return`<section class="sec">${vaz('calc','Cadastre um cartão ou uma conta para simular uma compra.',btn('card','Cadastrar cartão','btn pri'))}</section>`;
@@ -598,8 +601,8 @@ function anoFixos(ms){
   const F=Object.values(g).sort((a,b)=>b.v-a.v),t=sum(F,x=>x.v),p=sum(F,x=>x.p);
   return`<section class="sec">${hd('Gastos fixos do ano','Quanto cada conta soma no ano',F.length?st([['Total',fmt(t)],['Pago',fmt(p)],['Falta',fmt(t-p),'ora']]):'')}${F.length?`<ul class="ls">${F.map(({o,n,v})=>`<li>${cem(o.cat,o.sub)}<span class="x"><strong>${esc(o.desc)}</strong><small>${esc(catShow(o))} · ${pl(n,'mês','meses')}</small></span><span class="y"><b>${fmt(v)}</b><span class="mut">${fmt(Math.round(v/n))} por mês</span></span></li>`).join('')}</ul>`:'<p class="empty">Nenhum gasto fixo neste ano.</p>'}</section>`}
 function resumo(){
-  const g=digest(ym),li=l=>l.slice(0,4).map(x=>`<div>${cem(x.k)}<span>${esc(x.name)}<small>${fmt(x.was)} em ${mLow(g.pm)}, ${fmt(x.now)} em ${mLow(g.m)}</small></span><b>${signed(x.d)}</b></div>`).join(''),b=(t,h)=>`<div><h3>${t}</h3><div class="ac2">${h}</div></div>`;
-  return`<section class="sec" id="resumo">${hd('Resumo de '+mLow(ym))}<p class="say">${digestText(g).map(esc).join(' ')}</p>${g.has?`<div class="tres">${g.up.length?b('Subiu',li(g.up)):''}${g.down.length?b('Caiu',li(g.down)):''}${g.top.length?b('Maiores despesas',g.top.map(o=>`<div>${cem(o.cat,o.sub)}<span>${ttl(o)}<small>${esc(catShow(o))}, ${dm(o.date)}</small></span><b>${fmt(o.val)}</b></div>`).join('')):''}</div>`:''}</section>`}
+  const g=digest(ym),li=l=>l.slice(0,4).map(x=>`<div>${cem(x.k)}<span>${esc(x.name)}<small>${fmt(x.was)} em ${mLow(g.pm)}, ${fmt(x.now)} em ${mLow(g.m)}${g.md?', até o dia '+g.md.nd:''}</small></span><b>${signed(x.d)}</b></div>`).join(''),b=(t,h)=>`<div><h3>${t}</h3><div class="ac2">${h}</div></div>`;
+  return`<section class="sec" id="resumo">${hd('Resumo de '+mLow(ym))}<p class="say">${digestText(g).map(esc).join(' ')}</p>${g.has?`<div class="tres">${g.up.length?b(g.md?'Subiu no dia a dia':'Subiu',li(g.up)):''}${g.down.length?b(g.md?'Caiu no dia a dia':'Caiu',li(g.down)):''}${g.top.length?b('Maiores despesas',g.top.map(o=>`<div>${cem(o.cat,o.sub)}<span>${ttl(o)}<small>${esc(catShow(o))}, ${dm(o.date)}</small></span><b>${fmt(o.val)}</b></div>`).join('')):''}</div>`:''}</section>`}
 function parcelas(){ // parcelas futuras, em cartão ou conta
   const I=installments(),mx=Math.max(1,...I.months.map(x=>x[1]));if(!I.list.length)return`<section class="sec">${hd('Parcelas futuras')}${vaz('card','Nenhuma parcela em aberto. Compras lançadas como parceladas aparecem aqui, com quanto falta e quando acabam.')}</section>`;
   return`<div class="h2 parc"><section class="sec">${hd('Parcelas por mês','Já comprometido nos próximos 12 meses',st([['A pagar',fmt(I.total)]]))}<div class="st12">${I.months.map(([m,v],i)=>`<div class="pr"><span>${mShort(m)}${i&&!m.endsWith('-01')?'':` ${m.slice(2,4)}`}</span>${bar(Math.max(0,v),mx,'var(--pur)')}${fitB(v)}</div>`).join('')}</div>
@@ -675,23 +678,40 @@ async function lancarAjuste(){
 let sim={d:'',v:'',n:10,by:''},selDay='';
 const simBy=()=>{const id=sim.by.slice(2),x=sim.by[0]==='c'?S.card[id]:S.acc[id];return x&&!x.off?x:null};
 const avulso=o=>o.type==='d'&&!o.rep&&!o.lbl&&!Object.values(S.tx).some(t=>t.rep==='m'&&t.ov?.[ymOf(o.date)]==='x'&&plainTxt(t.desc)===plainTxt(o.desc));
-function mediaVar(){ // média dos avulsos nos últimos 3 meses fechados, contando só a partir do primeiro mês com registro
-  const cur=ymOf(today()),l=Object.values(S.tx).filter(t=>avulso(t)).map(t=>t.card?t.im:ymOf(t.date)).filter(m=>m<cur).sort()[0],ms=[1,2,3].map(k=>addM(cur,-k)).filter(m=>l&&m>=l);
-  return{n:ms.length,v:ms.length?Math.round(sum(ms,m=>sum(month(m).filter(avulso),o=>o.val))/ms.length):0}}
+/* Média dos avulsos nos últimos 3 meses fechados, contando só a partir do primeiro mês com registro. v: tudo; a: o que sai das
+   contas; c: por cartão, pelo mês da fatura. ja: o que cada mês já tem lançado, com a mesma divisão ('' é conta). */
+let mdC=null;
+function mediaVar(){
+  const td=today(),k=[td,S.tx,S.card];if(mdC&&k.every((x,i)=>x===mdC.k[i]))return mdC;
+  const cur=ymOf(td),ja={};let l='';
+  for(const t of Object.values(S.tx))if(avulso(t)){const m=t.card?t.im:ymOf(t.date),q=S.card[t.card]&&!S.card[t.card].off?t.card:'';if(m<cur&&(!l||m<l))l=m;(ja[m]||={})[q]=(ja[m][q]||0)+valM(t,ymOf(t.date))}
+  const ms=[1,2,3].map(k=>addM(cur,-k)).filter(m=>l&&m>=l),me=q=>ms.length?Math.max(0,Math.round(sum(ms,m=>ja[m]?.[q]||0)/ms.length)):0,c={};
+  live('card').forEach(x=>c[x.id]=me(x.id));const a=me('');
+  return mdC={k,n:ms.length,a,c,ja,v:a+sum(Object.values(c),x=>x)}}
+/* O que ainda deve ser gasto além do lançado e sai das contas no mês m, do atual em diante. Conta: o que falta da média, sem passar
+   da parte dos dias que restam. Cartão: a mesma regra até o fechamento da fatura; fechada ou paga não cresce mais. */
+function porVir(m){
+  const td=today(),md=mediaVar(),n=dim(m),de=m===ymOf(td)?+td.slice(8):1,q=n-de+1,falta=(x,k,p)=>Math.max(0,Math.min(x-(md.ja[m]?.[k]||0),x*p)),a=falta(md.a,'',q/n),C=[];
+  for(const c of live('card')){const x=md.c[c.id];if(!x||invMonth(td,c)>m||invPaid(c.id,m))continue;const cl=closeDate(c,m),jan=Math.max(1,days(closeDate(c,addM(m,-1)),cl)),v=falta(x,c.id,Math.min(1,Math.max(0,days(td,cl)+1)/jan)),d=dueDate(c,m);if(v>0)C.push({v,d:d<td?td:d})}
+  return{a,de,dia:a/q,C,c:sum(C,x=>x.v)}}
+// do mês atual até o fim de m; null enquanto não há dois meses fechados de compras
+function costume(m){
+  const md=mediaVar(),cur=ymOf(today());if(md.n<2||!md.v||m<cur)return null;let a=0,c=0;
+  for(let x=cur;x<=m;x=addM(x,1)){const p=porVir(x);a+=p.a;c+=p.c}
+  a=Math.round(a);c=Math.round(c);return{a,c,v:a+c,md}}
 function sobra(m,med){
   const o=month(m),s=f=>sum(o.filter(f),x=>x.val);
   return{r:s(x=>x.type==='r'&&x.rep==='m'),f:s(fixo),p:s(x=>x.type==='d'&&x.rep==='p'),v:Math.max(med,s(avulso))}}
 /* Previsão dia a dia, sem a compra, pelos próximos 25 meses: saldo de hoje sem os cofrinhos, mais o que vai entrar, menos contas,
-   faturas e o que costuma ser gasto além do lançado (média dos variáveis, espalhada pelos dias). O que devia ter entrado até
+   faturas e o que costuma ser gasto além do lançado (porVir: na conta, espalhado pelos dias; no cartão, no vencimento). O que devia ter entrado até
    hoje e não entrou fica de fora. Guardada até os dados mudarem, porque o simulador refaz a conta a cada tecla. */
 let simB=null;
 function simBase(){
   const td=today(),k=[td,S.tx,S.inv,S.acc,S.card,S.goal,S.gmov];if(simB&&k.every((x,i)=>x===simB.k[i]))return simB;
-  const cur=ymOf(td),med=mediaVar(),saved=savedAll(),c0=sum(live('acc'),bal)-saved,E={},ja={},D=[];let atr=0,c=c0,cul=null;
+  const cur=ymOf(td),med=mediaVar(),saved=savedAll(),c0=sum(live('acc'),bal)-saved,E={},D=[];let atr=0,c=c0,cul=null;
   for(const o of pend(addM(cur,24))){if(!sgn(o))continue;if(o.type==='r'&&o.date<=td)atr+=o.val;else(E[o.date<td?td:o.date]??=[]).push(o)}
-  for(const t of Object.values(S.tx))if(avulso(t)){const m=t.card?t.im:ymOf(t.date);ja[m]=(ja[m]||0)+t.val}
-  for(let q=0;q<25;q++){const m=addM(cur,q),n=dim(m),a=q?1:+td.slice(8),r=n-a+1,g=Math.min(Math.max(0,med.v-(ja[m]||0)),med.v*r/n)/r;
-    for(let i=a;i<=n;i++){const d=dateIn(m,i);for(const o of E[d]||[]){c+=sgn(o);if(sgn(o)<0&&(cul?.d!==d||o.val>cul.o.val))cul={d,o}}c-=g;D.push({d,b:Math.round(c),o:cul?.o})}}
+  for(let q=0;q<25;q++){const m=addM(cur,q),n=dim(m),{de,dia,C}=porVir(m);
+    for(let i=de;i<=n;i++){const d=dateIn(m,i);for(const o of E[d]||[]){c+=sgn(o);if(sgn(o)<0&&(cul?.d!==d||o.val>cul.o.val))cul={d,o}}c-=dia;for(const x of C)if(x.d===d)c-=x.v;D.push({d,b:Math.round(c),o:cul?.o})}}
   return simB={k,td,med,saved,c0,atr,D,so:{}}}
 function simCalc(){
   const v=parse(sim.v);if(!(v>0))return null;const c=simBy();if(!c)return null;const B=simBase(),{td,med}=B,card=sim.by[0]==='c',n=sim.n,p=Math.round(v/n),tot=p*n,cur=ymOf(td),m0=card?invMonth(td,c):cur;
@@ -919,12 +939,18 @@ function installments(){
   return{months,after,list,total:sum(list,x=>x.left)}}
 
 /* ---------- resumo do mês ---------- */
+/* Mês em andamento contra o anterior: as compras do dia a dia vão até o mesmo dia, pela data da compra. Contas fixas e parcelas
+   de compras antigas mudam de dia, então comparam o mês inteiro. */
+function mesmoDia(){
+  const td=today(),nd=+td.slice(8),X=gastosDe(ymOf(td)),Y=gastosDe(addM(ymOf(td),-1)),A=X.filter(o=>!o.fora&&o.dc<=td),B=Y.filter(o=>!o.fora&&+o.dc.slice(8)<=nd),s=l=>sum(l,o=>o.val);
+  return{nd,A,B,a:s(A),b:s(B),fa:s(X.filter(o=>o.fora)),fb:s(Y.filter(o=>o.fora))}}
+const difP=(a,b)=>{const p=Math.round(Math.abs(a-b)/b*100);return a===b?'igual a':`${p&&!hidden?p+'% ':''}${a>b?'a mais que':'a menos que'}`};
 function digest(m){
-  const cur=ymOf(today()),pm=addM(m,-1),spent=x=>month(x).filter(o=>o.type==='d'),A=spent(m),B=spent(pm),t=totals(m),p=totals(pm);
-  const by=l=>{const r={};l.forEach(o=>{const k=allCats()[o.cat]?o.cat:'';r[k]=(r[k]||0)+o.val});return r},a=by(A),b=by(B);
+  const cur=ymOf(today()),pm=addM(m,-1),spent=x=>month(x).filter(o=>o.type==='d'),md=m===cur?mesmoDia():null,A=spent(m),B=spent(pm),t=totals(m),p=totals(pm);
+  const by=l=>{const r={};l.forEach(o=>{const k=allCats()[o.cat]?o.cat:'';r[k]=(r[k]||0)+o.val});return r},a=by(md?md.A:A),b=by(md?md.B:B);
   const diff=[...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>({k,name:allCats()[k]?.name||'Sem categoria',now:a[k]||0,was:b[k]||0,d:(a[k]||0)-(b[k]||0)}));
   const hasPrev=items(pm).some(o=>o.type!=='t'),has=items(m).some(o=>o.type!=='t');
-  return{m,pm,t,p,has,hasPrev,open:m===cur,future:m>cur,
+  return{m,pm,t,p,md,has,hasPrev,open:m===cur,future:m>cur,
     up:hasPrev?diff.filter(x=>x.d>0).sort((x,y)=>y.d-x.d):[],down:hasPrev?diff.filter(x=>x.d<0).sort((x,y)=>x.d-y.d):[],
     top:A.filter(o=>o.val>0).sort((x,y)=>y.val-x.val).slice(0,5)}}
 function digestText(g){
@@ -932,6 +958,13 @@ function digestText(g){
   if(!g.has)return[`Ainda não há receitas nem despesas em ${mes}.`];
   const s=[],d=g.t.d-g.p.d,pct=g.p.d>0&&!hidden?` (${Math.round(Math.abs(d)/g.p.d*100)}%)`:'';
   const start=g.future?`O que já está lançado para ${mes} soma`:g.open?`Contando o que ainda falta pagar, ${mes} soma`:`${mName(g.m)} somou`;
+  if(g.open&&g.hasPrev){
+    const{nd,A,B,a,b,fa,fb}=g.md,x=a>=b?g.up[0]:g.down[0];s.push(`${start} ${fmt(g.t.d)} em despesas.`);
+    s.push(b>0?`Nas compras do dia a dia, até o dia ${nd}, foram ${fmt(a)}, ${difP(a,b)} em ${ant} até o mesmo dia (${fmt(b)}).`:`Nas compras do dia a dia, até o dia ${nd}, foram ${fmt(a)}. Em ${ant}, até o mesmo dia, não havia nenhuma.`);
+    if(b>0&&x){const q=l=>l.filter(o=>o.val>0&&(allCats()[o.cat]?o.cat:'')===x.k).length,n=q(A),o=q(B);
+      s.push(`O que mais ${x.d>0?'subiu':'caiu'} foi ${x.name}, com ${fmt(Math.abs(x.d))} a ${x.d>0?'mais':'menos'}: ${n===o?`${n===1?'uma compra nos dois meses, mais':`${n} compras nos dois meses, em média mais`} ${x.d>0?'cara':'barata'}${n===1?'':'s'}`:`${n?pl(n,'compra','compras'):'nenhuma compra'}, contra ${o||'nenhuma'} em ${ant}`}.`)}
+    if(fa||fb)s.push(`Contas fixas e parcelas antigas somam ${fmt(fa)} no mês inteiro, ${fa===fb?`o mesmo que em ${ant}`:`${fmt(Math.abs(fa-fb))} a ${fa>fb?'mais':'menos'} que em ${ant}`}.`);
+    return s}
   if(!g.hasPrev)s.push(`${start} ${fmt(g.t.d)} em despesas. Não há lançamentos em ${ant} para comparar.`);
   else{
     s.push(`${start} ${fmt(g.t.d)} em despesas, ${d?`${fmt(Math.abs(d))}${pct} ${d>0?'a mais':'a menos'} que ${ant}`:`o mesmo que ${ant}`}.`);
