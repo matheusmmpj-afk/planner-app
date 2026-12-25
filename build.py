@@ -80,11 +80,12 @@ async function avisa(){{
   if(!await caches.has(AV)||Notification.permission!=='granted')return;let foi=0;
   const c=await caches.open(AV),le=async(k,v)=>{{const r=await c.match(k);return r?r.json():v}},poe=(k,v)=>c.put(k,new Response(JSON.stringify(v)));
   await poe('./__visto',Date.now());const h=new Date().getHours();if(h<7||h>21)return;
-  const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>f(x)&&!E[p+x.k]);
+  const L=await le('./__contas',[]),E=await le('./__enviados',{{}}),hj=dia(0),am=dia(1),nv=(p,f)=>L.filter(x=>!x.l&&f(x)&&!E[p+x.k]);
   const G=[['h',nv('h',x=>x.d===hj),'Vence hoje'],['a',nv('a',x=>x.d===am),'Vence amanhã'],['h',nv('h',x=>x.d<hj&&x.d>=dia(-3)),'Em atraso']];
   for(const[i,[p,l,tit]]of G.entries()){{if(!l.length)continue;foi++;const e=l.some(x=>x.e);
     await self.registration.showNotification(tit,{{body:l.map(x=>x.t).join(', ')+(e?'. Toque para confirmar o valor.':''),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
     for(const x of l)E[p+x.k]=x.d}}
+  for(const x of L)if(x.l&&x.d===hj&&!E['l'+x.k]){{foi++;await self.registration.showNotification('Lembrete',{{body:x.t,icon:'icon-192.png',badge:'badge.png',tag:'lem-'+x.k,data:{{abre:x.v}},lang:'pt-BR'}});E['l'+x.k]=x.d}}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E);return foi}}
 self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
 // Envio diário: chega vazio, só para acordar. O navegador exige mostrar algo a cada envio; sem conta para avisar, sai um aviso sem som.
@@ -92,6 +93,6 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{{
   if(!await caches.has(AV)||Notification.permission!=='granted')return;
   const foi=await avisa().catch(()=>0);await(await caches.open(AV)).put('./__envio',new Response(JSON.stringify(Date.now())));
   if(!foi)await self.registration.showNotification('Nada novo hoje',{{body:'Nenhum aviso novo de vencimento.',icon:'icon-192.png',badge:'badge.png',tag:'dia',silent:true,lang:'pt-BR'}})}})()));
-self.addEventListener('notificationclick',e=>{{e.notification.close();e.waitUntil(self.clients.matchAll({{type:'window'}}).then(l=>l[0]?l[0].focus():self.clients.openWindow('./')))}});
+self.addEventListener('notificationclick',e=>{{e.notification.close();const v=e.notification.data?.abre;e.waitUntil(self.clients.matchAll({{type:'window'}}).then(l=>{{if(!l[0])return self.clients.openWindow(v?'./?abre='+v:'./');if(v)l[0].postMessage({{abre:v}});return l[0].focus()}}))}});
 ''')
 print('ok',v,{f:os.path.getsize('docs/'+f)//1024 for f in F})

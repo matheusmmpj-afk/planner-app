@@ -8,7 +8,7 @@ const caso=async(nome,modo,cobra)=>{const c=await b.newContext({...devices['Gala
   const vazio={onSnapshot:f=>setTimeout(()=>f({metadata:{fromCache:false},docs:[]}))};let k;Object.defineProperty(window,'claude',{get:()=>k,set:()=>{k={use:async n=>n==='db'?{collection:()=>vazio,doc:()=>({set:async()=>{},delete:async()=>{}})}:null}},configurable:true});
   const R=window.ServiceWorkerRegistration?.prototype;if(R)Object.defineProperty(R,'periodicSync',{get:()=>m.fundo==='falta'?undefined:{register:()=>m.fundo==='mudo'?new Promise(()=>{}):Promise.resolve(),unregister:async()=>{}},configurable:true})},modo);
  await p.goto('http://localhost:5083/');await p.waitForFunction(()=>document.querySelector('#msg').hidden);await p.waitForSelector('#lgf',{state:'attached'});await p.evaluate(()=>{document.documentElement.classList.remove('fora');document.querySelector('#entra').hidden=true});
- await p.click('.bn [data-a=mais]');await p.click('#mais [data-v=ajustes]');await cobra(p,()=>p.innerText('#avz'));ok(nome+': sem erros',!errs.length,errs)}catch(e){ok(nome,false,e.message.slice(0,1500))}await c.close()};
+ await p.click('.bn [data-a=mais]');await p.click('#mais [data-v=avisos]');await cobra(p,()=>p.innerText('#avz'));ok(nome+': sem erros',!errs.length,errs)}catch(e){ok(nome,false,e.message.slice(0,1500))}await c.close()};
 const w=(p,n)=>p.waitForTimeout(n);
 await Promise.all([
 caso('libera',{pede:'granted',fundo:'ok'},async(p,z)=>{await p.tap('[data-n=avliga]');await w(p,900);ok('libera: ativa',/Ativados/.test(await z()),await z());await p.reload();await w(p,600);ok('libera: continua ativo',await p.evaluate(()=>localStorage.avisos==='1'))}),

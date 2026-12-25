@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=39;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=40;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -157,10 +157,11 @@ document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------
-   A página guarda no aparelho só nome e dia das próximas contas. Quem avisa é o sw.js, quando o Android o acorda
+   A página guarda no aparelho só nome e dia das próximas contas e dos lembretes. Quem avisa é o sw.js, quando o Android o acorda
    (periodicsync). O horário é decidido pelo Android; por isso a tela mostra a última checagem de verdade. */
 const AV='avisos-planner',temAv='Notification'in window&&'serviceWorker'in navigator&&!cfg.semSW;let avT=0,avFn=null,avVisto=0,avFundo='',avPasso='';
 const avOn=()=>{try{return temAv&&localStorage.getItem('avisos')==='1'&&Notification.permission==='granted'}catch{return false}};
+window.avisosOn=avOn;
 async function avGuarda(){clearTimeout(avT);if(avOn()&&avFn){const l=avFn();await(await caches.open(AV)).put('./__contas',new Response(JSON.stringify(l)))}}
 window.avisosMuda=f=>{avFn=f;agAuto();if(!avOn())return;clearTimeout(avT);avT=setTimeout(()=>avGuarda().catch(()=>{}),800)};
 const avCaminho='Abra as Configurações do celular, em Aplicativos, Finvisto (ou Planner, se você instalou antes), Notificações, e permita. Depois, no Samsung Internet, abra Configurações, Sites e downloads, Notificações, e libere este site. Se ainda assim não funcionar, use o calendário, logo abaixo.';
@@ -172,7 +173,7 @@ const avDentro=()=>{
 /* Envio diário: o GitHub acorda o app às 8h com um toque vazio (avisos/envia.mjs) e o sw.js avisa pela lista do aparelho.
    O código tem a chave que autoriza o envio: só existe na memória até a pessoa colar no segredo do GitHub. */
 let envCod='',envVisto=0,envCaiu=false,envDiz='';
-const envTela=()=>{const tem=LS.get('envio');return`<div class="avc"><h3>Envio diário</h3><p>${envCod?'Copie o código e cole no GitHub, em um segredo chamado AVISOS. Não mande o código para ninguém.':envCaiu?'O navegador cancelou o envio neste aparelho. Gere um código novo e troque o segredo AVISOS no GitHub.':envVisto?'Funcionando. Último envio recebido: '+new Date(envVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':tem?'Código criado. Falta chegar o primeiro envio. Se você não colou o código no GitHub, gere outro.':'Todo dia, por volta das 8h, o Finvisto confere as contas mesmo fechado. Nomes e valores não saem do celular.'}</p>${envDiz?`<p role="status"><b>${envDiz}</b></p>`:''}<div class="acts top">${envCod?'<button type="button" class="btn pri" data-n="envcopia">Copiar código</button><a class="btn" href="https://github.com/matheusmmpj-afk/planner-app/settings/secrets/actions" target="_blank" rel="noopener">Abrir o GitHub</a>':`<button type="button" class="btn ${tem?'':'pri'}" data-n="envia">${tem?'Gerar outro código':'Gerar código'}</button>`}</div></div>`};
+const envTela=()=>{const tem=LS.get('envio');return`<div class="avc"><h3>Envio diário</h3><p>${envCod?'Copie o código e abra o GitHub. Lá, toque em New repository secret, escreva AVISOS em Name, cole o código em Secret e toque em Add secret. Não mande o código para ninguém.':envCaiu?'O navegador cancelou o envio neste aparelho. Gere um código novo e troque o segredo AVISOS no GitHub.':envVisto?'Funcionando. Último envio recebido: '+new Date(envVisto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':tem?'Código criado. Falta chegar o primeiro envio. Se você não colou o código no GitHub, gere outro.':'Todo dia, por volta das 8h, o Finvisto confere as contas mesmo fechado. Nomes e valores não saem do celular.'}</p>${envDiz?`<p role="status"><b>${envDiz}</b></p>`:''}<div class="acts top">${envCod?'<button type="button" class="btn pri" data-n="envcopia">Copiar código</button><a class="btn" href="https://github.com/matheusmmpj-afk/planner-app/settings/secrets/actions" target="_blank" rel="noopener">Abrir o GitHub</a>':`<button type="button" class="btn ${tem?'':'pri'}" data-n="envia">${tem?'Gerar outro código':'Gerar código'}</button>`}</div></div>`};
 async function envLiga(){
   if(LS.get('envio')&&!envCaiu&&!confirm('Gerar outro código?\n\nO anterior para de funcionar, e será preciso trocar o segredo no GitHub.'))return;
   envDiz='Gerando…';avPinta();try{
@@ -182,7 +183,7 @@ async function envLiga(){
     envCod=btoa(JSON.stringify({e,k:{kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');LS.set('envio',e);envCaiu=false;envVisto=0;await(await caches.open(AV)).delete('./__envio');envDiz=''
   }catch(x){envDiz='O navegador não liberou o envio ('+esc(x?.name||'erro')+'). Confira a internet e tente de novo.'}avPinta()}
 async function envCopia(){try{await navigator.clipboard.writeText(envCod);envDiz='Código copiado.'}catch{envDiz='Não deu para copiar. Toque de novo.'}avPinta()}
-window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos de vencimento</h2><p>Valem para este aparelho</p></div></div><div id="avz">${avDentro()}</div>${cfg.googleId?agTela():`<div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o Finvisto fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div>`}</section>`};
+window.avisosTela=()=>{avLe();return`<section class="sec"><div class="sh"><div><h2>Avisos no celular</h2><p>Vencimentos e lembretes, só neste aparelho</p></div></div><div id="avz">${avDentro()}</div>${cfg.googleId?agTela():`<div class="avc"><h3>Avisar pelo calendário</h3><p>O calendário do celular avisa na véspera e no dia, às 9h, mesmo com o Finvisto fechado. Vai só o nome da conta, sem o valor.</p><div class="acts top"><button type="button" class="btn" data-n="avcal">Levar para o calendário</button></div><p class="cap" id="avk" role="status">Mudou, pagou ou excluiu uma conta? O calendário não fica sabendo: apague o evento por lá.</p></div>`}</section>`};
 function avCal(){const r=window.agendaIcs?.(),k=$('avk');if(!r?.n){k.textContent='Nenhuma conta a vencer para levar.';return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.t],{type:'text/calendar'}));a.download='vencimentos-finvisto.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3e4);
   k.textContent=`Arquivo baixado com ${r.n===1?'1 conta':r.n+' contas'}. Abra vencimentos-finvisto.ics, escolha Calendário e salve. Se for levar de novo, apague antes os eventos antigos, para não duplicar.`}
