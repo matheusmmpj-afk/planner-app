@@ -707,14 +707,16 @@ async function lancarAjuste(){
    centavos e mostra quando a soma das parcelas fica diferente do total. */
 let sim={d:'',v:'',n:10,by:''},selDay='';
 const simBy=()=>{const id=sim.by.slice(2),x=sim.by[0]==='c'?S.card[id]:S.acc[id];return x&&!x.off?x:null};
-const avulso=o=>o.type==='d'&&!o.rep&&!o.lbl&&!Object.values(S.tx).some(t=>t.rep==='m'&&t.ov?.[ymOf(o.date)]==='x'&&plainTxt(t.desc)===plainTxt(o.desc));
+// a lista dos meses tirados é montada uma vez por conta, e não uma vez por lançamento: com mil lançamentos, isso travava a abertura
+const avulsos=()=>{const x=new Set;for(const t of Object.values(S.tx))if(t.rep==='m')for(const m in t.ov||{})if(t.ov[m]==='x')x.add(m+'|'+plainTxt(t.desc));
+  return o=>o.type==='d'&&!o.rep&&!o.lbl&&!(x.size&&x.has(ymOf(o.date)+'|'+plainTxt(o.desc)))};
 /* Média dos avulsos nos últimos 3 meses fechados, contando só a partir do primeiro mês com registro. v: tudo; a: o que sai das
    contas; c: por cartão, pelo mês da fatura. ja: o que cada mês já tem lançado, com a mesma divisão ('' é conta). */
 let mdC=null;
 function mediaVar(){
   const td=today(),k=[td,S.tx,S.card];if(mdC&&k.every((x,i)=>x===mdC.k[i]))return mdC;
   const cur=ymOf(td),ja={};let l='';
-  for(const t of Object.values(S.tx))if(avulso(t)){const m=t.card?t.im:ymOf(t.date),q=S.card[t.card]&&!S.card[t.card].off?t.card:'';if(m<cur&&(!l||m<l))l=m;(ja[m]||={})[q]=(ja[m][q]||0)+valM(t,ymOf(t.date))}
+  const avulso=avulsos();for(const t of Object.values(S.tx))if(avulso(t)){const m=t.card?t.im:ymOf(t.date),q=S.card[t.card]&&!S.card[t.card].off?t.card:'';if(m<cur&&(!l||m<l))l=m;(ja[m]||={})[q]=(ja[m][q]||0)+valM(t,ymOf(t.date))}
   const ms=[1,2,3].map(k=>addM(cur,-k)).filter(m=>l&&m>=l),me=q=>ms.length?Math.max(0,Math.round(sum(ms,m=>ja[m]?.[q]||0)/ms.length)):0,c={};
   live('card').forEach(x=>c[x.id]=me(x.id));const a=me('');
   return mdC={k,n:ms.length,a,c,ja,v:a+sum(Object.values(c),x=>x)}}
@@ -731,7 +733,7 @@ function costume(m){
   a=Math.round(a);c=Math.round(c);return{a,c,v:a+c,md}}
 function sobra(m,med){
   const o=month(m),s=f=>sum(o.filter(f),x=>x.val);
-  return{r:sum(o.filter(x=>x.type==='r'&&x.rep==='m'),x=>{const q=S.bud._trab?.sl?.[x.id+'|'+x.key];return q&&q.para===x.val-x.extra?q.de??S.tx[x.id].val:x.val}),f:s(fixo),p:s(x=>x.type==='d'&&x.rep==='p'),v:Math.max(med,s(avulso))}}
+  return{r:sum(o.filter(x=>x.type==='r'&&x.rep==='m'),x=>{const q=S.bud._trab?.sl?.[x.id+'|'+x.key];return q&&q.para===x.val-x.extra?q.de??S.tx[x.id].val:x.val}),f:s(fixo),p:s(x=>x.type==='d'&&x.rep==='p'),v:Math.max(med,s(avulsos()))}}
 /* Previsão dia a dia, sem a compra, pelos próximos 25 meses: saldo de hoje sem os cofrinhos, mais o que vai entrar, menos contas,
    faturas e o que costuma ser gasto além do lançado (porVir: na conta, espalhado pelos dias; no cartão, no vencimento). O que devia ter entrado até
    hoje e não entrou fica de fora. Guardada até os dados mudarem, porque o simulador refaz a conta a cada tecla. */

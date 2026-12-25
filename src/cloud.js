@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=44;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=45;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -280,7 +280,14 @@ if('serviceWorker'in navigator&&!cfg.semSW){let pediu=false,visto=0;const sw=nav
     $('nova').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==='depois'){$('nova').hidden=true;return}
       if(!reg.waiting)return location.reload();pediu=true;e.target.closest('button').disabled=true;reg.waiting.postMessage('atualiza')})}).catch(()=>{})}
 if(!cfg.firebase?.apiKey)tela();else{
+  /* Abrir sem esperar a internet: o Firebase confere a conta na nuvem antes de entregar o que já está no aparelho. Enquanto ele abre,
+     esse pedido volta como "sem rede", o mesmo caminho de quem abre offline. Logo depois a conta é conferida de verdade (confere).
+     Sem conta guardada não há pedido, e entrar com senha só acontece depois. Os dados da nuvem continuam exigindo o login válido. */
+  const rede0=window.fetch;let abrindo=true;
+  window.fetch=function(u,o){return abrindo&&/\/(identitytoolkit|securetoken)\.googleapis\.com\//.test(u?.url||u)?Promise.reject(new TypeError('abrindo')):rede0.call(window,u,o)};
+  const pronta=()=>{if(abrindo){abrindo=false;window.fetch=rede0}};
+  const confere=async u=>{const n=u.displayName;try{await u.reload();if(u.displayName!==n)window.nomeMudou?.()}catch{if(!auth.currentUser)location.reload()}};
   const app=initializeApp(cfg.firebase);auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});auth.languageCode='pt-BR';
   fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:CACHE_SIZE_UNLIMITED})});
   if(cfg.emulador&&location.hostname==='localhost'){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(fs,'127.0.0.1',8080)}
-  onAuthStateChanged(auth,u=>{if(!u){if(user)return;return tela()}if(user&&user.uid!==u.uid)return location.reload();user=u;$('entra').hidden=true;$('entra').innerHTML='';document.documentElement.classList.remove('fora');navigator.storage?.persist?.().catch(()=>{});rede();vigia();abre()})}
+  onAuthStateChanged(auth,u=>{const era=abrindo;pronta();if(!u){if(user)return;return tela()}if(user&&user.uid!==u.uid)return location.reload();user=u;$('entra').hidden=true;$('entra').innerHTML='';document.documentElement.classList.remove('fora');navigator.storage?.persist?.().catch(()=>{});rede();vigia();abre();if(era)setTimeout(()=>confere(u),1500)})}
