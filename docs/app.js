@@ -254,8 +254,9 @@ const ttl=o=>esc(o.desc)+(o.lbl?` <span class="lb2">${esc(o.lbl)}</span>`:'');
 const onde=o=>{const n=i=>S.acc[i]&&accName(S.acc[i]);return o.inv?'Fatura do cartão':o.type==='t'?`${n(o.acc)||'?'} para ${n(o.to)||'?'}`:o.card?(S.card[o.card]?cardName(S.card[o.card]):'Cartão'):n(o.acc)||'Sem conta'};
 const mais=o=>o.type==='r'?'+'+fmt(o.val):o.type==='t'?fmt(o.val):o.val<0?'+'+fmt(-o.val):'−'+fmt(o.val);
 function row(o,plano){ // linha de lançamento; plano: valor sem sinal, nas listas de contas em aberto
-  const s=o.inv||o.type==='t'?onde(o):plano?`${allCats()[o.cat]?.name||'Sem categoria'} · ${o.m===ym&&!isY()?'dia '+ +o.date.slice(8):dl(o.date)}`:`${catShow(o)} · ${onde(o)}`;
-  return`<div class="ro row">${o.card?plano?'<span class="tick"></span>':'':tick(o)}<button type="button" class="nm x" data-a="${o.inv?'fat':'edit'}" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${esc(s)}${o.inv&&o.pago&&!o.paid?' · já pagou '+fmt(o.pago):''}${o.du?' · '+duNome(o):''}${estT(o)}${exT(o)}${o.note?` · ${esc(o.note)}`:''}</small></span><span class="y"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${plano?fmt(o.val):mais(o)}</b>${o.card&&!plano?`<span class="tg">${dm(o.date)}</span>`:stat(o)}</span></button></div>`}
+  const s=o.inv||o.type==='t'?onde(o):plano?`${allCats()[o.cat]?.name||'Sem categoria'} · ${o.m===ym&&!isY()?'dia '+ +o.date.slice(8):dl(o.date)}`:`${catShow(o)} · ${onde(o)}`,c=allCats()[o.cat],
+    sH=!plano&&!o.inv&&o.type!=='t'&&c&&o.sub?`<span class="cp">${esc(c.name)}, </span>${esc(o.sub)} · ${esc(onde(o))}`:esc(s);
+  return`<div class="ro row">${o.card?plano?'<span class="tick"></span>':'':tick(o)}<button type="button" class="nm x" data-a="${o.inv?'fat':'edit'}" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${sH}${o.inv&&o.pago&&!o.paid?' · já pagou '+fmt(o.pago):''}${o.du?' · '+duNome(o):''}${estT(o)}${exT(o)}${o.note?` · ${esc(o.note)}`:''}</small></span><span class="y"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${plano?fmt(o.val):mais(o)}</b>${o.card&&!plano?`<span class="tg">${dm(o.date)}</span>`:stat(o)}</span></button></div>`}
 const purch=o=>`<div class="ro"><button type="button" class="nm x" data-a="edit" ${dat(o)}>${cem(o.cat,o.sub)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(catShow(o))}</small></span><span class="y"><b>${o.val<0?'+'+fmt(-o.val):fmt(o.val)}</b></span></button></div>`;
 const byCat=os=>{const m={};os.filter(o=>o.type==='d').forEach(o=>{const k=allCats()[o.cat]?o.cat:'';m[k]=(m[k]||0)+o.val});return Object.entries(m).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])};
 function donut(os,none){
@@ -507,8 +508,8 @@ inicio(){
 
 lanc(){
   const t=per().map(totals).reduce((a,b)=>({r:a.r+b.r,d:a.d+b.d})),s=t.r-t.d;
-  return period()+cad(`<section class="sec">${hd('Lançamentos',pname(),btn('view',ic('file')+'Importar extrato','lk','data-v="importar"'))}<div class="sch"><label><span class="sr">Buscar por descrição ou categoria</span>${ic('find')}<input id="q" type="search" autocomplete="off" placeholder="Buscar por nome, categoria ou valor" value="${esc(q)}"></label></div>${semCat().length?`<div class="acts">${btCls(semCat())}</div>`:''}
-  <div class="chp" role="group" aria-label="Filtrar">${FLT.map(([k,n])=>btn('flt',n,'',`data-v="${k}" aria-pressed="${flt===k}"`)).join('')}</div>${bx([['Entradas',t.r,'grn'],['Saídas',t.d,'red'],['Resultado',s,s<0?'red':'']],'tot mt')}<div id="list">${lista()}</div></section>`)},
+  return period()+cad(`<section class="sec lct"><h2 class="sr">Lançamentos</h2><div class="sch"><label><span class="sr">Buscar por descrição ou categoria</span>${ic('find')}<input id="q" type="search" autocomplete="off" placeholder="Buscar" value="${esc(q)}"></label>${btn('view',ic('file')+'Importar','btn','data-v="importar" aria-label="Importar extrato ou fatura"')}</div>
+  <div class="chp" role="group" aria-label="Filtrar">${FLT.map(([k,n])=>btn('flt',n,'',`data-v="${k}" aria-pressed="${flt===k}"`)).join('')}</div>${bx([['Entradas',t.r,'grn'],['Saídas',t.d,'red'],['Resultado',s,s<0?'red':'']],'tot mt')}${semCat().length?`<div class="acts">${btCls(semCat())}</div>`:''}<div id="list">${lista()}</div></section>`)},
 
 fixos(){
   const{all,old,rows}=fixRows(),pg=all.filter(o=>o.paid),ov=rows.filter(late),T=sum(all,o=>o.val),P=sum(pg,o=>o.val);

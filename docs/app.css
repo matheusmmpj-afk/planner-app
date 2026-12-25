@@ -164,6 +164,17 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
 .dob>.sec>.sh h2{display:none}
 .tb .sh{flex-wrap:nowrap}.tb .sh>div:first-child{flex:1 1 0;min-width:0}.lm{flex-wrap:wrap}.lm>.x{flex:1 1 150px}.tb details{margin-top:4px}.tb details h3{margin:10px 0 0}.tr{margin-top:8px}.tpv strong{display:block;color:var(--ink);font-size:16px}
+/* Lançamentos no celular: uma linha para o nome e outra para o detalhe; pago é o próprio ✓ verde */
+.lct .sch{flex-wrap:nowrap}.lct .sch label{flex:1 1 0;min-width:0}.lct .sch .btn{flex:none}.lct .acts{margin:0 0 4px}
+@media(max-width:760px){
+.lct{padding:14px 14px 8px}.lct .acts .btn{width:100%;min-height:44px;font-size:14px;white-space:nowrap}
+.lct .bx.tot{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 8px}.lct .bx.tot>div{background:none;border:0;padding:0}.lct .bx.tot>:last-child{grid-column:auto}.lct .bx.tot .lb{font-size:12px}
+.lct .row{min-height:54px;padding:4px 0;gap:8px}.lct .row .nm{gap:10px;padding:2px 0}.lct .row .em{width:32px;height:32px;font-size:16px;border-radius:10px}.lct .row span.x{min-width:0}
+.lct .row .nm{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-content:center;align-items:center}.lct .row .em{grid-row:1/3}.lct .row span.x,.lct .row span.y{display:contents}
+.lct .row span.x strong{grid-area:1/2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;line-height:1.25}.lct .row span.x small{grid-area:2/2/3/4;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lct .row .nm:has(.tg:not(.o)) span.x small{grid-column:2/3}.lct .row .y b{grid-area:1/3;text-align:right}.lct .row .y .tg{grid-area:2/3}
+.lct .sch input{padding-right:8px}.lct .sch .btn{padding:0 13px}.lct .row .cp,.lct .row .y .tg.o{display:none}
+.lct .row .y b{font-size:15px}.lct .row .y .tg{display:block;max-width:none;margin:0;padding:0;min-height:0;background:none;border:0;text-align:right;white-space:nowrap;font-size:12.5px;font-weight:600;line-height:1.35}
+.lct .dy{display:block;padding:12px 0 3px}.lct .dy::first-letter{text-transform:uppercase}.lct .gr{margin:14px 0 0;font-size:16px}.lct .gr+.dy{margin-top:0;padding-top:6px}}
 .sec.ven{border-color:var(--red)}
 .pvb+details,.pd+details,.bd+details{margin-top:6px}
 /* gráfico */
