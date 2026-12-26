@@ -33,4 +33,20 @@ c=novo('por-extenso');T=c.drawString;R=c.drawRightString
 T(40,800,'Data de vencimento');T(40,788,'12/01/2027');T(200,800,'Total a pagar');T(200,788,'R$ 75,50')
 for i,(d,h,v) in enumerate([('28 DEZ','Café Quatro','R$ 25,50'),('02 JAN','Oficina','R$ 60,00'),('03 JAN','Estorno de Oficina','-R$ 10,00')]):T(40,700-i*14,d);T(100,700-i*14,h);R(400,700-i*14,v)
 c.save()
-c=novo('imagem');c.rect(50,50,300,300,fill=1);c.save()
+c=novo('vazio');c.rect(50,50,300,300,fill=1);c.save()
+
+# como o aplicativo do Bradesco salva: uma foto da tela, sem texto, com a última linha da página repetida e cortada na seguinte
+from PIL import Image,ImageDraw,ImageFont
+from reportlab.lib.utils import ImageReader
+F=lambda n:ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',n)
+LI=[('10/12','SALDO ANTERIOR','R$ 1.000,00'),('10/12','PAGTO. POR DEB EM C/C','R$ -700,00'),('08/12','LANCHONETE EXEMPLO','R$ 78,99'),('05/12','LojaModelo','R$ 54,99'),('27/11','POSTO DE TESTE','R$ 98,79'),('24/10','MAGAZINE FICTICIO','R$ 299,95'),('24/10','MAGAZINE FICTICIO','R$ 24,61')]
+alt=1500;tela=Image.new('RGB',(2055,2*alt),'white');d=ImageDraw.Draw(tela)
+def esc(x,y,s,n=25,cor='black',dir=False):d.text((x,y),s,font=F(n),fill=cor,anchor='rm' if dir else 'lm')
+esc(320,120,'Data: 26/12/2026 - 18:42',36);esc(84,250,'Situação do Extrato: Em Aberto',36);esc(152,370,'FULANO DE TAL - CARTAO TESTE');esc(1885,370,'XXXX.XXXX.XXXX.0000',25,'black',True)
+for x,s in((128,'Data'),(283,'Histórico'),(1212,'US$'),(1522,'Cotação US$'),(1814,'R$')):esc(x,470,s,22)
+for i,(a,b,v) in enumerate(LI):
+    y=600+i*143;esc(140,y,a);esc(250,y,b);esc(1373,y,'USD 0,00',25,'black',True);esc(1662,y,'R$ 0,00',25,'black',True);esc(1919,y,v,25,'#e00000' if '-' in v else '#2f62f0',True);d.line((95,y+36,1919,y+36),fill='black',width=2)
+esc(94,y+130,'Total para: FULANO DE TAL');esc(1910,y+130,'R$ 857,33',25,'black',True)
+c=canvas.Canvas(f'{D}/foto.pdf',pagesize=(2055,alt),invariant=1)
+for topo in(0,y-20):c.drawImage(ImageReader(tela.crop((0,topo,2055,topo+alt if topo else y+45)).convert('P')),0,alt-(alt if topo else y+45));c.showPage()
+c.save()

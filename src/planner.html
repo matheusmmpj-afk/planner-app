@@ -183,7 +183,7 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .cta{margin:4px 0 12px}.ctl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font-size:14.5px}.ctl.tt{font-weight:700;padding:11px 0 5px}.ctl.tt+.ctl.tt{border-top:1px solid var(--line);margin-top:5px}.ctl.it+.ctl.tt{border-top:1px solid var(--line);margin-top:6px}.ctl.grn b{color:var(--grn)}.ctl.red b{color:var(--red)}.ctl.fim{font-size:16px}
 .ctl.it{min-height:44px;padding:3px 0 3px 12px}.ctl.it b{font-weight:600}.ctl.it small{display:block;color:var(--mut);font-size:12.5px}
 /* fatura em PDF */
-.pdfi{display:flex;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--wa);color:var(--wat);font-size:14.5px;line-height:1.45}.pdfi.ok{background:var(--soft);color:var(--ink)}.pdfi .i{width:18px;height:18px;margin-top:2px}.pdfi.ok .i{color:var(--grn)}.pdfi .lk{color:inherit;text-decoration:underline;display:block}
+.pdfi{display:flex;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--wa);color:var(--wat);font-size:14.5px;line-height:1.45}.pdfi.ok{background:var(--soft);color:var(--ink)}.pdfi .i{width:18px;height:18px;margin-top:2px}.ler1{animation:ler1 1.2s ease-in-out infinite alternate}@keyframes ler1{to{opacity:.55}}.pdfi.ok .i{color:var(--grn)}.pdfi .lk{color:inherit;text-decoration:underline;display:block}
 .ipw{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:end;margin-top:16px}.ipw .cap{grid-column:1/-1;margin:0}
 /* pendências: borda e título em vermelho */
 .alr.alr{border:1.5px solid var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card));color:var(--ink)}.sec.alr h2{color:var(--red)}
@@ -2061,18 +2061,36 @@ function parseOFX(s){
    Não depende de um banco só. A soma das compras é comparada com o total impresso, para um erro de leitura não passar em silêncio. */
 let pdfLib=null;
 const pdfAbre=()=>pdfLib||=import('./pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;return m}).catch(()=>{pdfLib=null;throw'Não consegui carregar o leitor de PDF. Confira a internet e tente de novo.'});
-async function pdfPaginas(buf,senha){
+/* Alguns bancos salvam a fatura como foto, sem texto. Aí o texto é reconhecido na imagem, também só neste aparelho. O leitor tem
+   uns 5 MB e só é baixado nesse caso. */
+async function pdfImagem(doc,diz){
+  diz('Esta fatura é uma imagem. Preparando a leitura…');const base=new URL('ocr/',document.baseURI).href;let w;
+  try{const m=await import('./ocr/tesseract.esm.min.js');w=await(m.createWorker||m.default.createWorker)('por',1,{workerPath:base+'worker.min.js',corePath:base+'tesseract-core-simd-lstm.wasm.js',langPath:base.slice(0,-1),workerBlobURL:false,gzip:true})}
+  catch{w?.terminate();throw'Esta fatura é uma imagem, e não consegui carregar o leitor de imagem. Confira a internet e tente de novo.'}
+  // [como procurar o texto, largura da imagem]: se a soma não bater com o total, tenta de outro jeito e fica com a melhor leitura
+  try{let bom=null;const N=Math.min(doc.numPages,15);
+    for(const[k,[modo,larg]]of[['11',1650],['11',2050],['6',2050],['4',1650]].entries()){const P=[];await w.setParameters({tessedit_pageseg_mode:modo});
+      for(let i=1;i<=N;i++){diz(`${k?'A soma não bateu, lendo de outro jeito':'Lendo a imagem'}, página ${i} de ${N}…`);const pg=await doc.getPage(i),v=pg.getViewport({scale:larg/pg.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+        await pg.render({canvas:c,viewport:v,background:'#fff'}).promise;const d=(await w.recognize(c,{},{blocks:true})).data,H=c.height;c.width=c.height=0;pg.cleanup();
+        P.push((d.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).flatMap(l=>{const y=H-(l.bbox.y0+l.bbox.y1)/2,h=Math.min(l.bbox.y1-l.bbox.y0,40);
+          return l.words.filter(x=>/[\p{L}\d]/u.test(x.text)).map(x=>({k:1,s:x.text.replace(/(\d)\.(\d{2})$/,'$1,$2').replace(/^\W*(\d\d\/\d\d)[.,;:']+$/,'$1'),x:x.bbox.x0,y,w:x.bbox.x1-x.bbox.x0,h}))}))}
+      const x=pdfLer(P);if(!bom||x.ok||x.linhas.length&&(!bom.n||x.erro<bom.erro))bom={P,n:x.linhas.length,erro:x.erro};
+      if(x.ok||!P.some(p=>p.length)||k&&x.total===null&&x.linhas.length)break}
+    return bom.P}
+  finally{w.terminate()}}
+async function pdfPaginas(buf,senha,diz=()=>{}){
   const m=await pdfAbre();let doc;
   try{doc=await m.getDocument({data:new Uint8Array(buf),password:senha||undefined,useWasm:false,verbosity:0}).promise}
   catch(e){if(e?.name==='PasswordException')throw{senha:1,errada:!!senha};throw'Não consegui abrir este PDF. Baixe o arquivo de novo e tente outra vez.'}
-  try{const P=[];for(let i=1;i<=Math.min(doc.numPages,60);i++){const c=await(await doc.getPage(i)).getTextContent();P.push(c.items.filter(x=>x.str?.trim()&&Math.abs(x.transform[1])<.01).map(x=>({s:x.str,x:x.transform[4],y:x.transform[5],w:x.width,h:Math.abs(x.transform[3])||8})))}return P}
+  try{const P=[];for(let i=1;i<=Math.min(doc.numPages,60);i++){const c=await(await doc.getPage(i)).getTextContent();P.push(c.items.filter(x=>x.str?.trim()&&Math.abs(x.transform[1])<.01).map(x=>({s:x.str,x:x.transform[4],y:x.transform[5],w:x.width,h:Math.abs(x.transform[3])||8})))}
+    return P.some(p=>p.length)?P:await pdfImagem(doc,diz)}
   finally{doc.destroy?.();doc.loadingTask?.destroy?.()}}
 const PDIN=/^[-+]?(?:R\$)?-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}(?:-|[CD])?$/i,PDATA=/^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])(?:\/(\d{4}|\d{2}))?$/,PMES='jan fev mar abr mai jun jul ago set out nov dez'.split(' ');
 function pdfLinhas(items){ // junta em linhas; cada palavra guarda onde começa (x) e termina (z)
-  const W=[];for(const i of items)for(const m of i.s.matchAll(/\S+/g)){const u=i.w/i.s.length;W.push({s:m[0],x:i.x+u*m.index,z:i.x+u*(m.index+m[0].length),y:i.y,h:i.h})}
+  const W=[];for(const i of items)for(const m of i.s.matchAll(/\S+/g)){const u=i.w/i.s.length;W.push({s:m[0],x:i.x+u*m.index,z:i.x+u*(m.index+m[0].length),y:i.y,h:i.h,k:i.k})}
   const L=[];for(const w of W.sort((a,b)=>b.y-a.y)){const l=L.at(-1);if(l&&l.y-w.y<=Math.max(2,w.h*.35))l.w.push(w);else L.push({y:w.y,w:[w]})}
   for(const l of L){const o=[];for(const w of l.w.sort((a,b)=>a.x-b.x)){const p=o.at(-1),g=p?w.x-p.z:99;
-    if(p&&(g<w.h*.1||/^[-+](R\$)?$/.test(p.s)&&PDIN.test(w.s)&&g<w.h||/^[-+CD]$/.test(w.s)&&/^(R\$)?[\d.]+,\d{2}$/.test(p.s)&&g<w.h)){p.s+=w.s;p.z=w.z}else o.push({...w})}
+    if(p&&(!w.k&&g<w.h*.1||/^[-+](R\$)?$/.test(p.s)&&PDIN.test(w.s)&&g<w.h||/^[-+CD]$/.test(w.s)&&/^(R\$)?[\d.]+,\d{2}$/.test(p.s)&&g<w.h)){p.s+=w.s;p.z=w.z}else o.push({...w})}
     l.w=o;l.t=plainTxt(o.map(w=>w.s).join(' '))}
   return L}
 function pdfPerto(P,re,tipo){ // o valor ou a data à direita do rótulo, ou logo abaixo dele
@@ -2083,7 +2101,7 @@ function pdfPerto(P,re,tipo){ // o valor ou a data à direita do rótulo, ou log
   return''}
 function pdfLer(paginas){
   const P=paginas.map(pdfLinhas),T=[],cheia=/^\d{1,2}\/\d{1,2}\/\d{4}$/,val=s=>readVal(s.replace(/C$/i,'-').replace(/D$/i,''),',');
-  const datas=P.flat().flatMap(l=>l.w.filter(w=>cheia.test(w.s)).map(w=>readDate(w.s))).filter(Boolean).sort(),venc=readDate(pdfPerto(P,/vencimento/,cheia))||datas.at(-1)||today();
+  const datas=P.flat().flatMap(l=>l.w.filter(w=>cheia.test(w.s)).map(w=>readDate(w.s))).filter(Boolean).sort(),venc=readDate(pdfPerto(P,/vencimento/,cheia)),ref=venc||datas.at(-1)||today();
   const total=[/total (da|desta|de sua) fatura/,/total a pagar|valor total/,/valor da fatura/].map(re=>pdfPerto(P,re,PDIN)).filter(Boolean).map(val)[0]??null,totais=P.flat().filter(l=>/total/.test(l.t)).flatMap(l=>l.w.filter(w=>PDIN.test(w.s)).map(w=>val(w.s)));
   let cid=0;
   for(const[pg,L]of P.entries()){let fut=false;
@@ -2093,32 +2111,37 @@ function pdfLer(paginas){
       let t=null;const fecha=()=>{if(t?.v.length&&/[a-z]{2}/i.test(t.d.map(w=>w.s).join('')))T.push(t);t=null};
       for(let i=0;i<l.w.length;i++){const w=l.w[i],n=l.w[i+1],mm=n&&PMES.indexOf(plainTxt(n.s).replace(/\W/g,'').slice(0,3)),ext=/^\d{1,2}$/.test(w.s)&&+w.s<32&&+w.s&&mm>=0&&/^[a-z]{3}\W?$/i.test(n.s);
         const m=w.s.match(PDATA);if((m||ext)&&(!t||t.v.length)){fecha();t={pg,fut,x:w.x,dd:m?+m[1]:+w.s,mm:m?+m[2]:mm+1,aa:m?.[3]||'',d:[],v:[]};if(ext)i++;continue}
-        if(!t||t.fim)continue;if(/^(R\$|US\$|\$)$/i.test(w.s))continue;
+        if(!t||t.fim)continue;if(/^(R\$|US\$|USD|\$)$/i.test(w.s))continue;
         if(PDIN.test(w.s))t.v.push({z:w.z,v:val(w.s)});else if(/^[\d.,%]+$/.test(w.s)&&t.v.length)continue;else if(t.v.length)t.fim=1;else t.d.push(w)}
       fecha()}}
   // a coluna do valor é a borda direita que mais se repete entre as linhas que começam no mesmo lugar
-  const R=[];for(const t of T){const q={};T.filter(o=>Math.abs(o.x-t.x)<12).forEach(o=>{const k=Math.round(o.v.at(-1).z/4);q[k]=(q[k]||0)+1});
+  const R=[];let ant=0,ult=null;for(const t of T){const q={};T.filter(o=>Math.abs(o.x-t.x)<12).forEach(o=>{const k=Math.round(o.v.at(-1).z/4);q[k]=(q[k]||0)+1});
     const z=4*+Object.entries(q).sort((a,b)=>b[1]-a[1])[0][0],v=(t.v.findLast(o=>Math.abs(o.z-z)<=8)||t.v.at(-1)).v;
-    const vz=t.v[0].z,D=cid>t.x+30&&cid<vz&&t.d.some(w=>w.x<cid-3)?t.d.filter(w=>w.x<cid-3):t.d,desc=D.map(w=>w.s).join(' ').replace(/^[-–•·\s]+/,'').trim();
+    const vz=t.v[0].z,D=cid>t.x+30&&cid<vz&&t.d.some(w=>w.x<cid-3)?t.d.filter(w=>w.x<cid-3):t.d,desc=D.map(w=>w.s).join(' ').replace(/^[-–—•·|\s]+/,'').trim();
+    if(/^(saldo|fatura) anterior/.test(plainTxt(desc)))ant=v;
     if(!v||/^(saldo|total|vencimento|limite)/.test(plainTxt(desc)))continue;
-    const p=parcDe(desc),a=p?+p.split('/')[0]:1;let y=t.aa?+(t.aa.length===2?'20'+t.aa:t.aa):+venc.slice(0,4);const dt=()=>y+'-'+p2(t.mm)+'-'+p2(Math.min(t.dd,new Date(y,t.mm,0).getDate()));
-    if(!t.aa){if(dt()>addD(venc,5))y--;const longe=()=>Math.abs(num(ymOf(venc))-num(ymOf(dt()))-a);while(a>1){const x=longe();y--;if(longe()>=x){y++;break}}} // parcela traz a data da compra: vale o ano que combina com o número dela
-    R.push({date:dt(),desc,v,fut:t.fut})}
-  // compras já anunciadas para as próximas faturas ficam de fora, a não ser que o total prove o contrário
-  const pag=r=>r.v<0&&PAGF.test(plainTxt(r.desc)),soma=l=>sum(l.filter(r=>!pag(r)),r=>r.v),A=R.filter(r=>!r.fut),linhas=R.length!==A.length&&(!A.length||total!==null&&Math.abs(soma(R)-total)<Math.abs(soma(A)-total))?R:A;
-  const s=soma(linhas),pg=sum(linhas.filter(pag),r=>r.v),ant=val(pdfPerto(P,/saldo anterior|fatura anterior/,PDIN)||'0,00')||0;
-  return{linhas,venc,total,soma:s,ok:total!==null&&(total===s||total===s+ant+pg||totais.includes(s))}}
+    const p=parcDe(desc),a=p?+p.split('/')[0]:1;let y=t.aa?+(t.aa.length===2?'20'+t.aa:t.aa):+ref.slice(0,4);const dt=()=>y+'-'+p2(t.mm)+'-'+p2(Math.min(t.dd,new Date(y,t.mm,0).getDate()));
+    if(!t.aa){if(dt()>addD(ref,5))y--;const longe=()=>Math.abs(num(ymOf(ref))-num(ymOf(dt()))-a);while(a>1){const x=longe();y--;if(longe()>=x){y++;break}}} // parcela traz a data da compra: vale o ano que combina com o número dela
+    // imagem cortada na virada da página repete a última linha no topo da seguinte
+    const x={date:dt(),desc,v,fut:t.fut,pg:t.pg};x.rep=!!ult&&ult.pg===t.pg-1&&ult.v===v;R.push(x);ult=x}
+  // compras das próximas faturas e linhas repetidas pelo corte ficam de fora quando o total prova; sem prova, só as próximas faturas
+  if(!ant)ant=val(pdfPerto(P,/saldo anterior|fatura anterior/,PDIN)||'0,00')||0;
+  const pag=r=>r.v<0&&PAGF.test(plainTxt(r.desc)),soma=l=>sum(l.filter(r=>!pag(r)),r=>r.v),A=R.filter(r=>!r.fut),semR=l=>l.filter(r=>!r.rep),tot=total??(totais.length===1?totais[0]:null),alvo=total===null?totais:[total,...totais];
+  const resto=l=>ant+sum(l.filter(pag),r=>r.v),bate=l=>l.length&&alvo.some(t=>t===soma(l)||ant&&t===soma(l)+resto(l)),dif=l=>tot===null?1e12:Math.min(Math.abs(soma(l)-tot),ant?Math.abs(soma(l)+resto(l)-tot):1/0);
+  const linhas=[A,semR(A),R,semR(R)].find(bate)||(A.length&&dif(A)<=dif(R)?A:R),s=soma(linhas),so=alvo.includes(s);
+  return{linhas,venc,ref,total:tot,soma:s,erro:dif(linhas),ok:!!bate(linhas),resto:!so&&ant?resto(linhas):0}}
 // o desenho do arquivo sem o conteúdo: letras viram "a", números viram "0"; só palavras de cabeçalho ficam legíveis
 const pdfModelo=P=>P.map((p,i)=>`-- ${i+1}\n`+pdfLinhas(p).map(l=>Math.round(l.y)+' '+l.w.map(w=>Math.round(w.x)+'-'+Math.round(w.z)+':'+(/^(data|historico|descricao|cidade|lancamentos?|cotacao|dolar|us\$|r\$|total|totais|para|da|de|do|em|fatura|faturas|vencimento|pagamento|saldo|anterior|proximas?|parcelas?|parceladas?|compras?|creditos?|debitos?|cartao|numero|limite|resumo|despesas|valor)$/.test(plainTxt(w.s))?w.s:w.s.replace(/\p{Lu}/gu,'A').replace(/\p{Ll}/gu,'a').replace(/\d/g,'0'))).join(' ')).join('\n')).join('\n').slice(0,60000);
 async function lerPdf(job,vez,f,buf,senha){
   if(job.dest[0]!=='c')throw{semCartao:1};
-  const P=await pdfPaginas(buf,senha);if(imp!==job||job.vez!==vez)return false;
-  if(!P.some(p=>p.length))throw'Este PDF é uma imagem, sem texto para ler. Peça ao banco a fatura digital.';
+  const diz=s=>{if(imp===job&&job.vez===vez){job.lendo=s;render()}};diz('Abrindo o PDF…');
+  const P=await pdfPaginas(buf,senha,diz);if(imp!==job||job.vez!==vez)return false;
+  if(!P.some(p=>p.length))throw'Não encontrei texto neste PDF, nem reconhecendo a imagem.';
   imp.modelo=pdfModelo(P);const x=pdfLer(P);if(!x.linhas.length)throw'Abri o PDF, mas não reconheci as compras. O desenho desta fatura é novo para mim.';
-  imp.pdf={venc:x.venc,total:x.total,soma:x.soma,ok:x.ok};imp.ofx=1;imp.raw=x.linhas.map(r=>[r.date,r.desc,(-r.v/100).toFixed(2)]);imp.map={date:0,desc:1,val:2,cin:-1,cout:-1,dc:-1,dec:'.'};imp.head=['Data','Descrição','Valor'];imp.W=3;imp.sure=true;return true}
+  imp.pdf={venc:x.venc,ref:x.ref,total:x.total,soma:x.soma,ok:x.ok,resto:x.resto};imp.ofx=1;imp.raw=x.linhas.map(r=>[r.date,r.desc,(-r.v/100).toFixed(2)]);imp.map={date:0,desc:1,val:2,cin:-1,cout:-1,dc:-1,dec:'.'};imp.head=['Data','Descrição','Valor'];imp.W=3;imp.sure=true;return true}
 const pdfInfo=()=>{const p=imp.pdf;if(!p)return'';const cp=btn('ipmod','Copiar modelo sem dados','lk');
-  return p.ok?`<p class="pdfi ok">${ic('okc')}<span>As compras somam <b>${fmt(p.soma)}</b> e batem com a fatura.</span></p>`
-  :`<div class="pdfi">${ic('al')}<span>${p.total===null?`As compras lidas somam <b>${fmt(p.soma)}</b>, mas não achei o total da fatura no arquivo. Compare com o do banco antes de importar.`:`As compras lidas somam <b>${fmt(p.soma)}</b> e a fatura diz <b>${fmt(p.total)}</b>. Diferença de ${fmt(Math.abs(p.soma-p.total))}: confira se falta alguma linha antes de importar.`} ${cp}</span></div>`};
+  return p.ok?`<p class="pdfi ok">${ic('okc')}<span>As compras somam <b>${fmt(p.soma)}</b>${p.resto?`. ${p.resto>0?`Com <b>${fmt(p.resto)}</b> que ficaram da fatura anterior`:`Descontando <b>${fmt(-p.resto)}</b> da fatura anterior`}, batem com o total de <b>${fmt(p.soma+p.resto)}</b>.`:' e batem com a fatura.'}</span></p>`
+  :`<div class="pdfi">${ic('al')}<span>${p.total===null?`As compras lidas somam <b>${fmt(p.soma)}</b>, mas não achei o total da fatura no arquivo. Compare com o do banco antes de importar.`:`As compras lidas somam <b>${fmt(p.soma)}</b> e a fatura diz <b>${fmt(p.total)}</b>. ${p.resto?`Contando ${fmt(p.resto)} da fatura anterior, a diferença é`:'Diferença'} de ${fmt(Math.abs(p.soma+p.resto-p.total))}: confira se falta alguma linha antes de importar.`} ${cp}</span></div>`};
 
 /* ---------- categoria automática ----------
    Aprende com o que já foi classificado, tudo neste aparelho. Tenta, nesta ordem: a mesma descrição, o mesmo nome sem números
@@ -2384,7 +2407,7 @@ const PAGF=/pagamento|pagto|pgto|^pag (boleto|bol|pix|fatura|deb)/; // pagamento
 const PARC=/(?:^|\D)(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})(?!\d)/i;
 const parcDe=s=>{const m=String(s).match(PARC);return m&&+m[2]>1&&+m[1]>0&&+m[1]<=+m[2]?+m[1]+'/'+ +m[2]:''};
 function faturaDoArquivo(){
-  if(imp.pdf)return ymOf(imp.pdf.venc);
+  if(imp.pdf)return imp.pdf.venc?ymOf(imp.pdf.venc):invMonth(imp.pdf.ref,S.card[imp.dest.slice(2)]); // sem vencimento, é a fatura aberta no dia do extrato
   const c=S.card[imp.dest.slice(2)],n=String(imp.name||'').match(/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)(?!\d)/),L=imp.list.filter(r=>r.date&&r.val<0);if(!c||!L.length)return'';
   if(n&&+n[2]>0&&+n[2]<13&&Math.abs(n[3]-c.due)<=3)return n[1]+'-'+n[2];
   const av=L.filter(r=>!parcDe(r.desc)),q={};L.forEach(r=>{const m=invMonth(r.date,c);q[m]=(q[m]||0)+1});
@@ -2457,16 +2480,16 @@ function build(autoSign){
   const pos=L.filter(r=>r.val>0).length;if(autoSign)imp.flip=card&&pos>(imp.ofx?L.length-1:L.length/2);
   L.forEach(r=>{if(imp.flip)r.val=-r.val;r.cat=guess(card||r.val<0?'d':'r',r.desc)});imp.im=!card?'':imp.imu?imp.im:faturaDoArquivo();mark(true)}
 async function readFile(f,senha){
-  imp.err='';imp.pdf=imp.senha=imp.espera=null;imp.modelo='';imp.raw=imp.list=null;imp.msg=imp.im='';imp.imu=0;imp.name=f.name;const job=imp,vez=job.vez=(job.vez||0)+1; // dois arquivos seguidos: vale o último escolhido
+  imp.err='';imp.pdf=imp.senha=imp.espera=null;imp.modelo=imp.lendo='';imp.raw=imp.list=null;imp.msg=imp.im='';imp.imu=0;imp.name=f.name;const job=imp,vez=job.vez=(job.vez||0)+1; // dois arquivos seguidos: vale o último escolhido
   try{
-    if(f.size>8e6)throw'O arquivo passa de 8 MB. Exporte um período menor.';
-    const buf=await f.arrayBuffer();if(imp!==job||job.vez!==vez)return;const s=decode(buf);
-    if(/%PDF-/.test(s.slice(0,1024))){if(!await lerPdf(job,vez,f,buf,senha))return}
+    const eh=/%PDF-/.test(new TextDecoder('latin1').decode(await f.slice(0,1024).arrayBuffer()));if(f.size>(eh?6e7:8e6))throw`O arquivo passa de ${eh?60:8} MB. Exporte um período menor.`;
+    const buf=await f.arrayBuffer();if(imp!==job||job.vez!==vez)return;const s=eh?'':decode(buf);
+    if(eh){if(!await lerPdf(job,vez,f,buf,senha))return}
     else if(/\0/.test(s.slice(0,2000))||/^PK/.test(s))throw'Este arquivo não é PDF, CSV nem OFX. Exporte em um desses formatos.';
     else if(/<STMTTRN>/i.test(s)){imp.ofx=1;imp.raw=parseOFX(s);imp.map={date:0,desc:1,val:2,cin:-1,cout:-1,dc:-1,dec:decimal(imp.raw,{val:2})};imp.head=['Data','Descrição','Valor'];imp.W=3;imp.sure=true}
     else{imp.ofx=0;const raw=splitFile(s),d=detect(raw);if(!raw.length||d.W<2)throw'Não encontrei colunas neste arquivo. Confira se é o CSV ou OFX do banco.';Object.assign(imp,{raw,map:d.map,head:d.head,W:d.W,sure:d.ok})}
-    build(true);if(!imp.list.length)imp.sure=false}
-  catch(e){if(imp!==job||job.vez!==vez)return;imp.raw=imp.list=null;if(e?.senha){imp.senha={f,errada:e.errada};render();$('ipw')?.focus();return}if(e?.semCartao)imp.espera=f;imp.err=typeof e==='string'?e:e?.semCartao?'PDF funciona para fatura de cartão. Escolha o cartão em “Conta ou cartão” que eu abro este arquivo.':'Não consegui ler este arquivo. Confira se é o CSV ou OFX do banco.'}
+    imp.lendo='';build(true);if(!imp.list.length)imp.sure=false}
+  catch(e){if(imp!==job||job.vez!==vez)return;imp.raw=imp.list=null;imp.lendo='';if(e?.senha){imp.senha={f,errada:e.errada};render();$('ipw')?.focus();return}if(e?.semCartao)imp.espera=f;imp.err=typeof e==='string'?e:e?.semCartao?'PDF funciona para fatura de cartão. Escolha o cartão em “Conta ou cartão” que eu abro este arquivo.':'Não consegui ler este arquivo. Confira se é o CSV ou OFX do banco.'}
   render()}
 
 const impTx=r=>{const card=imp.dest[0]==='c',id=imp.dest.slice(2),[cat,sub]=r.cat.split('|'),x={id:r.id,type:card||r.val<0?'d':'r',date:r.date,val:card?-r.val:Math.abs(r.val),desc:r.desc.trim()||'Sem descrição',cat,sub:sub||''};
@@ -2557,7 +2580,7 @@ V.importar=()=>{
   <div class="i2"><label>Conta ou cartão<select id="idest"><optgroup label="Contas">${accs.map(a=>opt('a:'+a.id,a.name,imp.dest)).join('')}</optgroup><optgroup label="Cartões">${cs.map(c=>opt('c:'+c.id,c.name,imp.dest)).join('')}</optgroup></select></label>
   <div class="fi"><span>Arquivo</span><label class="btn ${l?'':'pri'}">${l||imp.err?'Trocar arquivo':'Escolher arquivo'}<input type="file" id="ifile" ${matchMedia('(pointer:coarse)').matches?'':'accept=".pdf,.csv,.ofx,.txt,application/pdf,text/csv,application/x-ofx"'}></label><em>${esc(imp.name||'')}</em></div></div>
   ${imp.err?`<p class="warn" role="alert">${esc(imp.err)}</p>${imp.modelo?btn('ipmod','Copiar modelo sem dados','btn'):''}`:''}
-  ${imp.senha?`<div class="ipw"><label>Senha do PDF<input type="password" id="ipw" autocomplete="off" autocapitalize="off" ${imp.senha.errada?'aria-invalid="true"':''}></label>${btn('ipdf','Abrir','btn pri')}<p class="cap">${imp.senha.errada?'<strong class="bad">Essa senha não abriu.</strong> ':''}É a senha do arquivo, explicada no e-mail do banco. Ela não é guardada nem enviada.</p></div>`:''}${pdfInfo()}
+  ${imp.senha?`<div class="ipw"><label>Senha do PDF<input type="password" id="ipw" autocomplete="off" autocapitalize="off" ${imp.senha.errada?'aria-invalid="true"':''}></label>${btn('ipdf','Abrir','btn pri')}<p class="cap">${imp.senha.errada?'<strong class="bad">Essa senha não abriu.</strong> ':''}É a senha do arquivo, explicada no e-mail do banco. Ela não é guardada nem enviada.</p></div>`:''}${imp.lendo?`<p class="pdfi ok ler1" role="status"><span>${esc(imp.lendo)}</span></p>`:pdfInfo()}
   ${l?`${imp.raw&&!imp.pdf?`<details class="ler" data-k="ler" ${imp.sure?'':'open'}><summary>${ic('r')}Como ler o arquivo</summary><div class="i4">${sel('date','Data')}${sel('desc','Descrição','Nenhuma')}${sel('val','Valor','Usar entrada e saída')}${m.val<0?sel('cin','Entrada','Nenhuma')+sel('cout','Saída','Nenhuma'):sel('dc','Coluna de débito ou crédito','Nenhuma')}
     <label>Casas decimais<select data-m="dec">${opt('','Detectar em cada valor',m.dec)}${opt(',','Vírgula: 1.234,56',m.dec)}${opt('.','Ponto: 1,234.56',m.dec)}</select></label></div>${sample?`<p class="cap">Exemplo de linha: ${sample.slice(0,8).map(x=>esc(String(x).slice(0,40))||'vazio').join(' | ')}. Mudar a leitura refaz a lista abaixo.</p>`:''}</details>`:''}
   <div class="i2">${imp.raw&&!imp.pdf?`<label>${card?'No arquivo, os gastos vêm como':'Valor positivo é'}<select id="iflip">${card?opt('0','Negativo (-50,00)',imp.flip?'1':'0')+opt('1','Positivo (50,00)',imp.flip?'1':'0'):opt('0','Dinheiro que entrou',imp.flip?'1':'0')+opt('1','Dinheiro que saiu',imp.flip?'1':'0')}</select></label>`:''}

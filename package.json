@@ -8,6 +8,8 @@
     "firebase": "^13.5.1",
     "esbuild": "^0.28.2",
     "pdfjs-dist": "6.5.438",
+    "tesseract.js": "7.0.0",
+    "@tesseract.js-data/por": "1.0.0",
     "@fontsource-variable/plus-jakarta-sans": "*",
     "@firebase/rules-unit-testing": "*"
   }
