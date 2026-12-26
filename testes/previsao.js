@@ -16,7 +16,7 @@ ok('dezembro: só os dias que restam',await D('(x=>[x.a,x.c].join())(costume("20
 // janeiro: conta 31000; fatura fecha em 28/12, restam 5 de 30 dias: 12000*5/30=2000
 ok('janeiro soma a fatura que ainda está aberta',await D('(x=>[x.a,x.c].join())(costume("2027-01"))')==='39000,2000',await D('JSON.stringify(costume("2027-01"))'));
 ok('fevereiro com a fatura cheia',await D('(x=>[x.a,x.c].join())(costume("2027-02"))')==='70000,14000');
-await D('(view="inicio",render())');const pr=await t('#prev');ok('mostra os três números',R('R$ 7.440,00').test(pr)&&R('R$ 80,00').test(pr)&&R('R$ 7.360,00').test(pr),pr);
+await D('(view="inicio",render())');const pr=await t('#prev');ok('mostra o lançado e o que falta gastar, sem repetir o provável',R('R$ 7.440,00').test(pr)&&R('R$ 80,00').test(pr)&&!R('R$ 7.360,00').test(pr)&&/Livre por dia/i.test(pr),pr);
 ok('topo usa o provável',/Provável em 31\/12:\sR\$\s7\.360,00/.test(await t('.ks')),await t('.ks'));ok('topo compara até o mesmo dia',/Dia a dia: 44% a menos que novembro até o dia 24/.test(await t('.ks')),await t('.ks'));
 // dia a dia até 24: dezembro 15000 + 3000; novembro 20000 + 12000
 const rs=await t('#resumo');ok('resumo até o mesmo dia',/até o dia 24, foram R\$\s180,00, 44% a menos que em novembro até o mesmo dia \(R\$\s320,00\)/.test(rs),rs);ok('explica o motivo',/O que mais caiu foi Supermercado, com R\$\s140,00 a menos: 3 compras nos dois meses, em média mais baratas/.test(rs),rs);ok('fixas pelo mês inteiro',/Contas fixas e parcelas antigas somam R\$\s500,00 no mês inteiro, o mesmo que em novembro/.test(rs),rs);
@@ -24,7 +24,7 @@ await p.screenshot({path:__dirname+'/saida/prev1.png',fullPage:true});await p.lo
 // simulador e Início chegam ao mesmo número no fim do mês
 ok('simulador dá o mesmo',await D('simBase().D.find(x=>x.d==="2026-12-31").b')===736000&&await D('simBase().D.find(x=>x.d==="2027-01-31").b')===now-50000*2-3000-41000,await D('simBase().D.find(x=>x.d==="2027-01-31").b'));
 await D('(view="cal",render())');const cal=await t('.mes');ok('calendário com os dois',/Saldo provável/.test(cal)&&/R\$\s7\.360,00\s*Só o lançado: R\$\s7\.440,00/.test(cal),cal);await p.locator('.mes').screenshot({path:__dirname+'/saida/prev3.png'});
-await D('(view="inicio",ym="2027-01",render())');ok('mês futuro',/Saldo provável/i.test(await t('.ks'))&&/Previsão de janeiro/.test(await t('#prev'))&&R('R$ 6.500,00').test(await t('#prev')),await t('#prev'));
+await D('(view="inicio",ym="2027-01",render())');ok('mês futuro',/Saldo provável/i.test(await t('.ks'))&&/Previsão de janeiro/.test(await t('#prev'))&&R('R$ 6.500,00').test(await t('.ks')+await t('#prev')),await t('.ks')+await t('#prev'));
 await D('(ym="2026-11",render())');ok('mês passado sem previsão e com o texto de antes',!await p.$('#prev')&&/Novembro somou/.test(await t('#resumo')),await t('#resumo'));
 await D('(ym="2026-12",render())');ok('no azul dos dois jeitos não avisa',!/faltariam/.test(await t('#prev')));await D(`(S.acc={a:{...S.acc.a,ini:${gasto+50000+5000}}},render())`);ok('no azul só pelo lançado',/faltariam R\$\s30,00/.test(await t('#prev')),await t('#prev'));
 // um mês só de histórico: ainda não prevê
