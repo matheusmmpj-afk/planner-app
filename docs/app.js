@@ -185,6 +185,7 @@ x:'<path d="M6 6l12 12M18 6 6 18"/>',
 find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
 swap:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
 file:'<path d="M12 16V4M7 9l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+luz:'<path d="M9 18h6M10 21.5h4M12 2.5a6.500 6.500 0 0 0-4 11.600c.7.6 1 1.300 1 2.100V15h6v1.200"/><path d="M15 15c0-.8.4-1.400 1-2a6.500 6.500 0 0 0-4-10.500"/>',
 tag:'<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/>'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.tag}</svg>`;
 const mLow=m=>mName(m).toLowerCase();
@@ -507,7 +508,7 @@ inicio(){
   const ja=now0?contasJa():{ven:0,h:''},gsM=ms.flatMap(month),bc=byCat(gsM)[0],fx=y?[]:fixRows().all,sobe=y?[]:risen(),fat=sum(cs,c=>{const m=invMonth(td,c);return invPaid(c.id,m)?0:invTotal(c.id,m)-invPago(c.id,m)});
   const cat=`<section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(gsM,'Os gastos deste período aparecem aqui, separados por categoria.')}</section>`,ult=`<section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section>`;
   return sauda()+(window.agBanda?.()||'')+copiaB()+lemCard()+(now0?fechaCard():'')+pendVal()+pendPre()+pendCat()+vozFeito()+period()+(ja.ven?ja.h:'')+kps+previsao+(ja.ven?'':ja.h)
-  +`<div class="dbs">${y?'':dob('resumo','Resumo de '+mLow(ym),MD?.b>0&&!hidden?difP(MD.a,MD.b).replace(' que',''):'',resumo())}${dob('saldo','Evolução do saldo',past&&!y?fmt(left):y?fmt(prev):'',grafico)}${y?dob('fluxo','Fluxo de caixa',fmt(t.r-t.d),fluxo(t))+dob('fixano','Gastos fixos do ano','',anoFixos(ms)):dob('fixos','Gastos fixos',sobe.length?pl(sobe.length,'subiu','subiram'):fmt(sum(fx,o=>o.val)),fixosBox(pe,now0))}${dob('cat','Categorias',bc?esc(allCats()[bc[0]]?.name||'Sem categoria'):'',cat)}${dob('ult','Últimas transações','',ult)}${dob('cartoes','Seus cartões',cs.length?fmt(fat):'',cartoes)}${dob('cofres','Cofrinhos',gs.length&&xok()?fmt(savedAll()):'',cofres)}${dob('invest','Investimentos',is.length&&iok()?''+is.length:'',investe)}</div>`},
+  +`<div class="dbs">${y?'':dob('resumo','Resumo de '+mLow(ym),MD?.b>0&&!hidden?difP(MD.a,MD.b).replace(' que',''):'',resumo())}${dob('saldo','Evolução do saldo',past&&!y?fmt(left):y?fmt(prev):'',grafico)}${y?dob('fluxo','Fluxo de caixa',fmt(t.r-t.d),fluxo(t))+dob('fixano','Gastos fixos do ano','',anoFixos(ms)):dob('fixos','Gastos fixos',sobe.length?pl(sobe.length,'subiu','subiram'):fmt(sum(fx,o=>o.val)),fixosBox(pe,now0))}${now0&&!y?(E=>E.length?dob('eco','Onde economizar',pl(E.length,'dica','dicas'),ecoCard(E[0])+(E.length>1?lk('eco','Ver todas as dicas'):'')):'')(ecoDicas().L):''}${dob('cat','Categorias',bc?esc(allCats()[bc[0]]?.name||'Sem categoria'):'',cat)}${dob('ult','Últimas transações','',ult)}${dob('cartoes','Seus cartões',cs.length?fmt(fat):'',cartoes)}${dob('cofres','Cofrinhos',gs.length&&xok()?fmt(savedAll()):'',cofres)}${dob('invest','Investimentos',is.length&&iok()?''+is.length:'',investe)}</div>`},
 
 lanc(){
   const t=per().map(totals).reduce((a,b)=>({r:a.r+b.r,d:a.d+b.d})),s=t.r-t.d;
@@ -779,7 +780,7 @@ function simBuy(){const x=simCalc();if(!x)return;open('tx',{},{v:plain(x.p),desc
 function simGoal(){const x=simCalc();if(!x)return;if(!xok())return toast('Os cofrinhos não carregaram. Tente depois de recarregar a página.');open('goal',{},{name:sim.d.trim()||'Compra',v:plain(x.v),due:dateIn(addM(ymOf(today()),6),+today().slice(8))})}
 
 /* ---------- moldura e desenho da página ---------- */
-const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['trab','Férias, 13º e PLR','wal','Previsão do que vai entrar'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['avisos','Avisos','clock','Vencimentos e lembretes'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
+const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['trab','Férias, 13º e PLR','wal','Previsão do que vai entrar'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],['eco','Onde economizar','luz','Dicas com os seus números'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['avisos','Avisos','clock','Vencimentos e lembretes'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
 let loaded=false,col=null;
 const root=document.documentElement,escuro=()=>root.dataset.theme!=='light';
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -1101,6 +1102,73 @@ function trabSync(mudou){
   e.innerHTML=`<strong>Líquido: ${fmt(sum(L,x=>x.val))}</strong> ${L.map(x=>`${fmt(x.val)} em ${dmy(x.date)}`).join(' e ')}.${a}`}
 document.addEventListener('input',e=>{if(e.target.closest('#dlg'))trabSync()});document.addEventListener('change',e=>{if(e.target.closest('#dlg'))trabSync(e.target.id)});
 
+/* ---------- onde economizar ----------
+   Dicas tiradas só do que está lançado, com as mesmas contas da Previsão e do simulador. Cada uma devolve {k,i,c,t,v,s,l,a,b}: chave,
+   ícone, cor, título, valor, explicação, linhas, o que fazer e botões; null quando não há o que dizer. As que dependem de histórico
+   ficam na lista de espera até haver 2 meses fechados depois do primeiro mês de uso, que costuma estar pela metade. */
+const TAXA=/(^|[^a-z])(juros|encargo|iof|rotativo|tarifa|anuidade|multa (por |de )?(atraso|mora))/;
+const ecoLin=(o,v,s)=>`<button type="button" class="ctl it" data-a="${o.inv?'fat':'edit'}" ${dat(o)}><span>${ttl(o)}<small>${s}</small></span><b>${v}</b></button>`;
+function ecoJuros(){ // o mês mais recente com cobrança, da próxima fatura até o mês passado
+  const cur=ymOf(today()),de=m=>month(m).filter(o=>o.type==='d'&&o.val>0).map(o=>({o,n:plainTxt(o.desc),v:TAXA.test(plainTxt(o.desc))?o.val:o.extra||0})).filter(x=>x.v>0);
+  for(const m of[addM(cur,1),cur,addM(cur,-1)]){const L=de(m).sort((a,b)=>b.v-a.v);if(!L.length)continue;
+    const v=sum(L,x=>x.v),A=[],tem=re=>L.some(x=>re.test(x.n)),ano=sum([...Array(12).keys()].map(k=>addM(cur,-k)).filter(x=>x!==m),x=>sum(de(x),y=>y.v));
+    if(tem(/parc/))A.push('Encargo de compra ou Pix parcelado: veja no app do banco quanto custa quitar antes. Na quitação antecipada, o banco tem que descontar os juros das parcelas que ainda não venceram.');
+    if(L.some(x=>!TAXA.test(x.n)))A.push('Juros e multa de conta paga com atraso: os avisos de vencimento evitam repetir.');
+    if(tem(/tarifa|anuidade/))A.push('Tarifa ou anuidade: peça ao banco para isentar ou troque pelo pacote de serviços essenciais, que é gratuito.');
+    if(!A.length)A.push('Pagar a fatura inteira até o vencimento evita juros novos.');
+    return{k:'juros',i:'al',c:'red',t:'Juros, encargos e tarifas',v,s:`É o que pesa em ${mLow(m)}, sem comprar nada em troca.${ano?` Nos outros meses do último ano foram mais ${fmt(ano)}.`:''}`,l:L.map(x=>ecoLin(x.o,fmt(x.v),x.o.card?`Fatura de ${mLow(m)}`:dm(x.o.date))),a:A,b:L.some(x=>!TAXA.test(x.n))?btn('view','Ver avisos','btn','data-v="avisos"'):''}}
+  return null}
+function ecoAssin(){ // fixas que continuam, mais as avulsas dos últimos 35 dias; a mesma assinatura conta uma vez
+  const td=today(),cur=ymOf(td),re=NOMES.find(x=>x[1]==='assinaturas|')[0],Q={};
+  for(const m of[addM(cur,1),cur,addM(cur,-1)])for(const o of month(m)){if(o.type!=='d'||o.val<=0||o.rep==='p'||!(o.cat==='assinaturas'||re.test(plainTxt(o.desc))))continue;
+    if(o.rep==='m'?m===addM(cur,-1):days(o.date,td)>35)continue;const n=soLetra(o.desc);if(!Q[n]||o.rep==='m'&&Q[n].rep!=='m')Q[n]=o}
+  const L=Object.values(Q).sort((a,b)=>b.val-a.val);if(!L.length)return null;const v=sum(L,o=>o.val);
+  return{k:'assin',i:'rep',c:'blu',t:L.length===1?'Sua assinatura':`Suas ${L.length} assinaturas`,v,un:'por mês',s:`Em um ano são ${fmt(v*12)}, se todas forem mensais.`,l:L.map(o=>ecoLin(o,fmt(o.val),fmt(o.val*12)+' por ano')),a:['Vale manter as que você usou no último mês. O resto dá para cancelar e assinar de novo quando fizer falta.'],b:''}}
+function ecoPresa(){
+  const cur=ymOf(today()),m=addM(cur,1),{r:R,f,p}=sobra(m,0),v=f+p;if(!v)return null;
+  const F={};for(const x of installments().list){if(x.end<cur||x.end>addM(cur,12))continue;const o=occ(x.t,x.end);if(o)(F[x.end]||=[]).push(o)}
+  const l=Object.keys(F).sort().slice(0,4).map(e=>`<div class="ctl it"><span>A partir de ${monthYear(addM(e,1))}<small>${esc(F[e].slice(0,2).map(o=>o.desc).join(', '))}${F[e].length>2?` e mais ${F[e].length-2}`:''}: última em ${mLow(e)}</small></span><b class="grn">+ ${fmt(sum(F[e],o=>o.val))}</b></div>`),pc=R?Math.round(v/R*100):0;
+  return{k:'presa',i:'wal',c:pc>=100?'red':'acc',t:'Já comprometido em '+mLow(m),v,s:`${f?`${fmt(f)} de contas fixas`:''}${f&&p?' e ':''}${p?`${fmt(p)} de parcelas`:''}.${R?hidden?'':pc>100?` É mais do que os ${fmt(R)} de renda fixa lançados para o mês.`:` De cada R$ 100 que entram, R$ ${pc} já têm destino.`:' Falta sua renda para eu dizer quanto isso pesa.'}`,
+    h:l.length?'Quando alivia, por mês':'',l,a:[R?p?'Antes de parcelar algo novo, veja no simulador como ficam os próximos meses.':'':'Lance o salário como recebimento que se repete todo mês.'].filter(Boolean),b:R?btn('view','Simular compra','btn','data-v="sim"')+btn('view','Ver gastos fixos','btn','data-v="fixos"'):btn('new','Lançar recebimento','btn pri','data-p="r"')}}
+/* Aperto: o pior dia da Previsão. Se uma conta que se repete, ou uma fatura, vencesse logo depois do recebimento seguinte, o saldo
+   ficaria positivo? Refaz o dia a dia mudando a conta em todos os meses e sugere a menor que resolve. */
+function ecoAperto(){
+  const D=perDay(),b=D.b,td=today();if(!live('acc').length||b.c>=0)return null;
+  const T=pend(addM(ymOf(b.d),3)).filter(o=>sgn(o)&&!(o.type==='r'&&o.date<=td)),N=T.find(o=>o.type==='r'&&o.date>b.d&&o.val>=(D.R?.val||0)/2);let q=null;
+  if(N){const ate=addD(N.date,27),alvo=addD(N.date,1),pior=(x,n)=>{const E={};let c=sum(live('acc'),bal)-D.saved,p=c;for(const o of T){let d=o.date<td?td:o.date;if(x&&!!o.inv===!!x.inv&&o.id===x.id&&o.date>=x.date)d=addD(d,n);(E[d]||=[]).push(sgn(o))}
+      for(let d=td;d<=ate;d=addD(d,1)){c+=sum(E[d]||[],y=>y);p=Math.min(p,c)}return p};
+    const Q={};for(const o of T)if(o.type==='d'&&(o.inv||o.rep==='m')&&o.date>td&&o.date<=b.d)Q[(o.inv?'i':'t')+o.id]??=o;
+    const x=Object.values(Q).filter(o=>o.val>=-b.c).sort((a,c)=>a.val-c.val).find(o=>pior(o,days(o.date,alvo))>=0);if(x)q={x,dia:+alvo.slice(8)}}
+  return{k:'aperto',i:'clock',c:'red',t:'O saldo aperta em '+dm(b.d),v:-b.c,un:'faltando',s:`${b.o?`Depois de pagar ${esc(b.o.desc)}`:'As contas já estão sem saldo'}${D.saved>0?', sem contar o dinheiro dos cofrinhos':''}.${D.atr?` ${fmt(D.atr)} a receber até hoje só contam quando você marcar como recebido.`:''}`,
+    l:q?[ecoLin(q.x,fmt(q.x.val),`Vence em ${dm(q.x.date)}`)]:[],h:q?'Conta que vale tentar mudar':'',
+    a:[q?`Se passar do dia ${+q.x.date.slice(8)} para o dia ${q.dia}, depois de ${esc(N.desc)}, o saldo não fica negativo. Antes, confirme com ${q.x.inv?'o banco':'quem cobra'} se dá para mudar e se tem custo.`:N?'Mudar uma só conta de data não resolve: neste período sai mais do que entra. O caminho é cortar, adiar uma compra ou ter uma entrada extra.':'Não há recebimento lançado depois dessa data. Lance o próximo para eu procurar uma conta que valha mudar de dia.'],
+    b:btn('view','Ver a previsão','btn','data-v="inicio"')+(N?'':btn('new','Lançar recebimento','btn pri','data-p="r"'))}}
+// meses fechados que já servem de comparação: até 3, sem o primeiro mês de uso
+function ecoHist(){const cur=ymOf(today()),l=Object.keys(mediaVar().ja).sort()[0];return l&&l<cur?[1,2,3].map(k=>addM(cur,-k)).filter(m=>m>l):[]}
+function ecoCat(ms){
+  const td=today(),cur=ymOf(td),por=m=>{const q={};for(const o of gastosDe(m))if(!o.fora&&o.dc<=td){const k=allCats()[o.cat]?o.cat:'';if(k)q[k]=(q[k]||0)+o.val}return q},A=por(cur),B=ms.map(por);
+  return Object.keys(A).map(k=>({k,v:A[k],me:Math.round(sum(B,x=>x[k]||0)/ms.length)})).filter(x=>x.me>0&&x.v-x.me>=3000&&x.v>=x.me*1.15).sort((a,b)=>b.v-b.me-a.v+a.me).slice(0,2)
+    .map(x=>{const n=esc(allCats()[x.k].name),lim=budget(x.k,cur);return{k:'cat',i:'up',c:'ora',t:n+' saiu do normal',v:x.v-x.me,un:'acima da média',s:`Já foram ${fmt(x.v)} em ${mLow(cur)}. A média dos últimos ${ms.length} meses fechados é ${fmt(x.me)} no mês inteiro.`,l:[],a:[lim?`O limite que você definiu é ${fmt(lim)}.`:'Um limite no Orçamento mostra no meio do mês quanto ainda cabe.'],b:btn('bud',lim?'Mudar limite':'Definir limite','btn',`data-id="${esc(x.k)}"`)}})}
+function ecoGuarda(ap){
+  const m=addM(ymOf(today()),1),md=mediaVar(),{r:R,f,p,v}=sobra(m,md.v),s=R-f-p-v;if(!R||!md.v)return null;
+  const conta=`Renda fixa de ${fmt(R)}, menos ${fmt(f+p)} de contas e parcelas e ${fmt(v)} do dia a dia.`;
+  if(s<0)return{k:'guarda',i:'dn',c:'red',t:'O mês não está fechando',v:-s,un:'por mês',s:conta,l:[],a:['No ritmo atual sai mais do que entra. Comece pelas dicas acima, que têm os valores maiores.'],b:''};
+  const D=perDay(),x=ap?0:Math.floor(Math.min(s,Math.max(0,D.free))/1000)*1000;if(x<1000)return null;
+  return{k:'guarda',i:'pig',c:'grn',t:'Dá para guardar',v:x,un:'por mês',s:conta+(x<s-1000?' O valor já respeita o dia mais apertado da Previsão.':''),l:[],a:['Separar assim que receber funciona melhor do que esperar sobrar.'],b:btn('view','Ver cofrinhos','btn','data-v="cofres"')}}
+function ecoDicas(){
+  const ap=ecoAperto(),ju=ecoJuros(),as=ecoAssin(),pr=ecoPresa(),ms=ecoHist(),h=ms.length>1,ok=[];
+  if(!ap&&live('acc').length){const D=perDay();ok.push(`Pelo que está lançado, o saldo não fica negativo até ${dm(D.R?addD(D.R.date,30):D.H)}.`)}
+  if(!ju)ok.push('Nenhum juro, encargo ou tarifa nos lançamentos deste mês.');
+  const cs=h?ecoCat(ms):[],g=h?ecoGuarda(ap):null;if(h&&!cs.length)ok.push('Nenhuma categoria passou da média dos últimos meses.');
+  return{L:[...[ap,ju,as,...cs].filter(Boolean).sort((a,b)=>b.v-a.v),pr,g].filter(Boolean),ok,falta:h?0:2-ms.length}}
+const ecoCard=x=>`<section class="sec eco" data-k="${x.k}" style="--c:var(--${x.c})"><div class="et"><span class="em">${ic(x.i)}</span><h2>${x.t}</h2></div><p class="ev">${fitB(x.v,x.c==='acc'||x.c==='blu'?'':x.c)}${x.un?`<span>${x.un}</span>`:''}</p><p class="es">${x.s}</p>${x.l.length?`${x.h?`<h3>${x.h}</h3>`:''}<div class="cta">${x.l.slice(0,5).join('')}${x.l.length>5?`<details data-k="eco-${x.k}"><summary>${ic('d','cv1')}Ver mais ${x.l.length-5}</summary>${x.l.slice(5).join('')}</details>`:''}</div>`:''}${x.a.length?`<div class="ea">${x.a.map(a=>`<p>${a}</p>`).join('')}</div>`:''}${x.b?`<div class="acts">${x.b}</div>`:''}</section>`;
+function ecoTela(){
+  if(!Object.keys(S.tx).length)return`<section class="sec">${vaz('luz','As dicas saem do que você lança. Comece pelo salário, pelas contas fixas e pela fatura do cartão.',btn('new','Lançar','btn pri'))}</section>`;
+  const E=ecoDicas();
+  return`<div class="ecs">${E.L.map(ecoCard).join('')}</div>${E.ok.length?`<section class="sec">${hd('Tudo certo por aqui')}<ul class="fcl sl">${E.ok.map(x=>`<li>${ic('okc','grn')}<span>${x}</span></li>`).join('')}</ul></section>`:''}
+  ${E.falta?`<section class="sec">${hd('Ainda aprendendo')}<ul class="fcl sl"><li>${ic('clock')}<span>${E.falta===1?'Falta 1 mês completo':`Faltam ${E.falta} meses completos`} de lançamentos para eu dizer quais categorias saíram do seu normal e quanto dá para guardar. O primeiro mês de uso não conta, porque costuma ficar incompleto.</span></li></ul></section>`:''}
+  <p class="cap">Contas feitas neste aparelho, só com o que você lançou. São sugestões: confira antes de decidir.</p>`}
+
 /* ---------- fechamento do mês ----------
    Do dia 1 ao 10, o Início mostra como o mês anterior terminou, até a pessoa tocar em Entendi. A previsão com que ele é comparado
    é guardada nos primeiros 7 dias do mês, porque depois ela muda junto com os lançamentos. Mês sem previsão guardada não a menciona.
@@ -1160,7 +1228,7 @@ function digestText(g){
   if(g.open)s.push(`O mês ainda não terminou, então estes números podem mudar.`);
   return s}
 
-V.trab=trabTela;V.avisos=avisosView;
+V.trab=trabTela;V.avisos=avisosView;V.eco=ecoTela;
 const sel=(l,i,o,v,d='')=>`<label>${l}<select id="${i}">${o.map(([k,n])=>opt(''+k,n,''+v)).join('')}</select>${d?`<small class="cap">${d}</small>`:''}</label>`,dtc=(l,i,v)=>`<label>${l}<input id="${i}" type="date" value="${esc(v||'')}"></label>`,cen=(l,i,v,d='')=>`<label>${l}<span class="vi"><em>R$</em><input id="${i}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v}"></span>${d?`<small class="cap">${d}</small>`:''}</label>`,prev_='<p class="cap tpv" id="tpv" role="status"></p>',seq=(a,b)=>[...Array(b-a+1).keys()].map(i=>[a+i,''+(a+i)]);
 Object.assign(F,{
 lem({id}){const x=lemD().l?.[id],td=today();return`${head(x?'Editar lembrete':'Novo lembrete')}<label>Lembrar de<input id="name" maxlength="60" autocomplete="off" placeholder="Ex.: Conferir o saldo do banco" value="${esc(x?.t||'')}"></label>${sel('Repete','lrp',[['s','Toda semana'],['m','Todo mês'],['u','Uma vez só']],x?.r||'s')}

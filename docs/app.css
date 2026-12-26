@@ -182,6 +182,11 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 /* Fechamento do mês */
 .fch{border-top:4px solid var(--acc)}.fch .bx.tot{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}.fch .bx.tot>div{background:none;border:0;padding:0}.fch .bx.tot>:last-child{grid-column:auto}.fch .bx.tot .lb{font-size:12px}
 .fcl{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}.fcl li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:14.5px;line-height:1.45}.fcl .i{width:18px;height:18px;margin-top:2px}.fcl .i.red{color:var(--red)}.fcl .i.grn{color:var(--grn)}.fcl .i.ora{color:var(--ora)}.fch .acts{margin-top:16px}
+/* Onde economizar */
+.ecs{display:grid;gap:16px;align-items:start}.eco .et{display:flex;align-items:center;gap:12px}.eco .et h2{font-size:17px}.eco .ev{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px}.eco .ev .fit{flex:0 1 auto;width:auto;container-type:normal}.eco .ev b{font-size:28px;font-weight:800;letter-spacing:-.03em}.eco .ev>span:last-child:not(.fit){color:var(--mut);font-size:14.5px}
+.eco .es{font-size:14.5px;line-height:1.45;color:var(--mut)}.eco h3{font-size:14px;margin-top:14px}.eco .cta{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line)}.eco .ctl.it{padding-left:0}.eco .ctl.it b{white-space:nowrap}
+.eco .ea{display:grid;gap:8px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14.5px;line-height:1.45}.eco .acts{margin-top:14px;flex-wrap:wrap}.fcl.sl{margin:4px 0 0;padding:0;border:0}
+@media(min-width:1000px){.ecs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Período: abas com sublinhado, iguais nos dois temas */
 .per .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 .per .pl button{min-height:44px;padding:3px 6px 0;margin-bottom:-1px;border-radius:0;border-bottom:3px solid transparent;font-size:14.5px;gap:4px}
