@@ -164,6 +164,9 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
 .dob>.sec>.sh h2{display:none}
 .tb .sh{flex-wrap:nowrap}.tb .sh>div:first-child{flex:1 1 0;min-width:0}.lm{flex-wrap:wrap}.lm>.x{flex:1 1 150px}.tb details{margin-top:4px}.tb details h3{margin:10px 0 0}.tr{margin-top:8px}.tpv strong{display:block;color:var(--ink);font-size:16px}
+/* Fechamento do mês */
+.fch{border-top:4px solid var(--acc)}.fch .bx.tot{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}.fch .bx.tot>div{background:none;border:0;padding:0}.fch .bx.tot>:last-child{grid-column:auto}.fch .bx.tot .lb{font-size:12px}
+.fcl{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}.fcl li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:14.5px;line-height:1.45}.fcl .i{width:18px;height:18px;margin-top:2px}.fcl .i.red{color:var(--red)}.fcl .i.grn{color:var(--grn)}.fcl .i.ora{color:var(--ora)}.fch .acts{margin-top:16px}
 /* Período: abas com sublinhado, iguais nos dois temas */
 .per .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 .per .pl button{min-height:44px;padding:3px 6px 0;margin-bottom:-1px;border-radius:0;border-bottom:3px solid transparent;font-size:14.5px;gap:4px}

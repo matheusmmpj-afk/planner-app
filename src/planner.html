@@ -173,6 +173,9 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .dob>.sec{border:0;background:none;box-shadow:none;padding-top:4px}
 .dob>.sec>.sh h2{display:none}
 .tb .sh{flex-wrap:nowrap}.tb .sh>div:first-child{flex:1 1 0;min-width:0}.lm{flex-wrap:wrap}.lm>.x{flex:1 1 150px}.tb details{margin-top:4px}.tb details h3{margin:10px 0 0}.tr{margin-top:8px}.tpv strong{display:block;color:var(--ink);font-size:16px}
+/* Fechamento do mês */
+.fch{border-top:4px solid var(--acc)}.fch .bx.tot{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}.fch .bx.tot>div{background:none;border:0;padding:0}.fch .bx.tot>:last-child{grid-column:auto}.fch .bx.tot .lb{font-size:12px}
+.fcl{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}.fcl li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:14.5px;line-height:1.45}.fcl .i{width:18px;height:18px;margin-top:2px}.fcl .i.red{color:var(--red)}.fcl .i.grn{color:var(--grn)}.fcl .i.ora{color:var(--ora)}.fch .acts{margin-top:16px}
 /* Período: abas com sublinhado, iguais nos dois temas */
 .per .pl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 .per .pl button{min-height:44px;padding:3px 6px 0;margin-bottom:-1px;border-radius:0;border-bottom:3px solid transparent;font-size:14.5px;gap:4px}
@@ -1272,7 +1275,7 @@ inicio(){
   const its=ms.flatMap(items),comp=ms.flatMap(m=>month(m).filter(o=>o.card)),rec=[...its.filter(o=>!o.inv&&o.paid),...comp].filter(o=>o.date<=td).sort(novos).slice(0,6);
   const ja=now0?contasJa():{ven:0,h:''},gsM=ms.flatMap(month),bc=byCat(gsM)[0],fx=y?[]:fixRows().all,sobe=y?[]:risen(),fat=sum(cs,c=>{const m=invMonth(td,c);return invPaid(c.id,m)?0:invTotal(c.id,m)-invPago(c.id,m)});
   const cat=`<section class="sec">${hd('Distribuição por categoria','Como seus gastos se dividem')}${donut(gsM,'Os gastos deste período aparecem aqui, separados por categoria.')}</section>`,ult=`<section class="sec">${hd('Últimas transações','Movimentações recentes',lk('lanc','Ver todas'))}<div class="lst">${rec.map(o=>`<div class="ro">${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small>${dl(o.date)} · ${esc(onde(o))}</small></span><b class="${o.type==='r'?'grn':''}">${mais(o)}</b></div>`).join('')||'<p class="empty">Nada até hoje neste período.</p>'}</div></section>`;
-  return sauda()+(window.agBanda?.()||'')+copiaB()+lemCard()+pendVal()+pendPre()+pendCat()+vozFeito()+period()+(ja.ven?ja.h:'')+kps+previsao+(ja.ven?'':ja.h)
+  return sauda()+(window.agBanda?.()||'')+copiaB()+lemCard()+(now0?fechaCard():'')+pendVal()+pendPre()+pendCat()+vozFeito()+period()+(ja.ven?ja.h:'')+kps+previsao+(ja.ven?'':ja.h)
   +`<div class="dbs">${y?'':dob('resumo','Resumo de '+mLow(ym),MD?.b>0&&!hidden?difP(MD.a,MD.b).replace(' que',''):'',resumo())}${dob('saldo','Evolução do saldo',past&&!y?fmt(left):y?fmt(prev):'',grafico)}${y?dob('fluxo','Fluxo de caixa',fmt(t.r-t.d),fluxo(t))+dob('fixano','Gastos fixos do ano','',anoFixos(ms)):dob('fixos','Gastos fixos',sobe.length?pl(sobe.length,'subiu','subiram'):fmt(sum(fx,o=>o.val)),fixosBox(pe,now0))}${dob('cat','Categorias',bc?esc(allCats()[bc[0]]?.name||'Sem categoria'):'',cat)}${dob('ult','Últimas transações','',ult)}${dob('cartoes','Seus cartões',cs.length?fmt(fat):'',cartoes)}${dob('cofres','Cofrinhos',gs.length&&xok()?fmt(savedAll()):'',cofres)}${dob('invest','Investimentos',is.length&&iok()?''+is.length:'',investe)}</div>`},
 
 lanc(){
@@ -1590,7 +1593,7 @@ function render(an){
     document.querySelectorAll('#main details').forEach(d=>{if(op.includes(d.dataset.k))d.open=true});
     if(fi&&$(fi)){$(fi).focus({preventScroll:true});if(sel>=0)$(fi).setSelectionRange(sel,sel)}
     draw(an)}
-  if(loaded)window.avisosMuda?.(avisos);
+  if(loaded){window.avisosMuda?.(avisos);fechaGuarda()}
   if(!fi)refocus(key);trilha()}
 
 /* ---------- formulário fixo na página ----------
@@ -1859,6 +1862,29 @@ function trabSync(mudou){
   limpa();const id=form.a.id||'novo',D=comPlano(id,p),L=calcTrab(D).L.filter(x=>x.pid===id),a=p.t==='fer'&&p.ven>10?' Só até 10 dias podem ser vendidos.':p.t==='dec'&&p.modo==='fer'&&/-(01|12)-/.test(L[0].date)?' A lei prevê a 1ª parcela junto das férias de fevereiro a novembro. Confirme com o RH.':'';
   e.innerHTML=`<strong>Líquido: ${fmt(sum(L,x=>x.val))}</strong> ${L.map(x=>`${fmt(x.val)} em ${dmy(x.date)}`).join(' e ')}.${a}`}
 document.addEventListener('input',e=>{if(e.target.closest('#dlg'))trabSync()});document.addEventListener('change',e=>{if(e.target.closest('#dlg'))trabSync(e.target.id)});
+
+/* ---------- fechamento do mês ----------
+   Do dia 1 ao 10, o Início mostra como o mês anterior terminou, até a pessoa tocar em Entendi. A previsão com que ele é comparado
+   é guardada nos primeiros 7 dias do mês, porque depois ela muda junto com os lançamentos. Mês sem previsão guardada não a menciona.
+   Fica em bud/_fecha: p ({mês: gastos previstos}) e ok (último fechamento visto). */
+const fechaD=()=>S.bud._fecha||{id:'_fecha',m:{}};let fechaIndo='';
+function fechaGuarda(){
+  const td=today(),m=ymOf(td);if(+td.slice(8)>7||fechaIndo===m||!db||!ready||fechaD().p?.[m]!==undefined)return;
+  const C=costume(m);if(!C)return;fechaIndo=m;
+  const D=fechaD(),v=totals(m).d+C.v,p=Object.fromEntries([...Object.entries(D.p||{}).slice(-12),[m,v]]);many([['bud','_fecha',{...D,p}]],null,true)}
+function fechaCard(){
+  const td=today(),pm=addM(ymOf(td),-1);if(+td.slice(8)>10||fechaD().ok===pm)return'';
+  const g=digest(pm);if(!g.has)return'';
+  const mes=mLow(pm),{t}=g,s=t.r-t.d,u=g.up[0],w=g.down[0],prev=fechaD().p?.[pm],L=[],li=(i,c,x)=>L.push(`<li>${ic(i,c)}<span>${x}</span></li>`);
+  if(prev>0){const d=t.d-prev;li(d>0?'al':'okc',d>0?'ora':'grn',Math.abs(d)<prev*.02?`Os gastos ficaram dentro do previsto no começo do mês, ${fmt(prev)}.`:`Você gastou <b>${fmt(Math.abs(d))} a ${d>0?'mais':'menos'}</b> que o previsto no começo do mês, ${fmt(prev)}.`)}
+  if(u)li('up','red',`O que mais subiu foi <b>${esc(u.name)}</b>: ${fmt(u.was)} em ${mLow(g.pm)}, ${fmt(u.now)} em ${mes}.`);
+  if(w)li('dn','grn',`O que mais caiu foi <b>${esc(w.name)}</b>: ${fmt(w.was)} em ${mLow(g.pm)}, ${fmt(w.now)} em ${mes}.`);
+  const gm=byCatM(pm),lim=cats('d').map(c=>({c,b:budget(c.id,pm),s:gm[c.id]||0})).filter(x=>x.b),est=lim.filter(x=>x.s>x.b);
+  if(lim.length)li(est.length?'al':'okc',est.length?'ora':'grn',est.length?`${est.length===1?'Passou do limite':'Passaram do limite'}: ${est.map(x=>`<b>${esc(x.c.name)}</b>, ${fmt(x.s-x.b)} acima`).join('; ')}.`:`${lim.length===1?'O limite do orçamento foi respeitado':`Todos os ${lim.length} limites do orçamento foram respeitados`}.`);
+  const ab=items(pm).filter(o=>!o.paid&&o.type!=='t'),q=k=>ab.filter(o=>o.type===k),sm=l=>fmt(sum(l,o=>o.val-(o.pago||0))),ad=q('d'),ar=q('r');
+  if(ab.length)li('clock','ora',`Ainda em aberto: ${[ad.length?`${pl(ad.length,'conta','contas')} (${sm(ad)})`:'',ar.length?`${pl(ar.length,'recebimento','recebimentos')} (${sm(ar)})`:''].filter(Boolean).join(' e ')}. Já estão nos totais acima.`);
+  return`<section class="sec fch" id="fecha">${hd('Fechamento de '+mes,s>0?`Entrou mais do que saiu: sobraram <span class="money">${fmt(s)}</span>`:s<0?`Saiu mais do que entrou: faltaram <span class="money">${fmt(-s)}</span>`:'Entrou o mesmo que saiu')}${bx([['Entrou',t.r,'grn'],['Saiu',t.d,'red'],[s<0?'Faltou':'Sobrou',Math.abs(s),s<0?'red':'']],'tot')}${L.length?`<ul class="fcl">${L.join('')}</ul>`:''}<div class="acts top">${btn('fechaok','Entendi','btn pri')}${btn('goto',`Ver ${mes}`,'btn',`data-m="${pm}"`)}</div></section>`}
+const byCatM=m=>{const r={};for(const o of gastosDe(m))if(o.type==='d'){const k=allCats()[o.cat]?o.cat:'';r[k]=(r[k]||0)+o.val}return r};
 
 /* ---------- resumo do mês ---------- */
 /* Mês em andamento contra o anterior: as compras do dia a dia vão até o mesmo dia, pela data da compra. Contas fixas e parcelas
@@ -2660,7 +2686,7 @@ document.addEventListener('click',e=>{
   sel(){const a=S.card[selCard],c=S.card[d.id];if(a&&c&&ym===invMonth(today(),a))ym=invMonth(today(),c);selCard=d.id;render()},fat(){if(view!=='cartoes')antesFat=[ym,mode];selCard=d.c;ym=d.m;mode='m';view='cartoes';go()},cofre(){selGoal=d.id;view='cofre';go()},day(){selDay=d.v;render();if(innerWidth<760)$('dia').scrollIntoView({block:'nearest'})},
   mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs()}`;m.showModal()},xmais(){$('mais').close()},
   new(){if(d.p)return open('tx',{p:d.p});open('tx');if(d.v==='t'){$('tyt').checked=true;return sync('type')}if(d.v){const e=$('ty'+(d.v==='c'?'d':d.v));e.checked=true;if(d.v!=='c'){$('rep').value='m';$('paid').checked=false}sync('type');if(d.v==='c'){const c=[...$('acc').options].find(o=>o.value.startsWith('c:'));if(c){$('acc').value=c.value;$('rep').value='p'}sync('acc')}}},
-  edit(){open('tx',{id:d.id,k:d.k,m:d.m})},acc(){open('acc',{id:d.id})},card(){open('card',{id:d.id})},cat(){open('cat',{id:d.id,t:d.v})},bud(){open('bud',{id:d.id})},inve(){open('inve',{id:d.id})},lem(){open('lem',{id:d.id})},lemimp(){abreImp()},presim(){const t=S.tx[d.id];if(t?.vs?.[d.k])commit(precoNovo(t,d.k),`${t.desc}: ${fmt(t.vs[d.k])} de ${mLow(d.k)} em diante.`)},prenao(){const t=S.tx[d.id];if(t)commit([['tx',t.id,{...t,okv:d.k}]],'Certo, vale só para este mês.')},lemfat(){const D=lemD();commit([['bud','_avisos',{...D,l:{...D.l,[uid()]:{...FATURA,de:today()}}}]],'Pronto. Toda sexta eu lembro da fatura.')},lemok(){const D=lemD(),x=D.l?.[d.id];if(x)commit([['bud','_avisos',{...D,l:{...D.l,[d.id]:{...x,ok:d.v}}}]],'Feito.')},tdad(){open('tdad')},tnovo(){open('t'+d.v)},tpl(){const p=trab().pl?.[d.id];if(p)open('t'+p.t,{id:d.id})},
+  edit(){open('tx',{id:d.id,k:d.k,m:d.m})},acc(){open('acc',{id:d.id})},card(){open('card',{id:d.id})},cat(){open('cat',{id:d.id,t:d.v})},bud(){open('bud',{id:d.id})},inve(){open('inve',{id:d.id})},lem(){open('lem',{id:d.id})},fechaok(){commit([['bud','_fecha',{...fechaD(),ok:addM(ymOf(today()),-1)}]],'Fechamento visto.')},lemimp(){abreImp()},presim(){const t=S.tx[d.id];if(t?.vs?.[d.k])commit(precoNovo(t,d.k),`${t.desc}: ${fmt(t.vs[d.k])} de ${mLow(d.k)} em diante.`)},prenao(){const t=S.tx[d.id];if(t)commit([['tx',t.id,{...t,okv:d.k}]],'Certo, vale só para este mês.')},lemfat(){const D=lemD();commit([['bud','_avisos',{...D,l:{...D.l,[uid()]:{...FATURA,de:today()}}}]],'Pronto. Toda sexta eu lembro da fatura.')},lemok(){const D=lemD(),x=D.l?.[d.id];if(x)commit([['bud','_avisos',{...D,l:{...D.l,[d.id]:{...x,ok:d.v}}}]],'Feito.')},tdad(){open('tdad')},tnovo(){open('t'+d.v)},tpl(){const p=trab().pl?.[d.id];if(p)open('t'+p.t,{id:d.id})},
   goal(){open('goal',{id:d.id})},gmov(){open('gmov',{id:d.id,k:d.k,v:d.v})},quick(){quick(d.id)},hist(){hist(d.id,d.m||ym)},
   dx(){const t=S.tx[d.id];if(!t)return;if(t.rep)open('dx',{id:d.id,k:d.k,m:d.m});else commit([['tx',t.id,null]],'Excluído.')},
   conf(){confAcc=d.id;confTxt='';confVal=null;render();$('cf').scrollIntoView({block:'start'});$('cfv').focus({preventScroll:true})},sug(){aplicar(+d.v)},ajuste(){lancarAjuste()},
