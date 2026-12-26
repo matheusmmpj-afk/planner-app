@@ -39,6 +39,7 @@ c=open('docs/cloud.js',encoding='utf8').read()
 c,n=re.subn(r'(function [\w$]+\((\w+),(\w+)\)\{)(let (\w+)=Math\.min\(\2\.length,\3\.length\);for\(let (\w+)=0;\6<\5;\6\+\+\)\{let \w+=\2\.charAt\(\6\))',r'\1if(\2===\3)return 0;\4',c)
 assert n==1,'compareUtf8Strings do Firestore mudou: conferir';W('cloud.js',c)
 shutil.copy('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2','docs/jakarta.woff2')
+for n in('pdf.min.mjs','pdf.worker.min.mjs'):shutil.copy('node_modules/pdfjs-dist/legacy/build/'+n,'docs/'+n) # leitor de PDF, baixado só ao importar uma fatura em PDF
 shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
 csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 W('index.html',f'''<!DOCTYPE html>

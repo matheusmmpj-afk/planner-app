@@ -173,6 +173,9 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 .pvd{display:grid;gap:2px;justify-items:start;margin:12px 0 4px}.pvd .fit{width:100%}.pvd .fit b{font-size:min(28px,calc(100cqi/var(--n)));font-weight:800;letter-spacing:-.03em;line-height:1.2}.pvd .lb{font-size:14px;letter-spacing:0;text-transform:none}.pvd small{font-size:14px;color:var(--mut);line-height:1.4}.pvd .btn{margin-top:10px}.pvd+.pvb{margin-top:12px}
 .cta{margin:4px 0 12px}.ctl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font-size:14.5px}.ctl.tt{font-weight:700;padding:11px 0 5px}.ctl.tt+.ctl.tt{border-top:1px solid var(--line);margin-top:5px}.ctl.it+.ctl.tt{border-top:1px solid var(--line);margin-top:6px}.ctl.grn b{color:var(--grn)}.ctl.red b{color:var(--red)}.ctl.fim{font-size:16px}
 .ctl.it{min-height:44px;padding:3px 0 3px 12px}.ctl.it b{font-weight:600}.ctl.it small{display:block;color:var(--mut);font-size:12.5px}
+/* fatura em PDF */
+.pdfi{display:flex;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--wa);color:var(--wat);font-size:14.5px;line-height:1.45}.pdfi.ok{background:var(--soft);color:var(--ink)}.pdfi .i{width:18px;height:18px;margin-top:2px}.pdfi.ok .i{color:var(--grn)}.pdfi .lk{color:inherit;text-decoration:underline;display:block}
+.ipw{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:end;margin-top:16px}.ipw .cap{grid-column:1/-1;margin:0}
 /* pendências: borda e título em vermelho */
 .alr.alr{border:1.5px solid var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card));color:var(--ink)}.sec.alr h2{color:var(--red)}
 .bd.pc.alr{min-height:46px;padding:2px 14px;gap:8px}.bd.pc.alr>span{flex:1 1 0}.bd.pc.alr button{padding:0}.bd.pc.alr .i,.bd.pc.alr button{color:var(--red)}.bd.pc.alr button{font-weight:700}
