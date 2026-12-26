@@ -654,6 +654,8 @@ input[aria-invalid],.vi:has([aria-invalid]),label:has(>[aria-invalid]) .cpk{bord
 .ir .de,.ir .ca,.ir .cm,.ir small{grid-column:2/-1}
 .ir .cm.tem{border-color:var(--grn);font-weight:650}
 .ir .iv{text-align:end}
+.pcb,.pce{grid-column:2/-1}.pcb{justify-self:start;justify-content:flex-start;min-height:40px}.pcb .i{width:17px;height:17px}
+.pce{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border-radius:14px;background:var(--soft)}.pce label{margin:0}.pce input{text-align:center}.pce .cap,.pce .acts{grid-column:1/-1;margin:0}
 @media(max-width:700px){.ir{grid-template-columns:34px minmax(0,1fr) 98px}.ir input[type=date],.ir .iv{padding-inline:8px;font-size:15px}.ir input[type=date]::-webkit-calendar-picker-indicator{margin-inline-start:0;padding:0}}
 .ir small{color:var(--mut);font-size:13px}
 .hid .iv{-webkit-text-security:disc}
@@ -670,7 +672,7 @@ input[aria-invalid],.vi:has([aria-invalid]),label:has(>[aria-invalid]) .cpk{bord
 .ir{grid-template-columns:34px 156px minmax(0,1.5fr) minmax(0,1.1fr) 130px;padding:10px 0}
 .ir .de{grid-column:3;grid-row:1}
 .ir .ca{grid-column:4;grid-row:1}
-.ir .iv{grid-column:5;grid-row:1}}
+.ir .iv{grid-column:5;grid-row:1}.pcb,.pce{grid-column:3/-1}.pce{max-width:460px}}
 /* avisos e carregamento */
 #msg{margin:18px 28px 0;padding:13px 17px;border-radius:14px;font-weight:600;background:var(--al);color:var(--alt)}
 #msg.big{background:none;color:var(--ink);padding:0;display:grid;gap:16px;text-align:center}
@@ -681,6 +683,8 @@ input[aria-invalid],.vi:has([aria-invalid]),label:has(>[aria-invalid]) .cpk{bord
 .sk i:last-child{grid-column:1/-1;height:300px}
 @keyframes sk{to{opacity:.55}}
 #toast span{flex:1}
+/* conferindo uma importação, o aviso fica acima da barra com o botão Importar */
+body:has(#ibar) #toast{bottom:108px}@media(max-width:760px){body:has(#ibar) #toast{bottom:calc(200px + var(--sab))}}
 @media(max-width:1180px){.sk{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sk i:nth-child(5){grid-column:1/-1;order:-1}}
 @media(max-width:760px){#msg{margin:16px 16px 0}
