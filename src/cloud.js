@@ -4,7 +4,7 @@ import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthSt
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=75;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=76;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -260,8 +260,10 @@ async function agSync(auto){
 if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 
 /* ---------- abertura ----------
-   Fica até os dados ou a tela de entrada aparecerem. O mínimo, contado desde o começo da página, só deixa o visto terminar. */
-{const a=$('abre'),pronto=()=>$('msg')?.hidden||!$('entra').hidden;let foi=false;
+   Fica até os dados ou a tela de entrada aparecerem. O mínimo, contado desde o começo da página, só deixa o visto terminar.
+   Ao recarregar não aparece: antes.js marca a página com .re. */
+{const re=document.documentElement.classList.contains('re');if(re)$('abre')?.remove();
+  const a=$('abre'),pronto=()=>$('msg')?.hidden||!$('entra').hidden;let foi=false;
   const sai=()=>{if(foi)return;foi=true;ob.disconnect();a.classList.add('vai');setTimeout(()=>{a.remove();cor()},260)};
   const olha=()=>{if(pronto())setTimeout(sai,Math.max(0,700-performance.now()))},ob=new MutationObserver(olha);
   if(a){for(const i of['msg','entra'])if($(i))ob.observe($(i),{attributes:true,attributeFilter:['hidden']});setTimeout(sai,6000);queueMicrotask(olha)}}

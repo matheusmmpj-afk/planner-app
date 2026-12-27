@@ -42,7 +42,7 @@ shutil.copy('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jaka
 for n in('pdf.min.mjs','pdf.worker.min.mjs'):shutil.copy('node_modules/pdfjs-dist/legacy/build/'+n,'docs/'+n) # leitor de PDF, baixado só ao importar uma fatura em PDF
 os.makedirs('docs/ocr',exist_ok=True)
 for n in('tesseract.js/dist/tesseract.esm.min.js','tesseract.js/dist/worker.min.js','tesseract.js-core/tesseract-core-simd-lstm.wasm.js','@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz'):shutil.copy('node_modules/'+n,'docs/ocr/') # leitor de imagem, só para fatura que vem como foto
-shutil.copy('src/config.js','docs/config.js');W('.nojekyll','')
+shutil.copy('src/config.js','docs/config.js');shutil.copy('src/antes.js','docs/antes.js');W('.nojekyll','')
 csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 W('index.html',f'''<!DOCTYPE html>
 <html lang="pt-BR">
@@ -58,6 +58,7 @@ W('index.html',f'''<!DOCTYPE html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script src="antes.js"></script>
 <link rel="stylesheet" href="app.css">
 <script src="config.js" defer></script>
 <script src="cloud.js" defer></script>
@@ -74,7 +75,7 @@ W('index.html',f'''<!DOCTYPE html>
 ATALHOS=[('novo','Novo lançamento'),('voz','Falar um gasto'),('importar','Importar fatura')]
 W('manifest.webmanifest',json.dumps({"id":"./","name":"Finvisto","short_name":"Finvisto","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#073b32","theme_color":"#1c1f22","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],"shortcuts":[{"name":n,"short_name":n,"url":"./?abre="+v,"icons":[{"src":f"at-{v}.png","sizes":"192x192","type":"image/png","purpose":p}for p in("any","maskable")]}for v,n in ATALHOS]},indent=1))
 for n in('icon-192','icon-512','icon-mask','badge','at-novo','at-voz','at-importar'):shutil.copy(f'src/{n}.png',f'docs/{n}.png')
-F=['index.html','app.css','app.js','cloud.js','config.js','jakarta.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
+F=['index.html','antes.js','app.css','app.js','cloud.js','config.js','jakarta.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('docs/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
 const V='planner-{v}',F={json.dumps(['./']+F[1:])};
