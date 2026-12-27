@@ -2488,7 +2488,15 @@ $('dlg').addEventListener('close',()=>{VOZ?.abort();if(!$('dlg').open){if(!form?
 
 /* ---------- início ---------- */
 const say=t=>{$('msg').hidden=!t;$('msg').className=loaded?'':'big';$('msg').firstElementChild.textContent=t};
+// Ao recarregar (puxar para atualizar, F5, versão nova), volta à mesma tela. Fica só nesta janela e não guarda nenhum valor.
+const ONDE='tela';let rolar=0;
+addEventListener('pagehide',()=>{if(loaded)try{sessionStorage.setItem(ONDE,JSON.stringify({view,ym,flt,selCard,selGoal,mode,edt,antesFat,y:Math.round(scrollY),t:Date.now()}))}catch{}});
+function ondeEstava(){
+  try{const s=JSON.parse(sessionStorage.getItem(ONDE));sessionStorage.removeItem(ONDE);
+    if(!s||abrir||performance.getEntriesByType('navigation')[0]?.type!=='reload'||Date.now()-s.t>36e5||!/^\d{4}-\d\d$/.test(s.ym))return null;
+    if(['lim','pla','emp','car','von','dic'].includes(s.edt))edt=s.edt;antesFat=Array.isArray(s.antesFat)?s.antesFat:null;rolar=+s.y||0;return{...s,q:''}}catch{return null}}
 async function start(st){
+  st=st?.ym?st:ondeEstava();
   if(st?.ym){({view,ym,flt,q,selCard}=st);mode=st.mode==='y'?'y':'m';selGoal=st.selGoal||'';if(st.sim)sim={...sim,...st.sim};
     if(view==='plan')view='cofres';if(!Object.hasOwn(V,view))view='inicio';if(!FLT.some(f=>f[0]===flt))flt='tudo';imp=st.imp||null}
   render();
@@ -2511,7 +2519,7 @@ async function start(st){
   COLS.forEach(c=>db.collection(c).onSnapshot(s=>{
     const n={};s.docs.forEach(d=>n[d.id]={...d.data(),id:d.id});S[c]=n;
     if(!s.metadata?.fromCache)got.add(c);
-    if(got.size===COLS.length){ready=loaded=true;clearTimeout(tm);say('');if(!quiet)render();resume()}
+    if(got.size===COLS.length){ready=loaded=true;clearTimeout(tm);say('');if(!quiet)render();if(rolar){const y=rolar;rolar=0;scrollTo(0,y)}resume()}
   },()=>{clearTimeout(tm);ready=false;say('Perdi a conexão com seus dados. Recarregue a página para continuar.')}))}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>{let f=null;if(form&&(!form.inl||form.dirty||form.a.id)){const vals={};host().querySelectorAll('input,select,textarea').forEach(e=>vals[e.id]=/checkbox|radio/.test(e.type)?e.checked:e.value);f={kind:form.kind,a:form.a,vals}}return{view,ym,flt,q,selCard,mode,selGoal,sim,form:f,imp:impState()}});
