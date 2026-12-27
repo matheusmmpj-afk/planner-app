@@ -5,7 +5,7 @@ tx:{...T('Luz','2026-12-15',15000,{rep:'m',ov:{}}),...T('Agua','2026-12-20',7000
 const t=s=>p.innerText(s),y=s=>p.locator(s).first().evaluate(e=>e.getBoundingClientRect().top+scrollY),ab=k=>p.$eval(`[data-k="d-${k}"]`,e=>e.open);
 let j=await t('#ja');ok('vencidas e próximas',/Contas vencidas/.test(j)&&/2 vencidas, R\$\s220,00. Mais R\$\s100,00 em até 7 dias/.test(j),j);ok('conta distante fica fora',!/Longe/.test(j));
 ok('ordem: vencidas, saldo, previsão, blocos',await y('#ja')<await y('.ks')&&await y('.ks')<await y('#prev')&&await y('#prev')<await y('.dbs'));
-ok('tudo recolhido no celular',await p.$$eval('.dob',l=>l.length===9&&l.every(e=>!e.open)),await p.$$eval('.dob',l=>l.length));const H=await p.evaluate(()=>document.querySelector('#main').scrollHeight);ok('página curta',H<2900,H);console.log('altura',H);
+ok('tudo recolhido no celular',await p.$$eval('.dob',l=>l.length===8&&l.every(e=>!e.open)),await p.$$eval('.dob',l=>l.length));const H=await p.evaluate(()=>document.querySelector('#main').scrollHeight);ok('página curta',H<2900,H);console.log('altura',H);
 ok('valor por dia continua à vista',/Livre por dia/i.test(await t('#prev')),await t('#prev'));ok('números no bloco fechado',/Seus cartões\s*R\$\s300,00/.test(await t('.dbs')),await t('.dbs'));
 await p.evaluate(()=>document.querySelector('.bn').style.visibility='hidden');await p.screenshot({path:__dirname+'/saida/ini1.png',fullPage:true});
 await p.click('[data-k="d-saldo"]>summary');await p.waitForSelector('#saldo svg');ok('gráfico desenha ao abrir',await p.$eval('#saldo svg',e=>e.clientWidth>200));await p.screenshot({path:__dirname+'/saida/ini2.png',fullPage:true});

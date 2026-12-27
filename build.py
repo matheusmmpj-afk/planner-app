@@ -94,7 +94,7 @@ async function avisa(){{
   for(const[i,[p,l,tit]]of G.entries()){{if(!l.length)continue;foi++;const e=l.some(x=>x.e);
     await self.registration.showNotification(tit,{{body:l.map(x=>x.t).join(', ')+(e?'. Toque para confirmar o valor.':''),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'}});
     for(const x of l)E[p+x.k]=x.d}}
-  for(const x of L)if(x.l&&x.d===hj&&!E['l'+x.k]){{foi++;await self.registration.showNotification('Lembrete',{{body:x.t,icon:'icon-192.png',badge:'badge.png',tag:'lem-'+x.k,data:{{abre:x.v}},lang:'pt-BR'}});E['l'+x.k]=x.d}}
+  for(const x of L)if(x.l&&x.d===hj&&!E['l'+x.k]){{foi++;await self.registration.showNotification(x.n||'Lembrete',{{body:x.t,icon:'icon-192.png',badge:'badge.png',tag:'lem-'+x.k,data:{{abre:x.v}},lang:'pt-BR'}});E['l'+x.k]=x.d}}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E);return foi}}
 self.addEventListener('periodicsync',e=>{{if(e.tag==='vencimentos')e.waitUntil(avisa())}});
 // Envio diário: chega vazio, só para acordar. O navegador exige mostrar algo a cada envio; sem conta para avisar, sai um aviso sem som.

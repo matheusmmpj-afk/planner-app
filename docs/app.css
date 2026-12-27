@@ -181,6 +181,9 @@ button.mc:hover,.mc:has(button):hover{border-color:color-mix(in srgb,var(--c) 65
 /* Fechamento do mês */
 .fch{border-top:4px solid var(--acc)}.fch .bx.tot{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}.fch .bx.tot>div{background:none;border:0;padding:0}.fch .bx.tot>:last-child{grid-column:auto}.fch .bx.tot .lb{font-size:12px}
 .fcl{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}.fcl li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:14.5px;line-height:1.45}.fcl .i{width:18px;height:18px;margin-top:2px}.fcl .i.red{color:var(--red)}.fcl .i.grn{color:var(--grn)}.fcl .i.ora{color:var(--ora)}.fch .acts{margin-top:16px}
+/* Resumo da semana */
+@media(max-width:374px){.dob>summary{gap:7px;padding:6px 14px;font-size:15px}.dob>summary span{font-size:13.5px}}
+.dob{scroll-margin-top:80px}.smr h3{display:flex;justify-content:space-between;gap:12px;margin:18px 0 2px;font-size:15.5px;font-weight:700}.smr h3 b{white-space:nowrap}.smr>.cap{margin:4px 0 0}.smm{display:grid;gap:12px;margin-top:8px}.smm>div{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:14.5px}.smm .bar{grid-column:1/-1;grid-row:2}.smm small{grid-column:1/-1;color:var(--mut)}
 /* Assinaturas */
 @media(max-width:760px){.ro.ask>.x{flex-basis:100%}.ro.ask>.btn{flex:1}}.asn .ro .y{text-align:right}.asn .ro .y small{display:block;color:var(--mut);font-size:12.5px}.asn .ro .ib{flex:none;color:var(--mut)}.asn{margin-top:10px}@media(max-width:760px){.asn .ro .nm{gap:10px}.asn .ro .y small{max-width:96px;margin-left:auto}}
 /* Onde economizar */

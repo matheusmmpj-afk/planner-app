@@ -1,5 +1,5 @@
 // Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
-const V='planner-2e2bb7ee71',F=["./", "app.css", "app.js", "cloud.js", "config.js", "jakarta.woff2", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const V='planner-ae82c0a65c',F=["./", "app.css", "app.js", "cloud.js", "config.js", "jakarta.woff2", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='atualiza')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('planner-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
@@ -16,7 +16,7 @@ async function avisa(){
   for(const[i,[p,l,tit]]of G.entries()){if(!l.length)continue;foi++;const e=l.some(x=>x.e);
     await self.registration.showNotification(tit,{body:l.map(x=>x.t).join(', ')+(e?'. Toque para confirmar o valor.':''),icon:'icon-192.png',badge:'badge.png',tag:'venc-'+hj+'-'+i,lang:'pt-BR'});
     for(const x of l)E[p+x.k]=x.d}
-  for(const x of L)if(x.l&&x.d===hj&&!E['l'+x.k]){foi++;await self.registration.showNotification('Lembrete',{body:x.t,icon:'icon-192.png',badge:'badge.png',tag:'lem-'+x.k,data:{abre:x.v},lang:'pt-BR'});E['l'+x.k]=x.d}
+  for(const x of L)if(x.l&&x.d===hj&&!E['l'+x.k]){foi++;await self.registration.showNotification(x.n||'Lembrete',{body:x.t,icon:'icon-192.png',badge:'badge.png',tag:'lem-'+x.k,data:{abre:x.v},lang:'pt-BR'});E['l'+x.k]=x.d}
   for(const k in E)if(E[k]<dia(-10))delete E[k];await poe('./__enviados',E);return foi}
 self.addEventListener('periodicsync',e=>{if(e.tag==='vencimentos')e.waitUntil(avisa())});
 // Envio diário: chega vazio, só para acordar. O navegador exige mostrar algo a cada envio; sem conta para avisar, sai um aviso sem som.
