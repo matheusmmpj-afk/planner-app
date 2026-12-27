@@ -1645,7 +1645,7 @@ function shell(){
 // seletor do botão em foco, para devolver o foco depois que a página é redesenhada
 const keyOf=e=>e?.dataset?.a?`[data-a="${e.dataset.a}"]`+['v','id','c','m'].filter(k=>e.dataset[k]&&!(e.dataset.a==='ym'&&e.dataset.v&&k==='m')).map(k=>`[data-${k}="${CSS.escape(e.dataset[k])}"]`).join(''):'';
 const refocus=k=>{if(k&&document.activeElement===document.body)[...document.querySelectorAll(k)].find(e=>e.offsetParent)?.focus({preventScroll:true})};
-const LIVRES='#se_co,#se_re,#q,#simd,#simv,#simn,#simb,#cfa,#cfv,#buy,#mcat'; // campos soltos na página que mantêm o foco
+const LIVRES='#se_adv,#se_adt,#se_co,#se_re,#q,#simd,#simv,#simn,#simb,#cfa,#cfv,#buy,#mcat'; // campos soltos na página que mantêm o foco
 function render(an){
   const act=document.activeElement,fi=act?.matches?.(LIVRES)?act.id:'',sel=fi&&/^(text|search)$/.test(act.type)?act.selectionStart:-1,key=keyOf(act);
   const op=[...document.querySelectorAll('#main details[open]')].map(d=>d.dataset.k),px=document.querySelector('#main .car')?.scrollLeft;
@@ -1903,7 +1903,8 @@ function trabTela(){
   const D=trab(),per=D.per,td=today(),dados=btn('tdad',per?'Mudar':'Informar meus dados',per?'lk':'btn pri');
   if(!per)return`<section class="sec">${vaz('wal','Informe seu salário bruto e o Finvisto calcula o líquido das férias, do 13º e da PLR, e já coloca na previsão.',dados)}</section>`;
   const{L,red}=calcTrab(D),val=x=>{const t=S.tx[cltId(x)];return t?valM(t,ymOf(t.date)):x.val},P=Object.entries(D.pl||{}).sort((a,b)=>(L.find(x=>x.pid===a[0])?.date||'')<(L.find(x=>x.pid===b[0])?.date||'')?-1:1),fut=L.filter(x=>S.tx[cltId(x)]&&!S.tx[cltId(x)].paid);
-  const y0=+td.slice(0,4),so=salEm(addM(ymOf(td),1)),q=so&&D.sl?.[so.id+'|'+so.key],no=so&&(q?q.de??S.tx[so.id].val:so.val),li=liqSal(per.sal,per.dep,y0)-(per.desc||0),longe=no&&Math.abs(no-li)>no*.05;
+  const y0=+td.slice(0,4),so=salEm(addM(ymOf(td),1)),q=so&&D.sl?.[so.id+'|'+so.key],no=so&&(q?q.de??S.tx[so.id].val:so.val),li=liqSal(per.sal,per.dep,y0)-(per.desc||0),outros=so?Object.values(S.tx).filter(t=>t.type==='r'&&t.rep==='m'&&t.cat==='salario'&&t.id!==so.id).map(t=>occ(t,addM(ymOf(td),1))).filter(Boolean):[],nt=no+sum(outros,o=>o.val),
+    longe=no&&Math.min(Math.abs(no-li),Math.abs(nt-li))>no*.05; // o salário pode vir em dois pagamentos, com adiantamento
   const parc=x=>{const t=S.tx[cltId(x)];return`<div class="ro">${cem(x.cat)}<span class="x"><strong>${esc(x.desc)}</strong><small>${dl(t?.date||x.date)}${t?t.paid?', recebido':naMao(t)?', valor confirmado por você':', estimado':', já passou e não foi lançado'}</small></span><b class="${t?'grn':'mut'}">${fmt(val(x))}</b></div>`};
   return`${fut.length?bx([['Ainda vai entrar',sum(fut,val),'grn',pl(fut.length,'recebimento','recebimentos')]]):''}
   ${P.map(([pid,p])=>{const l=L.filter(x=>x.pid===pid),c=p.t==='fer'?calcFerias(p,per):null;return`<section class="sec tb">${hd(plNome(p),p.t==='fer'?`${p.dias} dias de descanso${p.ven?` e ${p.ven} vendidos`:''}, volta em ${dmy(addD(p.ini,p.dias))}`:p.t==='dec'?MODO[p.modo]+(p.meses<12?`, ${pl(p.meses,'mês','meses')} no ano`:''):p.n===2?'Duas parcelas':'Uma parcela',btn('tpl','Editar','lk',`data-id="${esc(pid)}"`))}<div class="lst">${l.map(parc).join('')}</div>
@@ -1911,7 +1912,7 @@ function trabTela(){
     <details data-k="t-${esc(pid)}"><summary>${ic('d','cv1')}Como calculei</summary>${l.map(x=>`${l.length>1?`<h3>${esc(x.desc)}</h3>`:''}<div class="ac2">${x.det.map(([n,v])=>`<div><span>${esc(n)}</span><b>${v<0?'−'+fmt(-v):fmt(v)}</b></div>`).join('')}<div><span><strong>Líquido</strong></span><b>${fmt(x.val)}</b></div></div>`).join('')}</details></section>`}).join('')}
   <section class="sec">${hd('Adicionar','O líquido entra sozinho nos recebimentos, como valor estimado')}<div class="acts">${btn('tnovo',ic('plus')+'Férias','btn','data-v="fer"')}${btn('tnovo',ic('plus')+'13º salário','btn','data-v="dec"')}${btn('tnovo',ic('plus')+'PLR','btn','data-v="plr"')}</div></section>
   <section class="sec">${hd('Seus dados de trabalho','',dados)}${bx([['Salário bruto',per.sal],['Líquido calculado',li,'grn',per.desc?'com seus descontos fixos':''],['Dependentes',''+per.dep],['Descontos fixos',per.desc||0]])}
-  ${!so?`<div class="bd">${ic('al')}<span>Não achei seu salário lançado como fixo. Sem ele, a previsão não desconta o salário menor depois das férias.</span></div>`:longe?`<div class="bd">${ic('al')}<span>No app seu salário está em ${fmt(no)}, e pela conta seria ${fmt(li)}. Confira o bruto, os dependentes e os descontos.</span></div>`:''}
+  ${!so?`<div class="bd">${ic('al')}<span>Não achei seu salário lançado como fixo. Sem ele, a previsão não desconta o salário menor depois das férias.</span></div>`:longe?`<div class="bd">${ic('al')}<span>No app seu salário está em ${fmt(nt)}${outros.length?`, somando ${pl(outros.length+1,'pagamento','pagamentos')}`:''}, e pela conta seria ${fmt(li)}. Confira o bruto, os dependentes e os descontos.</span></div>`:''}
   <p class="cap">Usa as tabelas de INSS e imposto de renda de 2026${P.some(([,p])=>semTab(p.ano||(p.ini||p.d2||p.d1).slice(0,4)))?', também para o que cai em 2027, porque as novas costumam sair em janeiro':''}. É uma estimativa: horas extras, faltas, pensão e acordos da empresa mudam o valor. O holerite é quem manda.</p></section>`}
 // lê o formulário aberto: devolve o plano ou {err,id}
 function lerTrab(kind){
@@ -2167,27 +2168,34 @@ function antTela(){
     <div class="efj"><span>${g.q?`Pelo valor de ${fmt(g.q)} informado em ${dm(g.em)}.`:'Pela taxa que você informou.'} O banco dá o número exato.</span>${b('Mudar')}</div>${propTela(t,F,hj,g.j)}</div>`}).join('')}</section>`}
 /* E se eu fizer isso: o mesmo plano, com e sem as opções ligadas. Fica só na memória; nada é lançado.
    Troca: vale da primeira parcela daqui a 30 dias ou mais, porque a mudança leva tempo. Pausa: adia as próximas parcelas da conta. */
-const se={tr:0,trp:'',pa:0,pas:'',pn:'1',co:'',re:''};
+const se={tr:0,trp:'',pa:0,pas:'',pn:'1',co:'',re:'',ad:0,adv:'',adt:'',add:''};
+// adiantamento de salário: entra no dia e sai, com a taxa, do próximo salário
+function seAd(){
+  const v=se.ad?seN(se.adv):0,d=se.add,td=today();if(!v||!/^\d{4}-\d\d-\d\d$/.test(d)||d<=td)return null;let s=null;
+  for(let i=0;i<3&&!s;i++)s=month(addM(ymOf(d),i)).filter(o=>o.type==='r'&&o.rep==='m'&&o.date>d).sort((a,b)=>b.val-a.val)[0]; // o maior do mês é o pagamento principal
+  if(!s)return null;const tx=seN(se.adt),n=days(d,s.date);return{v,d,tx,s:s.date,j:(Math.pow(1+tx/v,30/n)-1)*100,n}}
 const seN=s=>{const v=s?parse(s):0;return v>0?v:0};
 function seProp(){const td=today();return antL().flatMap(({t,F})=>{const g=antR(t);return g?propL(t,F,g.q&&g.em===td?g.q:antV(F,td,g.j),g.j).map(x=>({x,t,F})):[]})}
 function seAj(fim){
   const td=today(),A={tira:[],poe:[],ent:[],corte:seN(se.co)},P=seProp(),p=se.tr&&(P.find(q=>q.x.id===se.trp)||P[0]),L=antL();
   if(p){const ini=p.F.filter(o=>o.d>=addD(td,30));A.tira.push(...ini);if(ini.length){const d0=ini[0].d;for(let i=0;i<p.x.n;i++)A.poe.push({d:dateIn(addM(ymOf(d0),i),+d0.slice(8)),v:p.x.p});if(p.x.e)A.ent.push({d:d0,v:p.x.e})}}
   const q=se.pa&&(L.find(x=>x.t.id===se.pas)||L.at(-1));if(q)A.tira.push(...q.F.filter(o=>o.d>td&&!A.tira.includes(o)&&!(p&&p.t.id===q.t.id&&A.tira.some(x=>x.d===o.d))).slice(0,+se.pn));
+  const ad=seAd();if(ad){A.ent.push({d:ad.d,v:ad.v});A.poe.push({d:ad.s,v:ad.v+ad.tx})}
   const re=seN(se.re),fx=Object.values(S.tx).some(t=>t.type==='r'&&t.rep==='m');if(re)for(let m=ymOf(td);m<=fim;m=addM(m,1)){const s=month(m).filter(o=>o.type==='r'&&o.rep==='m').sort((a,b)=>b.val-a.val)[0],d=s?s.date:fx?'':dateIn(m,31);if(d>td)A.ent.push({d,v:re})}
   return A}
-const seOn=()=>!!(se.tr&&seProp().length||se.pa&&antL().length||seN(se.co)||seN(se.re));
+const seOn=()=>!!(se.tr&&seProp().length||se.pa&&antL().length||seN(se.co)||seN(se.re)||seAd());
 function seRes(){
-  const B=efPlanoMes();if(!seOn())return'<p class="efs">Ligue uma opção para ver o que muda.</p>';
+  const B=efPlanoMes(),ad=seAd();if(!seOn())return`<p class="efs">${se.ad?'Informe o valor e o dia do adiantamento, de amanhã em diante.':'Ligue uma opção para ver o que muda.'}</p>`;
   const N=efPlanoMes(B.L.length,seAj(B.fim)),v=x=>(x<0?'− ':'')+fmt(Math.abs(x)),sai=B.L.filter((x,i)=>x.c<0&&N.L[i].c>=0).map(x=>mLow(x.m)),ent=B.L.filter((x,i)=>x.c>=0&&N.L[i].c<0).map(x=>mLow(x.m)),b=B.pior.c,n=N.pior.c,e=a=>a.length>1?a.slice(0,-1).join(', ')+' e '+a.at(-1):a[0];
   return`<div class="efd"><b>${n>=0?b<0?'Assim fecha sem faltar em nenhum dia.':'Continua sem faltar em nenhum dia.':`Ainda faltam ${fmt(-n)} no pior dia, ${dm(N.pior.d)}.`}</b> ${n<0&&b<0?`Sem isso, seriam ${fmt(-b)}.`:b<0?`Sem isso, faltariam ${fmt(-b)}.`:''}${sai.length?` ${sai.length>1?'Saem':'Sai'} do vermelho: ${e(sai)}.`:''}${ent.length?` ${ent.length>1?'Entram':'Entra'} no vermelho: ${e(ent)}.`:''}</div>
-  <details class="mm" data-k="ser"><summary>${ic('d','cv1')}Comparar mês a mês</summary>${B.L.map((x,i)=>efL(cap1(monthYear(x.m)),`<span class="${N.L[i].c<0?'red':'grn'}">${v(N.L[i].c)}</span>`,`Sem mudar nada: ${v(x.c)}`)).join('')}</details>`}
+  ${ad?`<p class="efs">O adiantamento sai do salário de ${dm(ad.s)}: ${fmt(ad.v+ad.tx)} a menos.${ad.tx?` A taxa equivale a juros de cerca de ${pct(ad.j)} ao mês.`:''}</p>`:''}<details class="mm" data-k="ser"><summary>${ic('d','cv1')}Comparar mês a mês</summary>${B.L.map((x,i)=>efL(cap1(monthYear(x.m)),`<span class="${N.L[i].c<0?'red':'grn'}">${v(N.L[i].c)}</span>`,`Sem mudar nada: ${v(x.c)}`)).join('')}</details>`}
 const rese=()=>{const o=document.querySelector('#ser details')?.open;$('ser').innerHTML=seRes();if(o)document.querySelector('#ser details')?.setAttribute('open','')};
 function seTela(){
   if(!live('acc').length)return'';const P=seProp(),L=antL(),c=(k,l,s)=>`<label class="ck"><input type="checkbox" id="se_${k}" ${se[k]?'checked':''}><span>${l}<small>${s}</small></span></label>`,m=(k,l,s)=>`<label>${l}<span class="vi"><em>R$</em><input id="se_${k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(se[k])}"></span><small class="cap">${s}</small></label>`;
   return`<section class="sec" id="ese">${hd('E se eu fizer isso?','Ligue as opções e veja quais meses saem do vermelho. Nada é lançado')}
   ${P.length?c('tr','Trocar o empréstimo','Conta a parcela nova daqui a 30 dias ou mais, porque a troca leva tempo.')+(se.tr?`<select id="se_trp" aria-label="Proposta">${P.map(q=>opt(q.x.id,`${q.x.t}: ${q.x.n} de ${fmt(q.x.p)}`,se.trp)).join('')}</select>`:''):L.length?`<div class="efj"><span>Para simular a troca do empréstimo, anote uma proposta.</span>${btn('edt','Anotar','lk','data-v="emp" aria-label="Anotar proposta de empréstimo"')}</div>`:''}
   ${L.length?c('pa','Pausar parcelas','O valor não some: volta depois, com juros. Combine com o banco antes.')+(se.pa?`<div class="f2"><select id="se_pas" aria-label="Qual conta">${L.slice().reverse().map(x=>opt(x.t.id,x.t.desc,se.pas||L.at(-1).t.id)).join('')}</select><select id="se_pn" aria-label="Quantas parcelas">${[1,2,3].map(n=>opt(''+n,pl(n,'parcela','parcelas'),se.pn)).join('')}</select></div>`:''):''}
+  ${c('ad','Adiantar salário','Uma vez. Não é renda a mais: sai do salário seguinte, com a taxa.')}${se.ad?`<div class="f2 set">${m('adv','Valor','Além do que já está lançado')}${m('adt','Taxa','Se a empresa cobrar')}</div><label>Dia em que cai<input id="se_add" type="date" min="${addD(today(),1)}" value="${esc(se.add)}"></label>`:''}
   <div class="f2 set">${m('co','Cortar por mês','Nas contas ou no dia a dia')}${m('re','Renda a mais','Por mês, já líquida')}</div>
   <div id="ser" role="status">${seRes()}</div></section>`}
 const efPlaTela=()=>live('acc').length?efMesTela()+seTela():`<section class="sec">${vaz('home','Cadastre sua conta com o saldo para eu montar o plano mês a mês.',btn('acc','Cadastrar conta','btn pri'))}</section>`;
@@ -3267,7 +3275,7 @@ document.addEventListener('paste',e=>{const t=e.target;if(!deValor(t))return;e.p
   poeValor(t,Math.abs(v),v<0);t.dispatchEvent(new Event('input',{bubbles:true}))});
 for(const n of['input','change'])document.addEventListener(n,()=>somaJuros());
 document.addEventListener('input',e=>{const t=e.target,i=t.id;
-  if(i==='q'){q=t.value;$('list').innerHTML=lista()}else if(i==='simd'){sim.d=t.value;reSim()}else if(i==='simv'){sim.v=t.value;reSim()}else if(i==='se_co'||i==='se_re'){se[i.slice(3)]=t.value;rese()}else if(i==='simn'){sim.n=+t.value;reSim()}
+  if(i==='q'){q=t.value;$('list').innerHTML=lista()}else if(i==='simd'){sim.d=t.value;reSim()}else if(i==='simv'){sim.v=t.value;reSim()}else if(/^se_(co|re|adv|adt)$/.test(i)){se[i.slice(3)]=t.value;rese()}else if(i==='simn'){sim.n=+t.value;reSim()}
   else if(i==='cfv'){confTxt=t.value;if(confVal!==null){confVal=null;$('cfr').innerHTML=confRes()}}
   else if(t.dataset.f)impChange(e);else if(t.closest('#fh')&&form)form.dirty=true;
   if(i==='cpq')return cpBusca();if(i==='emq')return void($('eml').innerHTML=emjL(t.value,emjB?.value));
@@ -3275,7 +3283,7 @@ document.addEventListener('input',e=>{const t=e.target,i=t.id;
   if(i==='desc'&&form?.kind==='tx'&&t.closest('#dlg,#fh'))sugere()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('.im'))return impChange(e);
   if(t.dataset.g){const i=+t.dataset.g;CLS[i].cat=t.value;CLS[i].hand=1;espalha(CLS,i).forEach(k=>document.querySelector(`[data-g="${k}"]`).value=CLS[k].cat);return clsBar()}
-  if(/^se_(tr|pa)$/.test(t.id)){se[t.id.slice(3)]=t.checked?1:0;render();return $(t.id)?.focus({preventScroll:true})}if(/^se_(trp|pas|pn)$/.test(t.id)){se[t.id.slice(3)]=t.value;return rese()}if(t.id==='simb'){sim.by=t.value;return reSim()}if(t.id==='cfa'){confAcc=t.value;confTxt='';confVal=null;return render()}if(t.id==='mcat'){catMapa=t.value;selDay='';return render()}if(t.id==='buy'){if(t.value){buy=t.value;render()}return}
+  if(/^se_(tr|pa|ad)$/.test(t.id)){se[t.id.slice(3)]=t.checked?1:0;render();return $(t.id)?.focus({preventScroll:true})}if(/^se_(trp|pas|pn|add)$/.test(t.id)){se[t.id.slice(3)]=t.value;return rese()}if(t.id==='simb'){sim.by=t.value;return reSim()}if(t.id==='cfa'){confAcc=t.value;confTxt='';confVal=null;return render()}if(t.id==='mcat'){catMapa=t.value;selDay='';return render()}if(t.id==='buy'){if(t.value){buy=t.value;render()}return}
   if(!t.closest('#dlg,#fh'))return;if(form?.inl)form.dirty=true;if(form?.kind==='tx'){sync(t.id);if(t.id==='cat')$('catS').hidden=true;else if(/^ty/.test(t.id))sugere()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('#dlg,#fh'))save();else if(e.target.dataset.f==='conf')conferir()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.sbl input')){e.preventDefault();const l=e.target.closest('.sbl');if(l.querySelector('#nsn'))return l.querySelector('[data-a=subok]').click();const p=l.nextElementSibling;p?p.querySelector('.sn').focus():e.target.value.trim()&&subAdd();return}
