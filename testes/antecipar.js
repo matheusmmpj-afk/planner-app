@@ -22,8 +22,21 @@ ok('parcial paga menos e respeita a folga',await D("(()=>{const l=antL()[0],j=an
 // pela taxa
 await p.click('#ant [data-a=antq]');await w();await p.fill('#v','');await p.fill('#aj','2,5');await salva();ok('aceita juros ao mês',/2,5% ao mês/.test(await x())&&/Pela taxa que você informou/.test(await x()),await x());
 await p.click('#ant [data-a=antq]');await w();await p.fill('#aj','80');await salva();ok('recusa taxa absurda',/até 30%/.test(await x('#dlg')));await p.keyboard.press('Escape');await w();
+// propostas: hoje 10 de 300,00 (3.000,00) a 2,5% ao mês
+ok('convida a comparar',/Trocar por um mais barato/.test(await x())&&/Adicionar proposta/.test(await x()));
+const hj=await D("(()=>{const l=antL()[0];return antV(l.F,today(),2.5)})()"),nova=async(n,v,q,e)=>{await p.click('#ant [data-a=prp]:not([data-id])');await w();await p.fill('#name',n);await p.fill('#v',v);await p.fill('#pn',q);if(e)await p.fill('#pe',e);await salva()};
+await p.click('#ant [data-a=prp]');await w();ok('já vem com o prazo atual',await p.inputValue('#pn')==='10');await p.keyboard.press('Escape');await w();
+await nova('Banco Baixo','200,00','10');ok('recusa parcela que não paga o valor',/somam R\$ 2\.000,00, menos que/.test(await x('#dlg')),await x('#dlg'));await p.keyboard.press('Escape');await w();
+await nova('Banco Bom','280,00','10');t=await x();ok('mesmo prazo, mais barata',/Banco Bom 10 de R\$ 280,00\. Juros de cerca de [\d,]+% ao mês Vale a pena Economiza R\$ 200,00 no total\. A parcela cai R\$ 20,00 por mês\./.test(t),t);
+const pj=(await D("(()=>{const l=antL()[0];return propL(l.t,l.F,"+hj+",2.5)[0].J})()")),vb=[...Array(10)].reduce((s,_,i)=>s+28000/(1+pj/100)**(i+1),0);ok('juro da proposta confere',Math.abs(vb-hj)<2&&pj<2.5,pj+' '+vb+' '+hj);
+await nova('Banco Longo','200,00','20');t=await x();ok('parcela menor que sai mais cara',/Banco Longo .*Não compensa Você pagaria R\$ 1\.000,00 a mais no total\. A parcela cai R\$ 100,00 por mês\. Dura 10 meses a mais\./.test(t),t);
+await nova('Banco Curto','540,00','5');await nova('Banco Troco','330,00','10','400,00');t=await x();ok('dinheiro a mais entra na conta',/Banco Troco .*Economiza R\$ 100,00 no total\. A parcela sobe R\$ 30,00 por mês\. Inclui R\$ 400,00/.test(t),t);ok('uma só é a melhor e vem primeiro',(t.match(/Melhor juro/g)||[]).length===1&&t.indexOf('Melhor juro')<t.indexOf('Não compensa'),t);
+ok('ordena pelo juro',await D("(()=>{const l=antL()[0],L=propL(l.t,l.F,"+hj+",2.5).filter(x=>x.ok);return L.every((x,i)=>!i||L[i-1].J<=x.J)})()"));
+await tam(384,2600);await p.evaluate(()=>document.querySelector('#toast').style.visibility='hidden');await p.locator('#ant').screenshot({path:__dirname+'/saida/propostas.png'});await tam(384,832);
+await p.click('#ant [data-a=prp][data-id]:has-text("Longo")');await w();await p.fill('#v','160,00');await salva();ok('edita',/20 de R\$ 160,00/.test(await x()),await x());
+await p.click('#ant [data-a=prp][data-id]:has-text("Longo")');await w();await p.click('#dlg [data-a=del]');await w();if(await p.$('#dlg[open] [data-a=del]')){await p.click('#dlg [data-a=del]');await w()}ok('exclui',!/Banco Longo/.test(await x()),await x());
 // dividir a série não perde a taxa
-await D("(S.tx={...S.tx,Moto:{...S.tx.Moto,end:'2027-02'},M2:{...S.tx.Moto,id:'M2',prev:'Moto',date:'2027-03-10'}},render())");await w();ok('série dividida mantém a taxa',/2,5% ao mês/.test(await x()),await x());
-await p.click('[data-a=hide]');await w();ok('valores escondidos',!/R\$ ?\d|\d,\d\d/.test((await x())+(await x('#efm'))),await x());await p.click('[data-a=hide]');
+await D("(S.tx={...S.tx,Moto:{...S.tx.Moto,end:'2027-02'},M2:{...S.tx.Moto,id:'M2',prev:'Moto',date:'2027-03-10'}},render())");await w();ok('série dividida mantém a taxa e as propostas',/2,5% ao mês/.test(await x())&&/Banco Bom/.test(await x()),await x());
+await p.click('[data-a=hide]');await w();ok('valores escondidos',!/R\$ ?\d|\d,\d\d(?!\d*%)/.test((await x())+(await x('#efm'))),await x());await p.click('[data-a=hide]');
 for(const[a,b]of[[320,658],[1300,850]]){await tam(a,b);ok(a+' cabe',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#ant *')].every(e=>e.getBoundingClientRect().right<=document.querySelector('#ant').getBoundingClientRect().right+1)))}
 await D("(S.tx={Sal:S.tx.Sal},render())");await w();ok('sem empréstimo, some',!await p.$('#ant'));ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
