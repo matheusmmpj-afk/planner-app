@@ -896,11 +896,16 @@ function mediaE(t,k){
     x=x.mb?null:x.prev&&S.tx[x.prev]}
   const U=L.sort((a,b)=>a[0]<b[0]?1:-1).slice(0,3).map(l=>l[1]),n=U.length;if(n<3)U.push(t.val);
   return{n,v:Math.round(U.reduce((a,b)=>a+b,0)/U.length)}}
-const usaMed=t=>!!t.est&&t.rep==='m'&&t.type==='d';
+/* Conta com fim: end é o último mês. dec: {v, a, z} quando o valor muda aos poucos (financiamento com parcela decrescente): vale val no
+   mês a, v no mês z e anda em linha reta entre os dois. Fica preso a esses meses, então dividir a série não muda os valores. */
+const planV=(t,k)=>{const d=t.dec;if(!d)return t.val;const n=num(d.z)-num(d.a),i=Math.max(0,Math.min(n,num(k)-num(d.a)));return n>0?Math.round(t.val+(d.v-t.val)*i/n):d.v};
+const temFim=t=>t.rep==='m'&&!t.cad&&!!t.end&&!depois(t.id).length;
+const fimT=o=>{const t=S.tx[o.id];if(!t||!temFim(t))return'';const n=num(t.end)-num(o.key)+1;return n<2?' · última':` · faltam ${n}, até ${mLow(t.end).slice(0,3)}/${t.end.slice(2,4)}`};
+const usaMed=t=>!!t.est&&!t.dec&&t.rep==='m'&&t.type==='d';
 const medT=n=>n===1?'média com o último pagamento':n?`média dos ${n} últimos pagamentos`:'valor estimado';
 const estT=o=>o.est?' · '+(usaMed(o)?medT(mediaE(S.tx[o.id],o.key).n):'valor estimado'):'';
 // valor de um mês: o confirmado (vs), senão o da série, que pode ser só estimativa (est)
-const baseM=(t,k)=>t.vs?.[k]??(usaMed(t)&&t.ov?.[k]!=='p'?mediaE(t,k).v:t.val);
+const baseM=(t,k)=>t.vs?.[k]??(usaMed(t)&&t.ov?.[k]!=='p'?mediaE(t,k).v:planV(t,k));
 // juros e multa de um pagamento atrasado. ac: {'AAAA-MM':{j,m}}. Valem só para aquele mês e só enquanto ele estiver pago
 const acM=(t,k)=>{const a=(t.rep?t.ov?.[k]==='p':t.paid)&&!t.card&&t.ac?.[k];return a?(a.j||0)+(a.m||0):0};
 const valM=(t,k)=>baseM(t,k)+acM(t,k);
@@ -1210,9 +1215,9 @@ const fixo=o=>o.type==='d'&&o.rep==='m';
 const late=o=>!o.card&&!o.paid&&o.date<today();
 function precos(t,s0){ // devolve uma função mês → valor cobrado, seguindo as séries ligadas; s0: o preço da série, sem os meses que vieram diferentes
   const L=[];let x=t;while(x&&!L.includes(x)&&x.type===t.type&&x.rep==='m'){L.push(x);x=x.prev?S.tx[x.prev]:null}
-  return m=>{for(const s of L){const o=occ(s,m);if(o)return s0&&!s.est?s.val:o.val-o.extra}return null}}
+  return m=>{for(const s of L){const o=occ(s,m);if(o)return s0&&!s.est?planV(s,o.key):o.val-o.extra}return null}}
 function rise(t,m){ // quanto subiu sobre a última cobrança anterior; 0 quando subiu menos de 3%
-  if(!t?.prev||t.est||!fixo(t))return 0;const v1=t.vs?.[occ(t,m)?.key];if(v1!==undefined&&v1!==t.val)return 0;const p=precos(t,1),b=p(m);if(!(b>0))return 0;
+  if(!t?.prev||t.est||t.dec||!fixo(t))return 0;const v1=t.vs?.[occ(t,m)?.key];if(v1!==undefined&&v1!==t.val)return 0;const p=precos(t,1),b=p(m);if(!(b>0))return 0;
   for(let k=1;k<=12;k++){const a=p(addM(m,-k));if(a!==null)return a>0&&b*100>=a*103?b-a:0}
   return 0}
 const risen=()=>month(ym).filter(fixo).map(o=>({o,u:rise(S.tx[o.id],ym)})).filter(x=>x.u);
@@ -1230,7 +1235,7 @@ const janela=(t,...h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class
 const fixRows=()=>{const all=month(ym).filter(fixo).sort((a,b)=>a.date<b.date?-1:1),old=pend(ym).filter(o=>!o.inv&&fixo(o)&&o.m<ym);return{all,old,rows:[...old,...all]}};
 function tabela(l,fx){
   return`<table><thead><tr><th><span class="sr">Baixa</span></th><th>${fx?'Nome':'Descrição'}</th><th>Categoria</th><th>${fx?'Dia':'Data'}</th><th class="n">Valor</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>${l.map(o=>{const u=fx?rise(S.tx[o.id],o.m):0;
-    return`<tr class="row"><td>${o.card?'':tick(o)}</td><td><button type="button" class="nm" data-a="edit" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small><span class="so">${esc(allCats()[o.cat]?.name||'Sem categoria')} · ${fx&&o.m===ym?'dia '+ +o.date.slice(8):dl(o.date)}${o.du?' · '+duNome(o):''}${estT(o)}${exT(o)}</span><span class="dk">${!fx&&o.rep==='m'?o.cad?'Todo ano · ':'Todo mês · ':''}${esc(o.note||(o.card?'Cartão '+onde(o):onde(o)))}</span></small></span></button></td><td class="hh">${tag(o.cat)}</td><td class="hh">${fx&&o.m===ym?+o.date.slice(8):dm(o.date)}</td>
+    return`<tr class="row"><td>${o.card?'':tick(o)}</td><td><button type="button" class="nm" data-a="edit" ${dat(o)}>${emo(o)}<span class="x"><strong>${ttl(o)}</strong><small><span class="so">${esc(allCats()[o.cat]?.name||'Sem categoria')} · ${fx&&o.m===ym?'dia '+ +o.date.slice(8):dl(o.date)}${o.du?' · '+duNome(o):''}${estT(o)}${fx?fimT(o):''}${exT(o)}</span><span class="dk">${!fx&&o.rep==='m'?o.cad?'Todo ano · ':'Todo mês · ':''}${esc(o.note||(o.card?'Cartão '+onde(o):onde(o)))}</span></small></span></button></td><td class="hh">${tag(o.cat)}</td><td class="hh">${fx&&o.m===ym?+o.date.slice(8):dm(o.date)}</td>
     <td class="n"><b class="${o.type==='r'?'grn':''}">${o.est?'≈ ':''}${fmt(o.val)}</b><div class="so">${stat(o)}</div>${u?btn('hist',ic('up')+signed(u),'tg w hs',`data-id="${esc(o.id)}" data-m="${o.m}" aria-label="${esc(o.desc)} subiu ${fmt(u)}, ver histórico"`):''}</td><td class="hh">${stat(o)}</td><td class="hh"><div class="ac">${fx?btn('hist',ic('bars'),'',`data-id="${esc(o.id)}" data-m="${o.m}" aria-label="Histórico de preço de ${esc(o.desc)}"`):''}${btn('dx',ic('bin'),'',`${dat(o)} aria-label="Excluir ${esc(o.desc)}"`)}</div></td></tr>`}).join('')}</tbody></table>`}
 
 /* ---------- contas em aberto, por prazo ---------- */
@@ -1732,7 +1737,9 @@ tx({id,k,m,p}){
   <label id="cardB">Cai na fatura de<select id="im" data-s="${o?.card?o.m:''}"></select></label>
   ${t?.rep?`<div id="scB"><p class="hint" id="scH">${t.rep==='p'?'Parcela '+esc(o.lbl):t.cad?'Repete uma vez por ano':'Lançamento fixo mensal'}. Aplicar a:</p>${seg('sc','Aplicar a',[['sc1','1','Só este'],['sc2','2','Este e os próximos']],'1')}</div>`:
   t?'':`<label ${p==='f'?'hidden':''}>Repetição<select id="rep"><option value="">Não repete</option><option value="m" ${p==='f'?'selected':''}>Fixo, todo mês</option><option value="p">Parcelado</option></select></label>
-  <div class="f2" id="pB"><label>Total de parcelas<input id="of" type="number" inputmode="numeric" min="2" max="480" value="2"></label><label>Começa na parcela<input id="k0" type="number" inputmode="numeric" min="1" max="480" value="1"></label></div>${p==='f'?'<p class="hint">Repete todo mês a partir desta data.</p>':''}`}
+  <div class="f2" id="pB"><label>Total de parcelas<input id="of" type="number" inputmode="numeric" min="2" max="480" value="2"></label><label>Começa na parcela<input id="k0" type="number" inputmode="numeric" min="1" max="480" value="1"></label></div>`}
+  ${(f=>`<div id="durL" data-ok="${t&&(t.rep!=='m'||t.cad||t.end&&!f)?'':1}" hidden><label>Até quando<select id="dur"><option value="">Sem fim, repete todo mês</option><option value="n" ${f?'selected':''}>Tem fim</option></select></label>
+  <div id="durB" hidden><div class="f2"><label>Quantas faltam<input id="dn" type="number" inputmode="numeric" min="1" max="600" autocomplete="off" placeholder="Ex.: 48" value="${f?num(t.end)-num(o.key)+1:''}"><small class="hint">Contando com esta</small></label><label>Valor da última<span class="vi"><em>R$</em><input id="dv" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${f&&t.dec?campo(t.dec.v):''}"></span><small class="hint">Só se a parcela for caindo</small></label></div><p class="hint" id="durH" role="status"></p></div></div>`)(!!t&&temFim(t))}
   <label class="ck" id="estL" data-r="${t?.rep||''}" hidden><input type="checkbox" id="est" ${t?.est?'checked':''}><span>Valor estimado<small>Para conta que varia, como energia. No vencimento, o Finvisto pede o valor certo, e os próximos meses seguem a média dos 3 últimos pagamentos.</small></span></label>
   <label>Observação (opcional)<input id="note" maxlength="120" autocomplete="off" value="${esc(o?.note)}"></label>
   <label class="ck" id="negL"><input type="checkbox" id="neg" ${o?.val<0?'checked':''}>É estorno ou abatimento</label>
@@ -1833,7 +1840,7 @@ document.addEventListener('change',e=>{if(e.target.id==='lrp')lemSync()});
 // preço fixo com valor mudado: a escolha entre este mês e os próximos precisa ser da pessoa
 document.addEventListener('input',e=>{if(e.target.id!=='v'||form?.kind!=='tx'||form.sc||!$('scB'))return;const t=S.tx[form.a.id],o=t&&occ(t,form.a.m);if(!o||t.rep!=='m'||$('est').checked)return;
   const mudou=Math.abs(parse($('v').value))!==Math.abs(o.val-o.extra);$('sc1').checked=!mudou;$('sc2').checked=false;$('scH').textContent=mudou?'O valor mudou. Vale para:':t.cad?'Repete uma vez por ano. Aplicar a:':'Lançamento fixo mensal. Aplicar a:'});
-document.addEventListener('change',e=>{if(form&&(e.target.name==='sc'||/^(est|dus?)$/.test(e.target.id)))form.sc=1});
+document.addEventListener('change',e=>{if(form&&(e.target.name==='sc'||/^(est|dus?|dur|dn|dv)$/.test(e.target.id)))form.sc=1});
 // aviso tocado no celular ou atalho do ícone (manifesto, em build.py): a importação abre no último cartão usado. Nada passa por cima de um formulário aberto
 let abrir=new URLSearchParams(location.search).get('abre')||'';if(abrir)history.replaceState(history.state,'',location.pathname);
 function abreImp(){if($('dlg').open||imp?.busy)return;const c=lemD().card,id=S.card[c]&&!S.card[c].off?c:live('card')[0]?.id;if(id){if(!(imp?.fat&&imp.list&&imp.dest==='c:'+id))imp={dest:'c:'+id,fat:1};imp.ver=invMonth(today(),S.card[id])}view='importar';go()}
@@ -1994,6 +2001,7 @@ function ecoAssin(){
 function ecoPresa(){
   const cur=ymOf(today()),m=addM(cur,1),{r:R,f,p}=sobra(m,0),v=f+p;if(!v)return null;
   const F={};for(const x of installments().list){if(x.end<cur||x.end>addM(cur,12))continue;const o=occ(x.t,x.end);if(o)(F[x.end]||=[]).push(o)}
+  for(const t of Object.values(S.tx))if(fixo(t)&&temFim(t)&&t.end>=cur&&t.end<=addM(cur,12)){const o=occ(t,t.end);if(o)(F[t.end]||=[]).push(o)}
   const l=Object.keys(F).sort().slice(0,4).map(e=>`<div class="ctl it"><span>A partir de ${monthYear(addM(e,1))}<small>${esc(F[e].slice(0,2).map(o=>o.desc).join(', '))}${F[e].length>2?` e mais ${F[e].length-2}`:''}: última em ${mLow(e)}</small></span><b class="grn">+ ${fmt(sum(F[e],o=>o.val))}</b></div>`),pc=R?Math.round(v/R*100):0;
   return{k:'presa',i:'wal',c:pc>=100?'red':'acc',t:'Já comprometido em '+mLow(m),v,s:`${f?`${fmt(f)} de contas fixas`:''}${f&&p?' e ':''}${p?`${fmt(p)} de parcelas`:''}.${R?hidden?'':pc>100?` É mais do que os ${fmt(R)} de renda fixa lançados para o mês.`:` De cada R$ 100 que entram, R$ ${pc} já têm destino.`:' Falta sua renda para eu dizer quanto isso pesa.'}`,
     h:l.length?'Quando alivia, por mês':'',l,a:[R?p?'Antes de parcelar algo novo, veja no simulador como ficam os próximos meses.':'':'Lance o salário como recebimento que se repete todo mês.'].filter(Boolean),b:R?btn('view','Simular compra','btn','data-v="sim"')+btn('view','Ver gastos fixos','btn','data-v="fixos"'):btn('new','Lançar recebimento','btn pri','data-p="r"')}}
@@ -2655,7 +2663,7 @@ window.agendaIcs=()=>{
   return{n:new Set(L.map(e=>e.nome)).size,t:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planner//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH',...E,'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n'}};
 /* Conta de preço fixo que veio com outro valor, por importação, voz ou baixa: pergunta se o novo preço continua.
    okv guarda o último mês em que a pessoa já respondeu. */
-const precoDif=()=>{const c=addM(ymOf(today()),-1);return Object.values(S.tx).filter(t=>fixo(t)&&!t.est&&t.vs).map(t=>({t,k:[...new Set([...Object.keys(t.vs),...Object.keys(t.ov||{})])].filter(k=>t.card?t.ov?.[k]!=='x'&&t.vs[k]!==undefined:t.ov?.[k]==='p').sort().at(-1)})).filter(({t,k})=>k>=c&&!(t.end<=k)&&t.vs[k]>0&&t.vs[k]!==t.val&&!(t.okv>=k))};
+const precoDif=()=>{const c=addM(ymOf(today()),-1);return Object.values(S.tx).filter(t=>fixo(t)&&!t.est&&!t.dec&&t.vs).map(t=>({t,k:[...new Set([...Object.keys(t.vs),...Object.keys(t.ov||{})])].filter(k=>t.card?t.ov?.[k]!=='x'&&t.vs[k]!==undefined:t.ov?.[k]==='p').sort().at(-1)})).filter(({t,k})=>k>=c&&!(t.end<=k)&&t.vs[k]>0&&t.vs[k]!==t.val&&!(t.okv>=k))};
 const pendPre=()=>precoDif().map(({t,k})=>`<section class="sec pre alr"><p class="say"><strong>${esc(t.desc)}</strong> veio ${fmt(t.vs[k])} em ${mLow(k)}, e o preço fixo é ${fmt(t.val)}. O valor novo vale para os próximos meses?</p><div class="acts top">${btn('presim','Este e os próximos','btn pri',`data-id="${esc(t.id)}" data-k="${k}"`)}${btn('prenao','Só este mês','btn',`data-id="${esc(t.id)}" data-k="${k}"`)}</div></section>`).join('');
 function precoNovo(t,k){ // a série acaba no mês anterior e outra começa em k, com o preço novo
   const i=num(k)-num(ymOf(t.date)),dia=t.dd||+t.date.slice(8),so=(o,f)=>Object.fromEntries(Object.entries(o||{}).filter(([m])=>f(m))),{okv,vs,ac,...b}=t,old=split(t,i);
@@ -2909,6 +2917,14 @@ function open(kind,a={},vals){
   if(kind==='cv')setTimeout(()=>$('v')?.select());somaJuros();
   const e=!vals&&!(kind==='tx'&&a.id)&&kind!=='dx'&&$(/^(tx|bud|gmov|cv)$/.test(kind)||kind==='inve'&&a.id?'v':'name');(e||$('dt')).focus();trabSync();lemSync()}
 const rad=n=>host().querySelector(`[name=${n}]:checked`)?.value;
+// duração da conta fixa: undefined quando o campo não se aplica, null sem fim, false com erro
+function durLe(ini){
+  if(!$('durL')||$('durL').hidden)return undefined;if(!$('dur').value)return null;
+  const n=+$('dn').value,s=$('dv').value.trim(),u=s?parse(s):0;if(!(Number.isInteger(n)&&n>=1&&n<=600)||!(u>=0))return false;return{n,end:addM(ini,n-1),v:n>1?u:0}}
+function durSync(){
+  if(!$('durL'))return;$('durB').hidden=!$('dur').value;const m=$('date').value.slice(0,7),h=$('durH'),D=/^\d{4}-\d\d$/.test(m)?durLe(m):null,v=parse($('v').value);h.textContent='';if(!D)return;
+  const p=D.v&&v>0&&D.v!==v?(v-D.v)/(D.n-1):0;h.textContent=`A última é em ${monthYear(D.end)}.${p?` O valor ${p>0?'cai':'sobe'} cerca de ${fmt(Math.round(Math.abs(p)))} por mês${D.n>2?`: ${fmt(Math.round(v-p))} no próximo`:''}.`:''}`}
+document.addEventListener('input',e=>{if(form?.kind==='tx'&&/^(dn|dv|v)$/.test(e.target.id)){if(e.target.id!=='v'&&$('sc2')){$('sc2').checked=true;form.sc=1}durSync()}});
 function sync(id){ // campos dependentes do lançamento
   const ty=rad('type'),first=id==='type',tr=ty==='t',c=$('cat');
   if(first||/^ty/.test(id)){const s=first?c.dataset.s:c.value;c.innerHTML=tr?'<option value="|">Sem categoria</option>':catOpts(ty,s);
@@ -2920,7 +2936,7 @@ function sync(id){ // campos dependentes do lançamento
   // dia útil só existe no que repete todo mês: escolher um liga a repetição, e tirar a repetição volta para data
   if($('rep')){if(id==='du'&&$('du').value)$('rep').value='m';else if(id==='rep'&&$('rep').value!=='m')$('du').value=''}
   const card=$('acc').value.startsWith('c:')?S.card[$('acc').value.slice(2)]:null,rep=$('rep')?.value;
-  $('catL').hidden=tr;$('toL').hidden=!tr;$('negL').hidden=ty!=='d';$('al').textContent=tr?'Da conta':'Conta ou cartão';$('cardB').hidden=!card;$('paidL').hidden=!!card;$('estL').hidden=tr||(rep??$('estL').dataset.r)!=='m';if(/^(est|dus?)$/.test(id)&&$('sc2'))$('sc2').checked=true;
+  $('catL').hidden=tr;$('toL').hidden=!tr;$('negL').hidden=ty!=='d';$('al').textContent=tr?'Da conta':'Conta ou cartão';$('cardB').hidden=!card;$('paidL').hidden=!!card;$('estL').hidden=tr||(rep??$('estL').dataset.r)!=='m';if(/^(est|dus?|dur|dn|dv)$/.test(id)&&$('sc2'))$('sc2').checked=true;$('durL').hidden=tr||!$('durL').dataset.ok||(rep??$('estL').dataset.r)!=='m';durSync();
   $('paidT').textContent=ty==='r'?'Já recebido':tr?'Já feita':'Já pago';if($('pB'))$('pB').hidden=rep!=='p';$('vl').textContent=rep==='p'?'Valor de cada parcela':'Valor';
   if(card&&$('date').value){const im=$('im'),auto=invMonth($('date').value,card),s=first&&im.dataset.s?im.dataset.s:/^(acc|date|type)$/.test(id)||!im.value?auto:im.value;
     const l=[...new Set([addM(auto,-1),auto,addM(auto,1),s])].sort();im.innerHTML=l.map(m=>opt(m,mName(m)+' '+m.slice(0,4)+(m===auto?' (automático)':''),s)).join('')}
@@ -2961,8 +2977,10 @@ async function save(){
     if(type==='t'){if(!A||!g('to')||A.slice(2)===g('to'))return fail('Escolha duas contas diferentes.','to');x.acc=A.slice(2);x.to=g('to')}
     else{x.cat=cat;x.sub=sub||'';if(A.startsWith('c:')){x.card=A.slice(2);x.im=g('im')}else x.acc=A.slice(2);if(type==='d'&&$('neg').checked)x.val=-v}
     if(g('note'))x.note=g('note');
+    const D=durLe(ymOf(date));if(D===false)return fail('Informe quantas parcelas faltam, contando com esta.','dn');
+    const poeFim=z=>{if(D===undefined)return;delete z.end;delete z.dec;if(D){z.end=D.end;if(D.v&&D.v!==z.val&&type==='d'&&z.val>0)z.dec={v:D.v,a:ymOf(date),z:D.end}}};
     const paid=!x.card&&$('paid').checked,t=S.tx[a.id],est=!$('estL').hidden&&$('est').checked,du=$('duL').hidden?0:+$('du').value,dus=!!du&&$('dus').checked,util=z=>{if(du){z.du=du;if(dus)z.dus=true;z.date=diaUtil(ymOf(date),du,dus)}};
-    if(!t){const rep=g('rep');if(rep){x.rep=rep;x.ov=paid?{[ymOf(date)]:'p'}:{};if(est)x.est=true;if(rep==='m')util(x);
+    if(!t){const rep=g('rep');if(rep){x.rep=rep;x.ov=paid?{[ymOf(date)]:'p'}:{};if(est)x.est=true;if(rep==='m'){util(x);poeFim(x)}
         if(rep==='p'){const of=+g('of'),k0=+g('k0');if(!(of>=2&&of<=480&&k0>=1&&k0<=of&&Number.isInteger(of)&&Number.isInteger(k0)))return fail('Confira o número de parcelas.','of');x.of=of;x.k0=k0;x.n=of-k0+1}}else x.paid=paid;
       ops=[['tx',id,x]]}
     else if(!t.rep&&du){x.rep='m';util(x);x.ov=paid?{[ymOf(x.date)]:'p'}:{};ops=[['tx',id,x]]} // avulso que passa a repetir
@@ -2970,18 +2988,19 @@ async function save(){
     else{const o=occ(t,a.m);if(!o)return fail('Este lançamento mudou. Feche e abra de novo.');
       if(rad('sc')==='1'&&t.rep==='m'&&est!==!!t.est)return fail('A estimativa vale para a série. Escolha “Este e os próximos”.');
       if(rad('sc')==='1'&&t.rep==='m'&&type==='r'&&(du!==(t.du||0)||dus!==!!t.dus))return fail('O dia útil vale para a série. Escolha “Este e os próximos”.');
+      if(rad('sc')==='1'&&D!==undefined&&((D?addM(o.key,D.n-1):'')!==(t.end||'')||(D?.v||0)!==(t.dec?.v||0)))return fail('A duração vale para a série. Escolha “Este e os próximos”.');
       if(!rad('sc'))return fail('Escolha se o valor novo vale só para este mês ou para os próximos também.','scB');
       // só o valor, a baixa ou os juros mudaram: o mês continua na série
       if(rad('sc')==='1'&&t.rep==='m'&&['type','date','desc','cat','sub','acc','card','to','note'].every(k=>(x[k]||'')===(o[k]||''))&&(!x.card||x.im===o.m)){
         const n=comAc(t,o.key,jur),vs={...t.vs},ov={...t.ov},mudou=x.val!==o.val-o.extra;if(paid)ov[o.key]='p';else delete ov[o.key];
-        if(x.val===t.val&&!t.est)delete vs[o.key];else if(mudou||t.est&&paid)vs[o.key]=x.val;
-        if(Object.keys(vs).length)n.vs=vs;else delete n.vs;n.ov=ov;if(mudou&&!t.est&&!(t.okv>o.key))n.okv=o.key;ops=[['tx',t.id,n]]}
+        if(x.val===planV(t,o.key)&&!t.est)delete vs[o.key];else if(mudou||t.est&&paid)vs[o.key]=x.val;
+        if(Object.keys(vs).length)n.vs=vs;else delete n.vs;n.ov=ov;if(mudou&&!t.est&&!t.dec&&!(t.okv>o.key))n.okv=o.key;ops=[['tx',t.id,n]]}
       else if(rad('sc')==='1'){x.id=uid();x.paid=paid;if(jur)x.ac={[ymOf(date)]:jur};if(o.lbl)x.lbl=o.lbl;ops=[['tx',x.id,x],['tx',t.id,{...t,ov:{...t.ov,[o.key]:'x'}}]]}
       else{const sh=num(ymOf(date))-num(o.key),ov={};for(const k in t.ov||{})if(k>o.key)ov[addM(k,sh)]=t.ov[k];if(paid)ov[ymOf(date)]='p';
         const nx={...x,rep:t.rep,ov};if(t.cad)nx.cad=t.cad;if(t.rep==='p')Object.assign(nx,{of:t.of,k0:t.k0+o.i,n:t.n-o.i});if(t.end)nx.end=addM(t.end,sh);if(est)nx.est=true;if(t.rep==='m')util(nx);
         // meses já confirmados seguem com o valor deles; sem mexer no valor, a estimativa também não muda
-        const vs={};for(const k in t.vs||{})if(k>o.key)vs[addM(k,sh)]=t.vs[k];if(t.vs?.[o.key]!==undefined){vs[ymOf(date)]=x.val;if(x.val===o.val-o.extra)nx.val=t.val}
-        if(est&&t.est&&x.val===o.val-o.extra)nx.val=t.val;else if(est&&x.val!==o.val-o.extra)nx.mb=true;if(est&&paid)vs[ymOf(date)]??=x.val;if(Object.keys(vs).length)nx.vs=vs;
+        const vs={};for(const k in t.vs||{})if(k>o.key)vs[addM(k,sh)]=t.vs[k];if(t.vs?.[o.key]!==undefined){vs[ymOf(date)]=x.val;if(x.val===o.val-o.extra)nx.val=planV(t,o.key)}
+        if(est&&t.est&&x.val===o.val-o.extra)nx.val=planV(t,o.key);else if(est&&x.val!==o.val-o.extra)nx.mb=true;if(est&&paid)vs[ymOf(date)]??=x.val;if(Object.keys(vs).length)nx.vs=vs;if(t.rep==='m'){if(D===undefined&&t.dec)nx.dec={v:t.dec.v,a:ymOf(date),z:addM(t.dec.z,sh)};poeFim(nx)}
         const ac={};for(const k in t.ac||{})if(k>o.key)ac[addM(k,sh)]=t.ac[k];if(jur)ac[ymOf(date)]=jur;if(Object.keys(ac).length)nx.ac=ac;
         const old=split(t,o.i);nx.id=old?uid():t.id;if(!old&&est&&t.mb)nx.mb=true;if(t.dd&&!du&&date===o.date)nx.dd=t.dd;if(t.rep==='m'){if(old)nx.prev=t.id;else if(t.prev)nx.prev=t.prev}ops=old?[['tx',nx.id,nx],['tx',t.id,old]]:[['tx',nx.id,nx]]}}
     txt=t?'Lançamento atualizado.':'Lançamento salvo.'}
