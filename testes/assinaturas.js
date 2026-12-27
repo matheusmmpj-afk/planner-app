@@ -6,6 +6,11 @@ const tam=async(a,b)=>{await p.evaluate(()=>document.fullscreenElement&&document
 ok('Início pergunta se ainda usa',/Ainda usa Netflix\? Revisar/.test(await T('#asu')));await p.click('#asu button');await w();ok('abre a tela',await p.innerText('#ttl')==='Assinaturas');let x=await T('#main');
 ok('lista e totais',/Por mês R\$ 39,90 Por ano R\$ 478,80/i.test(x)&&/Netflix Próxima em 28\/12 · Conta R\$ 39,90 por mês/.test(x)&&!/Energia/.test(x),x);ok('avulsa sugerida',/SPOTIFY BR R\$ 21,90 em 10\/12 · Cartão/.test(x),x);
 await p.click('[data-a=asok][data-v=u]');await w();ok('Uso guarda a data e some',(await A()).l.net.uso==='2026-12-24'&&!/Ainda usa/.test(await T('#main')));
+// pontual e parcelada não são assinatura
+await D(`(S.tx={...S.tx,pt:{id:'pt',type:'d',date:'2026-12-11',val:5720,desc:'LICENCA* SUB',cat:'assinaturas',sub:'',card:'c',im:'2027-01'},pc:{id:'pc',type:'d',date:'2026-12-12',val:2606,desc:'Pg *Curso - Parcela 2/2',cat:'assinaturas',sub:'',card:'c',im:'2027-01'}},render())`);await w();x=await T('#main');ok('parcela não é sugerida',/LICENCA/.test(x)&&!/Curso/.test(x),x);
+await vai('eco');x=await T('.eco[data-k=assin]');ok('economizar soma só a lista',/Sua assinatura R\$ 39,90 por mês/.test(x)&&!/LICENCA|SPOTIFY|Curso/.test(x)&&/Outras 2 cobranças parecem/.test(x),x);await vai('assin');
+await p.evaluate(()=>document.querySelector('#toast').style.visibility='hidden');await p.locator('[data-a=asnao]').first().scrollIntoViewIfNeeded();await p.screenshot({path:__dirname+'/saida/assin-6.png'});await p.evaluate(()=>document.querySelector('#toast').style.visibility='');
+await p.click('[data-a=asnao][data-v="LICENCA* SUB"]');await w();ok('Não é tira a sugestão',!/LICENCA/.test(await T('#main'))&&!!(await A()).nao);
 // juntar a avulsa
 await p.click('[data-a=as][data-id=spo]');await w();ok('já vem preenchida',await p.inputValue('#name')==='SPOTIFY BR'&&await p.inputValue('#ada')==='2027-01-10'&&await p.inputValue('#aco')==='c:c',await p.inputValue('#ada'));await salva();let t=Object.values(await tx()).find(t=>t.desc==='SPOTIFY BR'&&t.rep);
 ok('vira gasto fixo no cartão',t?.card==='c'&&t.im==='2027-02'&&t.val===2190&&!t.cad,JSON.stringify(t));ok('sai da sugestão',!/Apareceram/.test(await T('#main')));
