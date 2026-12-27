@@ -49,7 +49,6 @@ svg{flex:none;display:block}
 .nv button:focus-visible,.bn button:focus-visible,.edge:focus-visible{outline-color:#fff;outline-offset:-3px}
 .nv button[aria-current]:focus-visible{outline-color:var(--nav)}
 .nv .t{flex:1}
-.sb hr{border:0;border-top:1px solid #ffffff4d;margin:14px 9px;width:auto}
 .edge{position:absolute;right:-22px;top:62px;width:44px;height:44px;display:grid;place-items:center}
 .edge i{width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center}
 .edge .i{width:15px;height:15px;transition:transform .2s}
@@ -416,7 +415,6 @@ dialog.mn{background:var(--nav);color:#fff;border:0}
 .mn .nv{grid-template-columns:1fr 1fr;gap:6px}
 .mn .nv button{height:50px;background:#0000001f;font-size:14px;padding:0 11px;gap:9px}
 .mn .nv button[aria-current]{background:var(--men)}
-.mn hr{border:0;border-top:1px solid #ffffff4d;margin:14px 0}
 .mn .ib{background:#0000001f;border-color:#ffffff4d}
 #toast{bottom:calc(92px + var(--sab))}}
 @media(max-width:374px){.mn .nv button{font-size:13px;gap:7px;padding:0 9px}
@@ -780,6 +778,13 @@ body{letter-spacing:-.012em}
 .bn button{letter-spacing:-.03em}
 @media(max-width:400px){.bn button{font-size:11.5px}.sg button{font-size:13px;letter-spacing:-.03em}}
 @media(max-width:359px){.seg span{font-size:12px;letter-spacing:-.045em;padding-inline:2px}.k .lb{font-size:10.5px;letter-spacing:-.055em;overflow-wrap:normal}.bn button{font-size:10.5px;letter-spacing:-.045em}.sg button{font-size:12px;letter-spacing:-.045em}.pl button{font-size:12.5px;letter-spacing:-.04em;padding-inline:8px}}
+/* menu por assunto */
+.mgr h3{margin:0 0 7px;font-size:13px;font-weight:600;color:#ffffffb8;letter-spacing:0}
+.mgr+.mgr{margin-top:14px}
+.sb .mgr+.mgr{margin-top:9px}.sb .mgr h3{padding-left:14px;margin-bottom:3px;font-size:12.5px;line-height:1.35}.sb .nv{gap:2px}.sb .nv button{height:clamp(31px,4.2vh,40px);min-height:0}.sb .mgr.pe{padding-top:9px}.sb .in{padding:15px 12px 8px}.sb .logo{margin-bottom:12px}
+.col .sb .mgr h3{height:1px;padding:0;margin:0 10px 8px;background:#ffffff2e;overflow:hidden;text-indent:-99px}
+.mgr.pe{border-top:1px solid #ffffff2e;padding-top:14px}
+@media(max-width:760px){.mn .mgr+.mgr{margin-top:12px}.mn .mgr.pe{padding-top:12px}.mn .mgr h3{margin-bottom:5px}.mn .pe .nv button{height:44px;background:none;border:1px solid #ffffff3d;justify-content:center}.mn .pe .nv button[aria-current]{background:var(--men)}}
 </style>
 </head>
 <body>
@@ -1579,7 +1584,7 @@ function simBuy(){const x=simCalc();if(!x)return;open('tx',{},{v:plain(x.p),desc
 function simGoal(){const x=simCalc();if(!x)return;if(!xok())return toast('Os cofrinhos não carregaram. Tente depois de recarregar a página.');open('goal',{},{name:sim.d.trim()||'Compra',v:plain(x.v),due:dateIn(addM(ymOf(today()),6),+today().slice(8))})}
 
 /* ---------- moldura e desenho da página ---------- */
-const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['assin','Assinaturas','tv','Mensais, anuais e testes grátis'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['trab','Férias, 13º e PLR','wal','Previsão do que vai entrar'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],['eco','Onde economizar','luz','Dicas com os seus números'],0,['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['avisos','Avisos','clock','Vencimentos e lembretes'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
+const NAV=[['inicio','Início','home','Visão geral'],['lanc','Lançamentos','list','Tudo o que entrou e saiu'],['fixos','Gastos fixos','rep','Custos recorrentes e vencimentos'],['assin','Assinaturas','tv','Mensais, anuais e testes grátis'],['var','Gastos variáveis','bag','Compras e contas do dia a dia'],['cartoes','Cartões','card','Faturas, limite e compras'],['rec','Recebimentos','down','Entradas de dinheiro'],['trab','Férias, 13º e PLR','wal','Previsão do que vai entrar'],['cofres','Cofrinhos','pig','Metas e dinheiro reservado'],['contas','Contas','bank','Saldos e conferência com o banco'],['invest','Investimentos','up','Carteira e aportes'],['orc','Orçamento','bars','Limites por categoria'],['eco','Onde economizar','luz','Dicas com os seus números'],['cal','Calendário','cal','Saldo e gastos de cada dia'],['sim','Simular compra','calc','Seu dinheiro aguenta?'],['avisos','Avisos','clock','Vencimentos e lembretes'],['ajustes','Ajustes','gear','Aparência, categorias e arquivos']];
 let loaded=false,col=null;
 const root=document.documentElement,escuro=()=>root.dataset.theme!=='light';
 const guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -1602,10 +1607,12 @@ const recolhido=()=>col??innerWidth<1180;
 const imp_fat=()=>!!imp?.fat;
 const atual=()=>view==='cofre'?'cofres':view==='importar'?imp?.fat?'cartoes':'lanc':view;
 const nav=l=>`<div class="nv">${l.map(([k,t,i])=>`<button type="button" data-a="view" data-v="${k}" title="${t}" ${atual()===k?'aria-current="page"':''}>${ic(i)}<span class="t">${t}</span></button>`).join('')}</div>`;
-const navs=()=>{const c=NAV.indexOf(0);return`<nav aria-label="Seções" class="tabs">${nav(NAV.slice(0,c))}<hr>${nav(NAV.slice(c+1))}</nav>`};
+// o menu por assunto. No celular, o primeiro grupo já está na barra de baixo
+const GRU=[['',['inicio','lanc','cartoes']],['Entradas e saídas',['fixos','var','assin','rec']],['Meu dinheiro',['contas','cofres','invest','trab']],['Planejar',['orc','eco','sim','cal']],['',['avisos','ajustes']]];
+const navs=mob=>`<nav aria-label="Seções" class="tabs">${GRU.slice(mob?1:0).map(([n,l],i,a)=>`<div class="mgr${i===a.length-1?' pe':''}" ${n?`role="group" aria-label="${n}"`:''}>${n?`<h3>${n}</h3>`:''}${nav(l.map(k=>NAV.find(x=>x[0]===k)))}</div>`).join('')}</nav>`;
 const logo=()=>`<div class="logo"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="currentColor" stroke-width="16"/><path d="M37 54l14 14 29-29" stroke="#8df5b8" stroke-width="15"/></svg><span>Finvisto</span></div>`;
 function shell(){
-  const c=recolhido(),fat=imp_fat(),imp=view==='importar',n=NAV.find(x=>x&&x[0]===atual());document.body.classList.toggle('col',c);
+  const c=recolhido(),fat=imp_fat(),imp=view==='importar',n=NAV.find(x=>x[0]===atual());document.body.classList.toggle('col',c);
   $('side').innerHTML=`<div class="in">${logo()}${navs()}</div>${btn('col',`<i>${ic('l')}</i>`,'edge',`aria-label="${c?'Expandir':'Recolher'} menu"`)}`;
   $('hd').innerHTML=`${btn('col',ic('menu'),'ib sq dsk',`data-v="h" aria-label="${c?'Expandir':'Recolher'} menu"`)}<div><h1 id="ttl">${imp?fat?'Importar fatura':'Importar arquivo':view==='inicio'?`<span class="hm"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="currentColor" stroke-width="16"/><path d="M37 54l14 14 29-29" stroke="var(--focus)" stroke-width="15"/></svg>Finvisto</span><span class="dsk">${n[1]}</span>`:n[1]}</h1><p id="sub">${imp?fat?'Arquivo PDF, CSV ou OFX do cartão':'Extrato ou fatura em CSV ou OFX':n[3]+(view==='inicio'?' · '+pname():'')}</p></div>${view==='inicio'?btn('voz',ic('mic'),'ib',`id="vozB" aria-label="Lançar por voz" ${loaded?'':'disabled'}`):''}${btn('theme',ic(escuro()?'sun':'moon'),'ib',`id="tema" aria-label="Usar tema ${escuro()?'claro':'escuro'}"`)}${btn('hide',ic(hidden?'eyeo':'eye'),'ib',`id="hide" aria-pressed="${hidden}" aria-label="Esconder valores"`)}${btn('new',ic('plus'),'ib on dsk',`id="add" aria-label="Novo lançamento" title="Novo lançamento" ${loaded?'':'hidden'}`)}`;
   const b=(v,t,i)=>`<button type="button" data-a="view" data-v="${v}" ${atual()===v?'aria-current="page"':''}>${ic(i)}${t}</button>`;
@@ -2958,7 +2965,7 @@ document.addEventListener('click',e=>{
   hide(){hidden=!hidden;guarda('hide',hidden?'1':'0');render()},theme(){root.dataset.theme=d.v||(escuro()?'light':'dark');guarda('theme',root.dataset.theme);render()},col(){col=!recolhido();guarda('menu',col?'1':'0');shell();refocus(keyOf(b))},
   view(){$('mais').close();if(d.v==='cartoes'){if(view!=='cartoes')antesFat=[ym,mode];fatAtual()}view=d.v;if(view==='importar'&&imp?.fat&&!imp.busy)imp=null;if(d.f)flt=d.f;go()},flt(){flt=d.v;bk='';more=false;render()},pt(){pt=d.v;bk='';more=false;render()},bk(){bk=bk===d.v?'':d.v;more=false;render()},more(){more=!more;render()},allfix(){allFix=!allFix;render()},
   sel(){const a=S.card[selCard],c=S.card[d.id];if(a&&c&&ym===invMonth(today(),a))ym=invMonth(today(),c);selCard=d.id;render()},fat(){if(view!=='cartoes')antesFat=[ym,mode];selCard=d.c;ym=d.m;mode='m';view='cartoes';go()},cofre(){selGoal=d.id;view='cofre';go()},day(){selDay=d.v;render();if(innerWidth<760)$('dia').scrollIntoView({block:'nearest'})},
-  mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs()}`;m.showModal()},xmais(){$('mais').close()},
+  mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs(1)}`;m.showModal()},xmais(){$('mais').close()},
   new(){if(d.p)return open('tx',{p:d.p});open('tx');if(d.v==='t'){$('tyt').checked=true;return sync('type')}if(d.v){const e=$('ty'+(d.v==='c'?'d':d.v));e.checked=true;if(d.v!=='c'){$('rep').value='m';$('paid').checked=false}sync('type');if(d.v==='c'){const c=[...$('acc').options].find(o=>o.value.startsWith('c:'));if(c){$('acc').value=c.value;$('rep').value='p'}sync('acc')}}},
   edit(){open('tx',{id:d.id,k:d.k,m:d.m})},acc(){open('acc',{id:d.id})},card(){open('card',{id:d.id})},cat(){open('cat',{id:d.id,t:d.v})},bud(){open('bud',{id:d.id})},inve(){open('inve',{id:d.id})},lem(){open('lem',{id:d.id})},as(){open('as',{id:d.id})},asx(){open('asx',{id:d.id})},asok(){asManter(d.id,d.v)},asnao(){const D=asD();commit([['bud','_assin',{...D,nao:{...D.nao,[soLetra(d.v)]:1}}]],'Certo, não sugiro mais.')},astira(){const D=asD(),c={...D.c};delete c[d.id];commit([['bud','_assin',{...D,c}]],'Tirada da lista.')},ipab(){parcAbre(+d.r)},ipok(){parcFim(+d.r,1)},ipno(){const r=imp.list[+d.r];if(parcDe(r.desc))parcFim(+d.r);else{r.pe=null;parcLinha(+d.r)}},ipdf(){const v=$('ipw')?.value.trim();if(!v)return $('ipw')?.focus();if(imp?.senha)readFile(imp.senha.f,v)},async ipmod(){try{await navigator.clipboard.writeText(imp.modelo);toast('Copiado. Só o desenho da fatura, sem nomes nem valores.')}catch{toast('Não consegui copiar.')}},fechaok(){commit([['bud','_fecha',{...fechaD(),ok:addM(ymOf(today()),-1)}]],'Fechamento visto.')},lemimp(){abreImp()},presim(){const t=S.tx[d.id];if(t?.vs?.[d.k])commit(precoNovo(t,d.k),`${t.desc}: ${fmt(t.vs[d.k])} de ${mLow(d.k)} em diante.`)},prenao(){const t=S.tx[d.id];if(t)commit([['tx',t.id,{...t,okv:d.k}]],'Certo, vale só para este mês.')},lemfat(){const D=lemD();commit([['bud','_avisos',{...D,l:{...D.l,[uid()]:{...FATURA,de:today()}}}]],'Pronto. Toda sexta eu lembro da fatura.')},lemok(){const D=lemD(),x=D.l?.[d.id];if(x)commit([['bud','_avisos',{...D,l:{...D.l,[d.id]:{...x,ok:d.v}}}]],'Feito.')},tdad(){open('tdad')},tnovo(){open('t'+d.v)},tpl(){const p=trab().pl?.[d.id];if(p)open('t'+p.t,{id:d.id})},
   goal(){open('goal',{id:d.id})},gmov(){open('gmov',{id:d.id,k:d.k,v:d.v})},quick(){quick(d.id)},hist(){hist(d.id,d.m||ym)},
