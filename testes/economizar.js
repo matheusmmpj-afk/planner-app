@@ -7,7 +7,7 @@ const S0={acc:{a:{id:'a',name:'Conta',ini:-300000}},card:{c:{id:'c',name:'Loja 1
 const{p,ok,fim}=await require('./base.js')(5131,S0,true),D=e=>p.evaluate(e=>__dentro(e),e),w=()=>p.waitForTimeout(250),T=async s=>(await p.innerText(s)).replace(/\s+/g,' '),tam=async(a,b)=>{await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await w();await p.setViewportSize({width:a,height:b});await w()};
 const foto=n=>p.screenshot({path:`${__dirname}/saida/eco-${n}.png`,fullPage:true});
 ok('porta no Início',/Onde economizar\s*\d dicas/.test(await T('#main')),await T('#main'));
-await p.click('.bn [data-a=mais]');await p.click('#mais [data-v=eco]');await w();ok('abre pelo menu',await p.innerText('#ttl')==='Onde economizar');let x=await T('#main');
+await p.click('.bn [data-a=mais]');await p.click('#mais [data-v=edu]');await w();await p.click('#main [data-a=edt][data-v=dic]');await w();ok('abre pelo menu',await p.innerText('#ttl')==='Educação financeira');let x=await T('#main');
 ok('juros somados, com nome grudado',/Juros, encargos e tarifas R\$ 100,23 É o que pesa em janeiro/.test(x)&&/quitar antes/.test(x),x);ok('assinaturas, só as da lista',/Sua assinatura R\$ 39,90 por mês Em um ano são R\$ 478,80/.test(x),x);
 ok('comprometido',/Já comprometido em janeiro R\$ 1\.839,90 R\$ 1\.539,90 de contas fixas e R\$ 300,00 de parcelas\. De cada R\$ 100 que entram, R\$ 37 já têm destino/.test(x),x);ok('quando alivia',/A partir de abril de 2027 TV: última em março \+ R\$ 300,00/.test(x),x);
 ok('saldo tranquilo',/não fica negativo até/.test(x)&&!/aperta/.test(x),x);ok('sem histórico não chuta',/Faltam 2 meses completos/.test(x)&&!/saiu do normal|Dá para guardar/.test(x));await tam(384,832);await foto(1);
