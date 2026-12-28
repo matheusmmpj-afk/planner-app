@@ -818,6 +818,8 @@ body{letter-spacing:-.012em}
 .duo>.cap{grid-column:1/-1;grid-row:6}.duo:not(:has(>.big:not([hidden]))),.duo:not(:has(>.sec:not(.big))){grid-template-columns:minmax(0,900px)}.duo:not(:has(>.big:not([hidden])))>*,.duo:not(:has(>.sec:not(.big)))>.big{grid-column:1}
 @container (min-width:640px) and (max-width:839.9px){.dir table :is(td,th):is(:nth-child(3),:nth-child(4)){display:none}.dir .nm .so{display:inline}.dir .nm .so::after{content:" · "}}
 .v-avisos>*,.v-trab>*{max-width:900px}
+#dlg.lat{width:clamp(346px,26vw,440px);height:100dvh;max-height:none;margin:0 0 0 auto;border-radius:22px 0 0 22px;border-width:0 0 0 1px}#dlg.lat.esq{margin:0 auto 0 var(--sw);border-radius:0 22px 22px 0;border-width:0 1px 0 0}#dlg.lat::backdrop{background:#0b0d1640}
+.edn{background:var(--soft);box-shadow:-10px 0 0 var(--soft),10px 0 0 var(--soft),-13px 0 0 var(--fil)}#dlg.lat .seg span{padding-inline:4px;font-size:clamp(12.5px,3.9cqi,14px)}
 .v-orc .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;align-items:start}.v-orc .ls>li{border-top:0;border-bottom:1px solid var(--line);height:100%}.v-orc .ls>li:last-child,.v-orc .ls>li:nth-last-child(2):nth-child(odd){border-bottom:0}
 }
 </style>
@@ -1765,7 +1767,7 @@ function render(an){
   const op=[...document.querySelectorAll('#main details[open]')].map(d=>d.dataset.k),px=document.querySelector('#main .car')?.scrollLeft;
   shell();
   if(loaded){
-    undock();const h=V[view]();$('main').innerHTML=`<div class="vw v-${view} ${an?'an':''}">${h}</div>`;dock();
+    undock();const h=V[view]();$('main').innerHTML=`<div class="vw v-${view} ${an?'an':''}">${h}</div>`;dock();marca();
     {const c=document.querySelector('#main .rol'),b=c?.querySelector('[aria-pressed=true]');if(b)c.scrollLeft=b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2}
     if(px){const c=document.querySelector('#main .car');if(c)c.scrollLeft=px}
     document.querySelectorAll('#main details').forEach(d=>{if(op.includes(d.dataset.k))d.open=true});
@@ -3146,6 +3148,15 @@ function impState(){
 
 /* ---------- abrir formulário ---------- */
 let from='';
+/* No computador, a edição de um lançamento fica ao lado da lista: no formulário fixo ou, nas telas sem ele, em #dlg como painel (.lat),
+   do lado que não cobre a lista. A linha em edição fica marcada; tocar em outra troca de lançamento se nada foi mudado. */
+function marca(){
+  document.querySelectorAll('.edn').forEach(e=>e.classList.remove('edn'));if(form?.kind!=='tx'||!form.a.id)return{};
+  const q=b=>b?.dataset?.a==='edit'&&b.dataset.id===form.a.id&&(!b.dataset.m||b.dataset.m===form.a.m)&&b.closest('#main'),b=[document.activeElement,...document.querySelectorAll('#main [data-a=edit]')].find(q),l=b&&(b.closest('.row,.ro,li')||b);l?.classList.add('edn');return l||{}}
+$('dlg').addEventListener('click',e=>{
+  const d=$('dlg');if(e.target!==d||!d.classList.contains('lat')||!e.clientX)return;const r=d.getBoundingClientRect(),x=e.clientX,y=e.clientY;if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return;
+  if(form?.mex)return d.querySelector('.pri')?.focus();close();document.elementFromPoint(x,y)?.closest('#main [data-a=edit]')?.click()});
+for(const n of['input','change'])$('dlg').addEventListener(n,()=>{if(form)form.mex=true});
 function open(kind,a={},vals){
   from=keyOf(document.activeElement)||from;
   // com algo digitado no formulário fixo, a edição de outro lançamento abre na janela
@@ -3153,6 +3164,8 @@ function open(kind,a={},vals){
   if(inl&&!a.id&&!vals&&form?.inl&&!form.a.id&&form.dirty&&kind==='tx')return $('v').focus();
   if(!inl)undock();
   fill(inl?$('fh'):$('dlg'),kind,a,vals,inl);
+  const L=marca(),ld=!inl&&!!L.closest&&wide.matches,cl=$('dlg').classList;cl.toggle('lat',!!ld);
+  if(ld){const q=(L.closest?.('.sec,.dob')||L).getBoundingClientRect?.();cl.toggle('esq',!!q&&q.left>innerWidth*.45)}
   if(!inl){if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
   if(kind==='cv')setTimeout(()=>$('v')?.select());somaJuros();
   const e=!vals&&!(kind==='tx'&&a.id)&&kind!=='dx'&&$(/^(tx|bud|gmov|cv)$/.test(kind)||kind==='inve'&&a.id?'v':'name');(e||$('dt')).focus();trabSync();lemSync()}
@@ -3289,8 +3302,8 @@ async function save(){
   if(await commit(ops,txt)){
     close()}else{b.disabled=false;fail(semSal?'Não salvei: falta saldo na conta.':'Não foi salvo. Tente de novo.')}}
 function close(){
-  form=null;if($('dlg').open){$('dlg').close();$('dlg').innerHTML='';return dock()}
-  const fh=$('fh'),had=fh?.contains(document.activeElement);parked[lugar()]=null;fh?.replaceChildren();dock();if(had)$('v').focus({preventScroll:true})}
+  form=null;if($('dlg').open){$('dlg').close();$('dlg').innerHTML='';dock();return void marca()}
+  const fh=$('fh'),had=fh?.contains(document.activeElement);parked[lugar()]=null;fh?.replaceChildren();dock();marca();if(had)$('v').focus({preventScroll:true})}
 // séries ligadas: mudar "este e os próximos" cria outra série, que guarda em prev a anterior
 function depois(id){const out=[];let l=[id];while(l.length){l=Object.values(S.tx).filter(t=>t.rep==='m'&&l.includes(t.prev)&&t.id!==id&&!out.includes(t.id)).map(t=>t.id);out.push(...l)}return out}
 function antes(t){const out=[];let x=t.prev&&S.tx[t.prev];while(x&&x.id!==t.id&&!out.includes(x.id)){out.push(x.id);x=x.prev&&S.tx[x.prev]}return out}
@@ -3420,7 +3433,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('
   if(e.target.id==='vzT'&&e.key==='Enter'){e.preventDefault();return vozGrava()}
   if(e.target.id==='fala'&&e.key==='Enter'){e.preventDefault();clearTimeout(falaT);preenche();e.target.blur()}});
 $('mais').addEventListener('close',()=>{if($('vzB'))VOZ?.abort()});
-$('dlg').addEventListener('close',()=>{VOZ?.abort();if(!$('dlg').open){if(!form?.inl){form=null;$('dlg').innerHTML=''}dock()}setTimeout(()=>refocus(from))});
+$('dlg').addEventListener('close',()=>{VOZ?.abort();if(!$('dlg').open){if(!form?.inl){form=null;$('dlg').innerHTML=''}dock();marca()}setTimeout(()=>refocus(from))});
 
 /* ---------- início ---------- */
 const say=t=>{$('msg').hidden=!t;$('msg').className=loaded?'':'big';$('msg').firstElementChild.textContent=t};
