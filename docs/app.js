@@ -495,7 +495,7 @@ const PRE={lanc:'',fixos:'f',var:'v',rec:'r'};
 // página de cadastro: formulário e "Nova categoria" à esquerda no computador; no celular, um botão no topo
 // duas colunas no computador: a seção .big ocupa um lado inteiro e as outras ficam empilhadas no outro. No celular o grupo não existe
 const duo=(h,e)=>`<div class="duo${e?' esq':''}">${h}</div>`;
-const cad=(h,t)=>{const f=`<div class="sd"><section class="sec" id="fh"></section>${btn('cat',ic('plus')+'Nova categoria','sec nc',view==='rec'?'data-v="r"':'')}</div>`,l=`<div class="vw">${t?btn('new',ic('plus')+t,'bt p f nfx',`data-p="${PRE[view]}"`):''}${h}</div>`;return view==='lanc'?`<div class="cad fx dir">${l}${f}</div>`:`<div class="cad fx">${f}${l}</div>`};
+const cad=(h,t)=>{const f=`<div class="sd"><section class="sec" id="fh"></section>${btn('cat',ic('plus')+'Nova categoria','sec nc',view==='rec'?'data-v="r"':'')}</div>`,l=`<div class="vw">${t?btn('new',ic('plus')+t,'bt p f nfx',`data-p="${PRE[view]}"`):''}${h}</div>`;return`<div class="cad fx dir">${l}${f}</div>`};
 /* Blocos do Início que abrem com um toque. No celular começam fechados, no computador abertos; o que a pessoa abre ou fecha fica
    guardado neste aparelho. Fechado, mostra o número principal. */
 let dobs={};try{dobs=JSON.parse(localStorage.getItem('blocos'))||{}}catch{}

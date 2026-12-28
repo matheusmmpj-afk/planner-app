@@ -816,6 +816,8 @@ body{letter-spacing:-.012em}
 .duo{display:grid;column-gap:20px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;align-items:start;margin-bottom:-20px}
 .duo>*{grid-column:1;margin-bottom:20px;container:pg/inline-size}.duo>.big{grid-column:2;grid-row:1/span 5}.duo.esq>*{grid-column:2}.duo.esq>.big{grid-column:1}
 .duo>.cap{grid-column:1/-1;grid-row:6}.duo:not(:has(>.big:not([hidden]))),.duo:not(:has(>.sec:not(.big))){grid-template-columns:minmax(0,900px)}.duo:not(:has(>.big:not([hidden])))>*,.duo:not(:has(>.sec:not(.big)))>.big{grid-column:1}
+@container (min-width:640px) and (max-width:839.9px){.dir table :is(td,th):is(:nth-child(3),:nth-child(4)){display:none}.dir .nm .so{display:inline}.dir .nm .so::after{content:" · "}}
+.v-avisos>*,.v-trab>*{max-width:900px}
 .v-orc .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;align-items:start}.v-orc .ls>li{border-top:0;border-bottom:1px solid var(--line);height:100%}.v-orc .ls>li:last-child,.v-orc .ls>li:nth-last-child(2):nth-child(odd){border-bottom:0}
 }
 </style>
@@ -1332,7 +1334,7 @@ const PRE={lanc:'',fixos:'f',var:'v',rec:'r'};
 // página de cadastro: formulário e "Nova categoria" à esquerda no computador; no celular, um botão no topo
 // duas colunas no computador: a seção .big ocupa um lado inteiro e as outras ficam empilhadas no outro. No celular o grupo não existe
 const duo=(h,e)=>`<div class="duo${e?' esq':''}">${h}</div>`;
-const cad=(h,t)=>{const f=`<div class="sd"><section class="sec" id="fh"></section>${btn('cat',ic('plus')+'Nova categoria','sec nc',view==='rec'?'data-v="r"':'')}</div>`,l=`<div class="vw">${t?btn('new',ic('plus')+t,'bt p f nfx',`data-p="${PRE[view]}"`):''}${h}</div>`;return view==='lanc'?`<div class="cad fx dir">${l}${f}</div>`:`<div class="cad fx">${f}${l}</div>`};
+const cad=(h,t)=>{const f=`<div class="sd"><section class="sec" id="fh"></section>${btn('cat',ic('plus')+'Nova categoria','sec nc',view==='rec'?'data-v="r"':'')}</div>`,l=`<div class="vw">${t?btn('new',ic('plus')+t,'bt p f nfx',`data-p="${PRE[view]}"`):''}${h}</div>`;return`<div class="cad fx dir">${l}${f}</div>`};
 /* Blocos do Início que abrem com um toque. No celular começam fechados, no computador abertos; o que a pessoa abre ou fecha fica
    guardado neste aparelho. Fechado, mostra o número principal. */
 let dobs={};try{dobs=JSON.parse(localStorage.getItem('blocos'))||{}}catch{}
