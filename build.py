@@ -43,7 +43,7 @@ for n in('pdf.min.mjs','pdf.worker.min.mjs'):shutil.copy('node_modules/pdfjs-dis
 os.makedirs('docs/ocr',exist_ok=True)
 for n in('tesseract.js/dist/tesseract.esm.min.js','tesseract.js/dist/worker.min.js','tesseract.js-core/tesseract-core-simd-lstm.wasm.js','@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz'):shutil.copy('node_modules/'+n,'docs/ocr/') # leitor de imagem, só para fatura que vem como foto
 shutil.copy('src/config.js','docs/config.js');shutil.copy('src/antes.js','docs/antes.js');W('.nojekyll','')
-csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
+csp="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://raw.githubusercontent.com/matheusmmpj-afk/planner-app/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'"
 W('index.html',f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>

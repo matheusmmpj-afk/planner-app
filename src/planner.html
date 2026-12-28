@@ -1398,8 +1398,8 @@ contas(){
   <label>Saldo que aparece no banco<span class="vi"><em>R$</em><input id="cfv" autocomplete="off" placeholder="0,00" value="${esc(confTxt)}"></span></label><p class="hint">Digite só os números, a vírgula entra sozinha. Use o sinal de menos se estiver negativo.</p><button class="bt p f">Conferir</button></form><div id="cfr">${confRes()}</div></div></section>`},
 
 invest(){
-  const l=invs();if(!iok()||!l.length)return`<section class="sec">${investVazio()}</section>`;
-  return`<div class="per"><div><strong>${pl(l.length,'investimento','investimentos')}</strong><span class="mut">Fora do saldo das contas, das despesas e das previsões</span></div>${btn('inve',ic('plus')+'Novo investimento','bt p')}</div><section class="sec">${hd('Sua carteira','Toque em um investimento para atualizar o valor','','up')}${carteira(l,1)}<p class="cap">Os valores são os que você digita. O Finvisto não busca cotação nem calcula rendimento, e o aporte mensal é só um lembrete: para sair do saldo, lance a saída em Lançamentos.</p></section>`},
+  const l=invs();if(!iok()||!l.length)return`<section class="sec">${investVazio()}</section>`+taxasTela()+rendeTela();
+  return`<div class="per"><div><strong>${pl(l.length,'investimento','investimentos')}</strong><span class="mut">Fora do saldo das contas, das despesas e das previsões</span></div>${btn('inve',ic('plus')+'Novo investimento','bt p')}</div><section class="sec">${hd('Sua carteira','Toque em um investimento para atualizar o valor','','up')}${carteira(l,1)}<p class="cap">Os valores são os que você digita. O Finvisto não busca a cotação deles nem calcula rendimento, e o aporte mensal é só um lembrete: para sair do saldo, lance a saída em Lançamentos.</p></section>`+taxasTela()+rendeTela()},
 
 orc(){
   const os=gastosDe(ym),sp=id=>os.filter(o=>o.type==='d'&&(allCats()[o.cat]?o.cat:'')===id);
@@ -1491,6 +1491,42 @@ function goalMini(g,full){
   const p=goalPlan(g),c=corDe(g),t=full?'article':'button';
   return`<${t} ${full?'':`type="button" data-a="cofre" data-id="${esc(g.id)}"`} class="mc ${full?'cv gl':''}" style="${cv(c)}"><span class="h">${goalEm(g)}<span><strong>${esc(g.name)}</strong>${full?`<small>${g.due?'Até '+dmy(g.due):'Sem prazo'}</small>`:''}</span>${full?btn('goal',ic('pen'),'ib',`data-id="${esc(g.id)}" aria-label="Editar ${esc(g.name)}"`):''}</span><span class="va">${fitB(p.saved)}<span>de ${fmt(g.target)}</span></span>${bar(p.saved,g.target,`var(--c${c})`)}<span class="va"><span>${pctGoal(p.saved,g.target)} guardado</span>${full?`<span class="${p.late?'bad':p.left?'':'grn'}">${p.left?'Falta '+fmt(p.left):'Meta alcançada'}</span>`:''}</span>${full&&p.left?`<small class="${p.late?'bad':''}" style="margin-top:6px">${p.txt}</small>`:''}${full?btn('cofre',ic('wal')+'Abrir cofrinho','bt f',`data-id="${esc(g.id)}" style="margin-top:auto"`):''}</${t}>`}
 const cofreVazio=()=>xbad('goal','gmov')?'<p class="empty">Os cofrinhos não carregaram. O resto do app funciona normalmente. Recarregue a página para tentar de novo.</p>':!xok()?'<p class="empty">Carregando cofrinhos…</p>':vaz('pig','Separe dinheiro para uma viagem, uma reserva ou uma compra. Ele continua nas suas contas, sem mudar saldo nem despesas, e só sai do valor para gastar por dia.',btn('goal','Criar cofrinho','btn pri'));
+/* Selic, CDI e IPCA: um robô no GitHub busca no Banco Central (dados/busca.mjs) e o app só lê o arquivo público. Nada da pessoa é
+   enviado. Fica guardado no aparelho para abrir sem internet; relê no máximo de hora em hora, com a tela Investimentos aberta. */
+const TXU='https://raw.githubusercontent.com/matheusmmpj-afk/planner-app/main/dados/indices.json',txOk=x=>['selic','cdi','ipca12','ipca'].every(k=>Number.isFinite(x?.[k]?.v)&&/^\d{4}-\d\d-\d\d$/.test(x[k].ref))&&/^\d{4}-\d\d-\d\d$/.test(x.em);
+let taxas=null,taxT=0,taxErro=false;try{const x=JSON.parse(localStorage.getItem('taxas'));if(txOk(x))taxas=x}catch{}
+async function buscaTaxas(){
+  if(Date.now()-taxT<36e5)return;taxT=Date.now();
+  try{const r=await fetch(TXU,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(12000)}),x=r.ok&&await r.json();if(!txOk(x))throw 0;taxas=x;taxErro=false;guarda('taxas',JSON.stringify(x))}
+  catch{taxErro=true;taxT=Date.now()-354e4} // tenta de novo depois de um minuto
+  const e=$('taxas');if(e){e.outerHTML=taxasTela();rendeRe()}}
+function taxasTela(){
+  setTimeout(buscaTaxas);const x=taxas,p=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace('-','−')+'%',cx=(l,v,s)=>`<div data-l="${l}"><span class="lb">${l}</span><b>${p(v)}</b><small>${s}</small></div>`;
+  const topo=hd('Taxas de hoje','Selic, CDI e IPCA, direto do Banco Central');
+  if(!x)return`<section class="sec" id="taxas">${topo}<p class="empty">${taxErro?'Não consegui buscar as taxas agora. Confira a internet e abra esta tela de novo em um minuto.':'Buscando as taxas…'}</p></section>`;
+  const real=((1+x.cdi.v/100)/(1+x.ipca12.v/100)-1)*100,velha=x.em<addD(today(),-10);
+  return`<section class="sec" id="taxas">${topo}<div class="bx">${cx('Selic',x.selic.v,'ao ano, meta do Copom')}${cx('CDI',x.cdi.v,'ao ano')}${cx('IPCA',x.ipca12.v,'em 12 meses, até '+mLow(ymOf(x.ipca12.ref)))}</div><p class="cap">${real>0?`Quem rende 100% do CDI ganha ${p(real)} ao ano acima da inflação, antes do imposto. `:''}IPCA só de ${mLow(ymOf(x.ipca.ref))}: ${p(x.ipca.v)}. ${velha?`<b>Última conferência em ${dmy(x.em)}: pode ter mudado.</b>`:`Conferido em ${dmy(x.em)}.`}</p></section>`}
+/* Onde rende mais: tudo em % ao ano, já sem o imposto, para o prazo escolhido. Regras conferidas em dez/2026: poupança isenta; CDB,
+   caixinha e Tesouro com IR de 22,5% até 180 dias, 17,5% de 361 a 720 e 15% acima; LCI e LCA novas com 5% a partir de 2027
+   (Lei 15.588/2026). A oferta digitada fica só neste aparelho. */
+const RPZ=[[.5,'6 meses',22.5],[1,'1 ano',17.5],[2.1,'2 anos ou +',15]];let rendP=1,ofer={p:'',k:'cdb'};
+try{const o=JSON.parse(localStorage.getItem('oferta'));if(o&&/^[\d,.]{0,6}$/.test(o.p)&&/^(cdb|lci)$/.test(o.k))ofer={p:o.p,k:o.k}}catch{}
+const cdiA=p=>(Math.pow(1+(Math.pow(1+taxas.cdi.v/100,1/252)-1)*p/100,252)-1)*100,liqA=(b,t,ir)=>(Math.pow(1+(Math.pow(1+b/100,t)-1)*(1-ir/100),1/t)-1)*100;
+function rendeL(){
+  const[t,,ir]=RPZ[rendP],of=+String(ofer.p).replace(',','.'),L=[{n:'Caixinha Turbo do Nubank',s:'115% do CDI. Pede R$ 900 por mês na conta e tem limite de valor',v:liqA(cdiA(115),t,ir)},{n:'Caixinha comum do Nubank',s:'100% do CDI. O Tesouro Selic rende perto disso',v:liqA(cdiA(100),t,ir)}];
+  if(taxas.poup&&Number.isFinite(taxas.poup.v))L.push({n:'Poupança',s:'Sem imposto, mas só rende no dia do aniversário',v:(Math.pow(1+taxas.poup.v/100,12)-1)*100,po:1});
+  if(of>=1&&of<=300)L.push({n:'Sua oferta',s:`${ofer.k==='lci'?'LCI ou LCA':'CDB'} a ${String(ofer.p).replace('.',',')}% do CDI`,v:liqA(cdiA(of),t,ofer.k==='lci'?(today()<'2027-01-01'?0:5):ir)});
+  return L.sort((a,b)=>b.v-a.v)}
+function rendeA(){ // a lista e a conclusão, refeitas enquanto a oferta é digitada
+  const L=rendeL(),mx=L[0].v,po=L.find(x=>x.po),p=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%',iof=Math.max(0,...antL().map(x=>antR(x.t)?.j||0));
+  const dv=iof&&(Math.pow(1+iof/100,12)-1)*100>mx?`<p class="efd"><b>Antes de investir, a dívida:</b> seu empréstimo custa ${p(iof)} ao mês. Nenhuma opção abaixo rende isso, então quitar parcelas compensa mais. Guarde só a reserva para emergência.</p>`:'';
+  return dv+`<p class="efd"><b>${esc(L[0].n)}</b> é a que mais rende hoje: ${p(mx)} ao ano já sem o imposto${po&&po!==L[0]?`, ${(mx-po.v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})} ${mx-po.v<1.95?'ponto':'pontos'} acima da poupança`:''}.</p>${L.map(x=>`<div class="eff">${efL(x.n,p(x.v),x.s)}${bar(x.v,mx,`var(--${x===L[0]?'grn':'c4'})`)}</div>`).join('')}`}
+const rendeRe=()=>{const e=$('rende');if(e)e.outerHTML=rendeTela()};
+function rendeTela(){
+  if(!taxas)return'<section class="sec" id="rende" hidden></section>';
+  return`<section class="sec" id="rende">${hd('Onde rende mais','Quanto sobra por ano, em %, já sem o imposto')}<div class="sg" role="group" aria-label="Por quanto tempo o dinheiro fica">${RPZ.map((x,i)=>btn('rpz',x[1],'',`data-v="${i}" aria-pressed="${i===rendP}"`)).join('')}</div><div id="rendA">${rendeA()}</div>
+  <div class="f2" style="margin-top:14px"><label>Outra oferta, em % do CDI<input id="ofp" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="Ex.: 102" value="${esc(ofer.p)}"></label><label>Tipo<select id="ofk"><option value="cdb" ${ofer.k==='cdb'?'selected':''}>CDB</option><option value="lci" ${ofer.k==='lci'?'selected':''}>LCI/LCA</option></select></label></div>
+  <p class="cap">Conta feita com as taxas de hoje, que mudam. Tirando antes de 30 dias, há também o IOF, menos na poupança. A Turbo é 120% do CDI para Ultravioleta, Croma e NuCel; se o seu for assim, digite 120 em Outra oferta. Percentuais do Nubank conferidos em dezembro de 2026: confira no app dele.</p></section>`}
 const invs=()=>Object.values(S.inve).sort((a,b)=>(b.val||0)-(a.val||0)||String(a.name).localeCompare(b.name));
 const investVazio=()=>xbad('inve')?'<p class="empty">Os investimentos não carregaram. O resto do app funciona normalmente. Recarregue a página para tentar de novo.</p>':!iok()?'<p class="empty">Carregando investimentos…</p>':vaz('up','Anote o que você tem em Tesouro, CDB, ações ou fundos. Fica fora do saldo das contas, das despesas e das previsões, e você atualiza o valor quando quiser.',btn('inve','Cadastrar investimento','btn pri'));
 const carteira=(l,full)=>bx([['Total investido',sum(l,x=>x.val||0)],['Aporte mensal',sum(l,x=>x.ap||0),'grn']])+`<div class="g3">${l.map(x=>`<button type="button" class="mc inv" style="${cv(corDe(x))}" data-a="${full?'inve':'view'}" ${full?`data-id="${esc(x.id)}"`:'data-v="invest"'}><span class="h"><span><strong>${esc(x.name)}</strong><small>${esc(x.inst||'Sem instituição')}</small></span></span><span class="va">${fitB(x.val||0)}${x.rend?`<span class="grn">${esc(x.rend)}</span>`:''}</span><small style="margin-top:6px">${x.ap?'Aporte de '+fmt(x.ap)+' por mês':'Sem aporte mensal'}</small>${full&&x.on?`<small>Atualizado em ${dmy(String(x.on))}</small>`:''}</button>`).join('')}</div>`;
@@ -3239,7 +3275,7 @@ document.addEventListener('click',e=>{
   ym(){ym=d.m;pop=false;render(true)},now(){vai(ymOf(today()))},ano(){mode='y';pop=false;render(true)},pop(){pop=!pop;popY=+ym.slice(0,4);render()},popy(){popY+=+d.v;render()},mon(){vai(d.m)},mcal(){modoCal=d.v;selDay='';render()},mapa(){modoCal='g';catMapa=d.id;selDay='';view='cal';go()},goto(){antesFat=null;ym=d.m;mode='m';go()},
   folga(){folga=+d.v;guarda('folga',d.v);poeFolga();render()},
   async fs(){modoFs=d.v;guarda('fs',d.v);render();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});if(modoFs!=='0')cheia(true)},
-  hide(){hidden=!hidden;guarda('hide',hidden?'1':'0');render()},theme(){root.dataset.theme=d.v||(escuro()?'light':'dark');guarda('theme',root.dataset.theme);render()},col(){col=!recolhido();guarda('menu',col?'1':'0');shell();refocus(keyOf(b))},
+  rpz(){rendP=+d.v;rendeRe();document.querySelector('#rende [aria-pressed=true]')?.focus({preventScroll:true})},hide(){hidden=!hidden;guarda('hide',hidden?'1':'0');render()},theme(){root.dataset.theme=d.v||(escuro()?'light':'dark');guarda('theme',root.dataset.theme);render()},col(){col=!recolhido();guarda('menu',col?'1':'0');shell();refocus(keyOf(b))},
   view(){$('mais').close();if(d.v==='cartoes'){if(view!=='cartoes')antesFat=[ym,mode];fatAtual()}view=d.v;if(view==='importar'&&imp?.fat&&!imp.busy)imp=null;if(d.f)flt=d.f;go()},flt(){flt=d.v;bk='';more=false;render()},pt(){pt=d.v;bk='';more=false;render()},bk(){bk=bk===d.v?'':d.v;more=false;render()},more(){more=!more;render()},allfix(){allFix=!allFix;render()},
   sel(){const a=S.card[selCard],c=S.card[d.id];if(a&&c&&ym===invMonth(today(),a))ym=invMonth(today(),c);selCard=d.id;render()},fat(){if(view!=='cartoes')antesFat=[ym,mode];selCard=d.c;ym=d.m;mode='m';view='cartoes';go()},cofre(){selGoal=d.id;view='cofre';go()},day(){selDay=d.v;render();if(innerWidth<760)$('dia').scrollIntoView({block:'nearest'})},
   mais(){const m=$('mais');m.className='mn';m.innerHTML=`<div class="dh"><h2 id="mst" class="sr">Menu</h2>${logo()}${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>${navs(1)}`;m.showModal()},xmais(){$('mais').close()},
@@ -3276,6 +3312,7 @@ document.addEventListener('paste',e=>{const t=e.target;if(!deValor(t))return;e.p
   poeValor(t,Math.abs(v),v<0);t.dispatchEvent(new Event('input',{bubbles:true}))});
 for(const n of['input','change'])document.addEventListener(n,()=>somaJuros());
 document.addEventListener('input',e=>{const t=e.target,i=t.id;
+  if(i==='ofp'||i==='ofk'){if(i==='ofp')t.value=t.value.replace(/[^\d,.]/g,'');ofer={p:$('ofp').value,k:$('ofk').value};guarda('oferta',JSON.stringify(ofer));$('rendA').innerHTML=rendeA();return}
   if(i==='q'){q=t.value;$('list').innerHTML=lista()}else if(i==='simd'){sim.d=t.value;reSim()}else if(i==='simv'){sim.v=t.value;reSim()}else if(/^se_(co|re|adv|adt)$/.test(i)){se[i.slice(3)]=t.value;rese()}else if(i==='simn'){sim.n=+t.value;reSim()}
   else if(i==='cfv'){confTxt=t.value;if(confVal!==null){confVal=null;$('cfr').innerHTML=confRes()}}
   else if(t.dataset.f)impChange(e);else if(t.closest('#fh')&&form)form.dirty=true;
