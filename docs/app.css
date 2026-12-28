@@ -791,6 +791,20 @@ body{letter-spacing:-.012em}
 @media(min-width:1000px){.fnb{width:auto;border-radius:22px;padding:0 16px 0 13px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}.fnb span{display:inline}}
 @media(max-width:760px){.hd{gap:4px}.hd>.ib{width:40px;height:40px}}
 @media(max-width:400px){.hd h1{font-size:19px}}@media(max-width:340px){.hd{padding:0 12px}.hd h1{font-size:16.5px}.hm{font-size:19px;gap:5px}.hm svg{width:22px;height:24px}}
+/* Computador, janela larga: duas colunas em Início, Cartões e Lançamentos. Abaixo disso os agrupadores somem e a página é a do celular. */
+.dbc,.f2c,.f2l{display:contents}
+@media(min-width:1180px){
+.v-inicio{display:flex;flex-wrap:wrap}.v-inicio>*{flex:1 1 100%;min-width:0}.v-inicio>.sec:not(.evo,.cre,.ini),.v-inicio>.bd.pc:has(+.bd.pc),.v-inicio>.bd.pc+.bd.pc{flex:1 1 calc(50% - 10px)}
+.v-inicio>#efi{display:flex;flex-direction:column}.v-inicio>#efi>:nth-last-child(2){margin-top:auto}
+.dbs{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.dbc{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);container:pg/inline-size}
+.f2c{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) clamp(300px,31%,420px);align-items:start}.f2c>*{container:pg/inline-size}.f2l{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.f2l .best.sec{padding-right:22px}.f2l .best.sec .dc{position:static;width:auto;max-width:none;margin-top:12px}
+.cad.fx.dir{grid-template-columns:minmax(0,1fr) 340px}
+.lct .row .nm>span.x,.fatu .row .nm>span.x{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}.lct .row span.x small,.fatu .row span.x small{margin:0}
+.lct .row .nm>span.y,.fatu .row .nm>span.y{min-width:118px}.v-inicio>.bd.pc{min-height:46px;padding:2px 14px}.lct .row span.x small,.fatu .row span.x small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f2l .cols{letter-spacing:-.02em}.f2l .cols button,.f2l .cols span{white-space:nowrap;font-size:clamp(10.5px,3.4cqi,12.5px)}
+.dob>.lk{margin:0 0 14px 18px;justify-content:flex-start}
+}
 @font-face{font-family:'Plus Jakarta Sans';src:url(jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 .fora body>:not(#entra,#abre){visibility:hidden}
 #entra{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 18px}
