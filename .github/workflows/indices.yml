@@ -1,0 +1,24 @@
+name: Taxas do Banco Central
+on:
+  schedule:
+    - cron: '23 12 * * *' # 9h23 em Brasília, depois de o IPCA sair
+    - cron: '37 22 * * *' # 19h37, depois da decisão do Copom
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: indices
+jobs:
+  busca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: node dados/busca.mjs
+      - name: Guarda se mudou
+        run: |
+          git add dados/indices.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'Taxas do Banco Central'
+          git pull -q --rebase origin main && git push -q origin HEAD:main
