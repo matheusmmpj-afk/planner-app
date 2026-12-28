@@ -1,0 +1,22 @@
+name: Publica em finvisto.web.app
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # entra no Google sem senha guardada: a permissão vale só para este repositório, na main
+concurrency: publica
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/664353090982/locations/global/workloadIdentityPools/github/providers/github
+          service_account: publica-site@planner-app-79dda.iam.gserviceaccount.com
+          token_format: access_token
+      - run: node dados/publica.mjs
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
