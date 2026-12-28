@@ -1,0 +1,18 @@
+// Pagar sem saldo: pergunta, deixa pendente com alerta no Início, avisa quando já dá e respeita quem pagou assim mesmo.
+(async()=>{const T=(id,x)=>({id,type:'d',date:'2026-12-26',val:4000,desc:'Luz',cat:'',sub:'',acc:'a',paid:false,...x});
+const{p,ok,fim}=await require('./base.js')(5143,{acc:{a:{id:'a',name:'Banco',ini:3000},b:{id:'b',name:'Rica',ini:900000}},card:{c:{id:'c',name:'Azul',close:5,due:12,limit:0}},inv:{},goal:{},gmov:{},inve:{},bud:{},tx:{l:T('l'),m:T('m',{desc:'Net',rep:'m',ov:{}}),q:T('q',{desc:'Cara na rica',acc:'b'}),k:T('k',{desc:'Compra',card:'c',acc:'',im:'2026-12',val:5000})}},true);
+const D=e=>p.evaluate(e=>__dentro(e),e),w=()=>p.waitForTimeout(300),abre=()=>p.isVisible('#smd'),esp=async()=>await p.locator('#esp').count()?(await p.innerText('#esp')).replace(/\u00a0/g,' '):'',pay=(id,m)=>D(`(pay({id:'${id}',m:'${m}'}),0)`),B=()=>D('bal(S.acc.a)');try{
+await pay('l','2026-12');await w();ok('pergunta quando falta',await abre()&&/Faltam R\$ 10,00/.test((await p.innerText('#smd')).replace(/\u00a0/g,' ')),await p.innerText('#smd'));await p.locator('#smd').screenshot({path:__dirname+'/saida/semsaldo.png'});
+await p.keyboard.press('Escape');await w();ok('fechar não grava nada',!await abre()&&await B()===3000&&!await D('S.tx.l.paid')&&!await esp());
+await pay('l','2026-12');await w();await p.click('#smd [data-r=p]');await w();ok('fica pendente com alerta',await B()===3000&&/Luz.*faltam R\$ 10,00/s.test(await esp()),await esp());
+await pay('m','2026-12');await w();await p.click('#smd [data-r=p]');await w();ok('a mensal também',/Net/.test(await esp())&&!await D("S.tx.m.ov['2026-12']"));
+await p.locator('#esp').screenshot({path:__dirname+'/saida/espera.png'});
+await pay('q','2026-12');await w();ok('com saldo não pergunta',!await abre()&&await D('S.tx.q.paid'));
+await D("(pay({c:'c',m:'2026-12'}),0)");await w();await p.selectOption('#dlg select','a').catch(()=>p.selectOption('#dlg select','a:a'));await p.click('#dlg .fa .pri');await w();ok('fatura também pergunta',await abre());await p.click('#smd [data-r=p]');await w();ok('e continua em aberto',!await D("S.inv['c_2026-12']")&&!await p.isVisible('#dlg'));
+await p.click('.bn [data-a=new]');await w();await p.fill('#v','99900');await p.fill('#desc','Mercado');await p.selectOption('#acc','a:a');if(!await p.isChecked('#paid'))await p.evaluate(()=>document.querySelector('#paid').click());await p.click('#dlg .fa .pri');await w();ok('lançamento novo pergunta por cima do formulário',await abre()&&await p.isVisible('#dlg'));await p.keyboard.press('Escape');await w();ok('cancelar volta ao formulário preenchido',await p.isVisible('#dlg')&&await p.inputValue('#desc')==='Mercado');
+await p.click('#dlg .fa .pri');await w();await p.click('#smd [data-r=p]');await w();ok('novo fica pendente',!await p.isVisible('#dlg')&&/Mercado/.test(await esp()));
+await pay('l','2026-12');await w();await p.click('#smd [data-r=s]');await w();ok('paguei assim mesmo grava',await B()===-1000&&!/Luz/.test(await esp()));
+await p.click('#toast [data-a=undo]');await w();ok('desfazer não pergunta',!await abre()&&await B()===3000);
+await D("(S.acc.a={...S.acc.a,ini:10000},render())");ok('avisa quando já dá para pagar',/Luz[^]*já dá para pagar/.test(await esp()),await esp());await p.click('#esp [data-a=pay][data-id=l]');await w();ok('paga e sai do alerta',await B()===6000&&!/Luz/.test(await esp()));
+await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await w();for(const x of[320,412,1200]){await p.setViewportSize({width:x,height:800});await p.waitForTimeout(150);ok('cabe em '+x,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))}
+ok('sem erros',!p.errs.length,p.errs)}catch(e){ok('ERRO '+e.message,false)}await fim()})()

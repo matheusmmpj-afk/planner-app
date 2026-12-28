@@ -1,6 +1,6 @@
 // Conta que varia segue a média; conta de preço fixo pergunta. No teste, hoje é quinta, 24/12/2026.
 (async()=>{const f=(id,desc,date,o={})=>({id,type:'d',date,val:10000,desc,cat:'moradia',sub:'Energia',acc:'a',rep:'m',ov:{},...o});
-const{p,ok,fim}=await require('./base.js')(5119,{acc:{a:{id:'a',name:'Banco Azul',ini:100000}},card:{c:{id:'c',name:'Dourado',close:5,due:12}},tx:{
+const{p,ok,fim}=await require('./base.js')(5119,{acc:{a:{id:'a',name:'Banco Azul',ini:9000000}},card:{c:{id:'c',name:'Dourado',close:5,due:12}},tx:{
  e:f('e','Energia','2026-12-20',{est:true}),
  h:f('h','Gás','2026-08-10',{est:true,ov:{'2026-08':'p','2026-09':'p','2026-10':'p','2026-11':'p','2026-12':'x'},vs:{'2026-08':90000,'2026-09':20000,'2026-10':30000,'2026-11':40000},ac:{'2026-11':{j:500,m:100}}}),
  i:f('i','Internet','2026-10-15',{ov:{'2026-10':'p','2026-11':'p'}}),
