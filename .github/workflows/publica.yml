@@ -1,5 +1,8 @@
 name: Publica em finvisto.web.app
 on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'dados/publica.mjs', '.github/workflows/publica.yml']
   workflow_dispatch:
 permissions:
   contents: read
