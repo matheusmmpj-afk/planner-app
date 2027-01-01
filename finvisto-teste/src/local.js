@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=21,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=22,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -48,10 +48,10 @@ function traz(){const i=document.createElement('input');i.type='file';i.accept='
   if(!p)return diz('Este arquivo não é uma cópia do Finvisto. Nada mudou.');if(!p.l.length)return diz('A cópia está vazia. Nada mudou.');
   if(!confirm(`Trazer ${qts(p.l.length)} do Finvisto?\n\nO que está no FinvistoTeste sai e a sua cópia entra. O Finvisto não muda.${p.ruins.length?`\n\n${qts(p.ruins.length)} com defeito ${p.ruins.length===1?'fica':'ficam'} de fora.`:''}`))return;
   const N={};for(const c of COLS)N[c]={};for(const[c,id,d]of p.l)N[c][id]=d;
-  if(!LS.set(K,JSON.stringify(N)))return diz('Não coube neste navegador. Nada mudou.');LS.set('ft:meus',p.em||'sim');location.reload()};i.click()}
+  if(!LS.set(K,JSON.stringify(N)))return diz('Não coube neste navegador. Nada mudou.');LS.set('ft:meus',p.em||'sim');try{localStorage.removeItem('agentes')}catch{}location.reload()};i.click()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;if(b.dataset.ft==='traz')return traz();
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent=meus()?'Toque de novo para apagar e voltar aos exemplos':'Toque de novo para apagar o que você lançou aqui';return}
-  LS.set(K,JSON.stringify(exemplos()));try{localStorage.removeItem('ft:meus')}catch{}location.reload()});
+  LS.set(K,JSON.stringify(exemplos()));try{localStorage.removeItem('ft:meus');localStorage.removeItem('agentes')}catch{}location.reload()});
 
 // sem pinça: alguns navegadores ignoram o pedido de desligar o zoom
 if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
