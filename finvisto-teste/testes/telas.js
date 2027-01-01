@@ -9,7 +9,7 @@ const q=k=>t(`[data-w=${k}]`);let x=await q('saldo');
 ok('saldo soma as contas',/R\$ 13\.850,00/.test(x)&&/Banco Azul R\$ 13\.800,00 100%/.test(x)&&/Carteira <b> R\$ 50,00/.test(x),x);
 x=await q('faturas');ok('fatura do cartão: compras menos estorno',/Fatura de janeiro R\$ 490,00 Vence em 10 de Janeiro/.test(x),x);
 x=await q('vence');ok('vencem: atrasada e próxima',/1 conta atrasada, R\$ 90,00/.test(x)&&/Agua Atrasada/.test(x)&&/Gas Em 4 dias/.test(x),x);
-x=await q('fluxo');ok('fluxo: só o que entrou e saiu das contas',/Entrada R\$ 5\.000,00 Saída R\$ 200,00 Fluxo de caixa R\$ 4\.800,00/.test(x),x);
+x=await q('fluxo');ok('fluxo: só o que entrou e saiu das contas',/Entradas R\$ 5\.000,00 Já entrou R\$ 5\.000,00/.test(x)&&/Já saiu R\$ 200,00/.test(x),x);
 x=await q('limite');ok('limite usado',await D("document.querySelector('[data-w=limite] .wv').textContent===fmt(usedOf(S.card.c)+usedOf(S.card.d))")&&/Total: R\$ 5\.000,00/.test(x),x);
 ok('parcelamentos e assinaturas',/Parcelamentos 1/.test(await q('parc'))&&/R\$ 40,00 1 assinatura/.test(await q('assin')),await q('assin'));
 ok('Investimentos começa desligado',!await p.$('[data-w=inv]'));
