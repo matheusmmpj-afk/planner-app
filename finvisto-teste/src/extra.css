@@ -32,7 +32,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 .avc{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}.avc h3{font-size:16px;font-weight:700;margin:0 0 6px}
 /* Abertura: cobre o carregamento e sai sozinha. Se algo falhar, some em 6 s para mostrar o que houver embaixo. */
 #abre{position:fixed;inset:0;z-index:100;background:#0a0a0c;color:#fff;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .25s;animation:abSome .25s 6s forwards}
-#abre svg{width:176px;color:#c9ec3c}#abre path{stroke-dasharray:100 200;animation:abAssina .62s cubic-bezier(.45,.1,.3,1) backwards}
+#abre svg{width:176px;color:#c9ec3c}#abre path{stroke-dasharray:100 200;animation:abAssina .85s cubic-bezier(.45,.1,.3,1) backwards}
 #abre b{font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
 @keyframes abAssina{from{stroke-dashoffset:101;opacity:0}8%{opacity:1}}
 #abre.vai{opacity:0;pointer-events:none}
