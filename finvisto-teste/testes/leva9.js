@@ -1,0 +1,25 @@
+// Simulador. Hoje é quinta, 24/12/2026. Saldo 1.000; salário 3.000 dia 5; aluguel 2.000 dia 10: sobram 1.000 por mês.
+(async()=>{const T=(id,date,val,cat,o={})=>({[id]:{id,type:'d',date,val,desc:id,cat,sub:'',acc:'a',paid:false,...o}}),rp={rep:'m',paid:undefined,ov:{}};
+const S0={acc:{a:{id:'a',name:'Inter',ini:100000}},card:{c:{id:'c',name:'Nubank 1234',close:28,due:15,limit:500000}},inv:{},bud:{_edu:{id:'_edu',m:{},v:{v1:{t:'Bola',v:5000,de:'2026-12-10',d:3,r:'q'}}}},goal:{},
+tx:{...T('Salario','2027-01-05',300000,'salario',{type:'r',...rp}),...T('Aluguel','2027-01-10',200000,'moradia',rp)}};
+const{p,ok,fim}=await require('./base.js')(5155,S0,true),D=e=>p.evaluate(e=>__dentro(e),e),w=(n=180)=>p.waitForTimeout(n),t=async s=>(await p.innerText(s)).replace(/\s+/g,' ').replace(/−/g,'-');p.setDefaultTimeout(2500);
+await p.setViewportSize({width:390,height:844});await w();let x;
+await D("(view='perfil',render(),0)");await p.click('#main [data-v=sim]');await w();ok('Perfil abre o Simulador',await D('view+smT')==='simc'&&/Informe o valor/.test(await t('#sr')));
+await p.fill('#simd','Geladeira');await p.fill('#simv','3.000,00');await w();x=await t('#sr');
+ok('10x de 300 no cartão aguenta',/O saldo aguenta/.test(x)&&/10x de R\$ 300,00/.test(x)&&/Primeira fatura ?15\/01\/2027/.test(x)&&/Limite livre depois ?R\$ 2\.000,00/.test(x),x);ok('cabe na sobra do mês',/Cabe na sobra do mês\? ?Sim/.test(x));ok('gráfico com e sem a compra',await p.$$eval('#sr .pvg path',l=>l.length)===4&&/Sem a compra/.test(x));
+ok('compara as vezes: à vista falta, 3x não',/À vista Faltam R\$ 1\.000,00 no pior dia/.test(x)&&/3x de R\$ 1\.000,00 Menor saldo/.test(x),x);
+await p.click('[data-a=xsn][data-v="1"]');await w();x=await t('#sr');ok('tocar em à vista troca a conta',await D('sim.n')===1&&await p.inputValue('#simn')==='1'&&/À vista/.test(await t('#sn'))&&/Vai faltar dinheiro Em 15\/01\/2027/.test(x)&&/faltariam R\$ 1\.000,00/.test(x),x);ok('diz quanto caberia',/caberia uma compra de até R\$ 2\.000,00/.test(x),x);
+await p.fill('#simv','6.000,00');await w();ok('passa do limite do cartão',/Não cabe no limite/.test(await t('#sr')));await p.selectOption('#simb','a:a');await w();x=await t('#sr');ok('pela conta começa hoje',/Primeiro pagamento ?Hoje/.test(x)&&!/Limite livre/.test(x),x);
+await p.fill('#simv','3.000,00');await p.selectOption('#simb','c:c');await p.evaluate(()=>{const e=document.querySelector('#simn');e.value=6;e.dispatchEvent(new Event('input',{bubbles:true}))});await w();ok('controle deslizante',/6x de R\$ 500,00/.test(await t('#sr'))&&await t('#sn')==='6x');
+await p.click('[data-a=simbuy]');await w(300);ok('lançar leva tudo preenchido',await p.inputValue('#dlg #v')==='500,00'&&/Geladeira/.test(await p.evaluate(()=>[...document.querySelectorAll('#dlg input')].map(e=>e.value).join('|'))));await p.evaluate(()=>document.querySelector('#dlg').close());await w();
+await p.click('[data-a=simgoal]');await w(300);ok('juntar antes abre a meta',/Geladeira/.test(await p.evaluate(()=>[...document.querySelectorAll('#dlg input')].map(e=>e.value).join('|'))));await p.evaluate(()=>document.querySelector('#dlg').close());await w();
+// mudança
+await p.click('.tri [data-v=e]');await w();ok('aba de mudança',/E se eu fizer isso/.test(await t('#main'))&&/Ligue uma opção/.test(await t('#ser')));await p.fill('#se_co','200,00');await w();x=await t('#ser');ok('cortar por mês recalcula',/Diferença até o fim de maio ?\+ R\$ 1\.0\d\d/.test(x),x);
+await p.click('label.ck:has(#se_ad)');await w();ok('ligar mantém o que foi digitado',await p.inputValue('#se_co')==='200,00'&&!!await p.$('#se_adv'));
+await D("(edt='von',view='edu',render(),0)");await w();await p.click('#main [data-a=vons]');await w();ok('vontade abre a compra preenchida',await D('view+smT')==='simc'&&await p.inputValue('#simv')==='50,00');
+await D("(ecT='p',view='eco',render(),0)");await w();await p.click('#main [data-a=xpvs]');await w();ok('Planejamento leva à mudança',await D('view+smT')==='sime');
+// larguras, escondido e vazio
+const cabe=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),todas=async n=>{const r=[];for(const e of['c','e']){await D(`(smT='${e}',se.ad=se.pa=1,view='sim',render(),0)`);await w(70);if(!await cabe()||/NaN|undefined|Infinity|\[object/.test(await p.innerHTML('#main')))r.push(e)}ok(n,!r.length,r)};
+await D("(sim={...sim,d:'Televisão grande para a sala',v:'12.345,67',n:12},0)");await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await w(300);for(const W of[320,820,1440,390]){await p.setViewportSize({width:W,height:800});await w(250);await todas('cabe em '+W)}
+await D("(hidden=true,smT='c',render(),0)");await w();ok('valores escondidos',!/\d,\d\d/.test(await t('#sr')),await t('#sr'));await D("(hidden=false,0)");
+await D("(S.tx={},S.bud={},0)");await todas('sem lançamentos');await D("(S.acc={},S.card={},0)");await todas('tudo vazio');ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
