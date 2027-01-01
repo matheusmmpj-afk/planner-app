@@ -1,0 +1,16 @@
+// Excluir o que se repete sempre pergunta: só o mês, a recorrência ou tudo.
+(async()=>{const f=(id,desc,date,o={})=>({id,type:'d',date,val:10000,desc,cat:'moradia',sub:'',acc:'a',rep:'m',ov:{},...o});
+const tx=()=>({e:f('e','Energia','2026-10-20',{ov:{'2026-10':'p','2026-11':'p'}}),v:f('v','Velho','2026-09-10',{end:'2026-10',ov:{'2026-09':'p'}}),m:f('m','Velho','2026-11-10',{prev:'v',end:'2027-01'}),n:f('n','Velho','2027-02-10',{prev:'m'}),p:f('p','Sofá','2026-11-15',{rep:'p',of:4,k0:1,n:4}),z:f('z','Avulso','2026-12-20',{rep:undefined,ov:undefined,paid:false}),j:f('j','Novo','2026-12-22')});
+const{p,ok,fim}=await require('./base.js')(5084,{acc:{a:{id:'a',name:'Conta',ini:0}},tx:tx()}),T=i=>p.evaluate(i=>__S.tx[i],i),w=()=>p.waitForTimeout(250),tudo=()=>p.evaluate(()=>JSON.stringify(Object.entries(__S.tx).sort())),undo=async()=>{await p.click('#toast [data-a=undo]');await w()};
+const abre=async id=>{await p.locator(`#main [data-a=edit][data-id=${id}][data-m="2026-12"]`).first().click();await p.click('#dlg [data-a=del]');await w()},vai=async sc=>{await p.locator('#dlg label:has(#sc'+sc+')').click();await p.click('#dlg [data-a=del]');await w()};
+await p.click('.bn [data-v=lanc]');const a=await tudo();
+await abre('e');let t=await p.innerText('#dlg');ok('pergunta com o nome do mês',/Só dezembro/.test(t)&&/A recorrência, de dezembro em diante/.test(t)&&/inclusive os meses passados/.test(t),t);ok('opções legíveis',await p.$$eval('.dxo .ck>span',l=>l.every(e=>e.offsetWidth>200)));ok('nada vem marcado',await p.locator('#dlg [name=sc]:checked').count()===0);await p.screenshot({path:__dirname+'/saida/excluir.png'});
+await p.click('#dlg [data-a=del]');await w();ok('sem escolher não exclui',await p.isVisible('#err')&&await tudo()===a);await p.click('#dlg .fa [data-a=close]');ok('cancelar não muda nada',await tudo()===a);
+await abre('e');await vai(1);let e=await T('e');ok('só o mês',e.ov['2026-12']==='x'&&!e.end);await undo();ok('desfaz',await tudo()===a);
+await abre('e');await vai(2);e=await T('e');ok('recorrência acaba e o passado fica',e.end==='2026-11'&&e.ov['2026-10']==='p');ok('some do mês seguinte',!await p.evaluate(()=>!!occ(__S.tx.e,'2027-01'))&&await p.evaluate(()=>!!occ(__S.tx.e,'2026-11')));await undo();ok('desfaz recorrência',await tudo()===a);
+await abre('e');await vai(3);ok('tudo',!await T('e'));await undo();ok('desfaz tudo',await tudo()===a);
+await abre('m');await vai(2);ok('leva junto a série que continuava depois',(await T('m')).end==='2026-11'&&!await T('n')&&!!await T('v'));await undo();ok('desfaz série ligada',await tudo()===a);await abre('m');await vai(3);ok('tudo apaga as três partes',!await T('m')&&!await T('n')&&!await T('v'));await undo();
+await abre('p');t=await p.innerText('#dlg');ok('parcelas têm texto próprio',/Só esta parcela/.test(t)&&/Todas as parcelas/.test(t));await vai(2);ok('esta e as próximas parcelas',(await T('p')).n===1);await undo();
+await abre('j');ok('no primeiro mês não oferece o passado',!await p.$('#sc3'));await vai(2);ok('primeiro mês: some inteiro',!await T('j'));await undo();
+await abre('z');ok('avulso exclui direto',!await T('z'));await undo();ok('tudo como no começo',await tudo()===a);
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});

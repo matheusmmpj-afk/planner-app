@@ -1,0 +1,32 @@
+// Férias, 13º e PLR. Valores conferidos por um cálculo à parte. No teste, hoje é quinta, 24/12/2026.
+(async()=>{const{p,ok,fim}=await require('./base.js')(5117,{acc:{a:{id:'a',name:'Banco Azul',ini:100000}},card:{},tx:{s:{id:'s',type:'r',rep:'m',date:'2026-11-05',val:502552,desc:'Salário',cat:'salario',sub:'',acc:'a',ov:{'2026-11':'p','2026-12':'p'}}}},true);
+const D=e=>p.evaluate(e=>__dentro(e),e),t=s=>p.innerText(s),w=()=>p.waitForTimeout(300),db=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__S))),clt=async()=>Object.values((await db()).tx).filter(x=>x.clt).sort((a,b)=>a.date<b.date?-1:1),lin=async()=>(await clt()).map(x=>x.date+' '+x.val+' '+x.desc).join('; ');
+const val=async(i,v)=>p.fill('#dlg #'+i,v),salva=async()=>{await p.click('#dlg .fa .pri');await w();const a=await p.evaluate(()=>document.querySelector('#dlg').open);return a?t('#dlg #err'):''},novo=async k=>{await p.click(`#main [data-a=tnovo][data-v=${k}]`);await w()},edita=async n=>{await p.locator('.tb',{hasText:n}).locator('[data-a=tpl]').click();await w()};
+// contas puras, em centavos
+const f=(s,e)=>D(`(per=>${e})({sal:${s},dep:1,desc:0,seg:true})`);
+for(const[s,liq,dec,fer]of[[400000,363140,163140,469515],[600000,502552,202552,609277],[1200000,894450,294450,1184450]]){ok('salário '+s,await f(s,'liqSal(per.sal,1,2026)')===liq,await f(s,'liqSal(per.sal,1,2026)'));
+const d=await f(s,"calcTrab({per,pl:{x:{t:'dec',ano:2027,meses:12,modo:'dois',d1:'2027-11-30',d2:'2027-12-20'}}}).L.map(x=>x.val).join()");ok('13º '+s,d===s/2+','+dec,d);const v=await f(s,"calcFerias({ini:'2027-03-01',dias:30,ven:0},per).val");ok('férias '+s,v===fer,v)}
+ok('imposto: 6 mil sem dependente bate com exemplo publicado',await D('irDe(600000,inssDe(600000,2026),0,2026)')===38510,await D('irDe(600000,inssDe(600000,2026),0,2026)'));ok('INSS no teto',await D('inssDe(2000000,2026)')===98809,await D('inssDe(2000000,2026)'));
+// tela
+await D('(view="trab",render())');ok('pede os dados antes',/Informe seu salário bruto/.test(await t('#main')));await p.click('[data-a=tdad]');await w();ok('sem salário não salva',/salário bruto/.test(await salva()));await val('v','6000,00');await p.selectOption('#tdp','1');ok('prévia do salário',/5\.025,52/.test(await t('#tpv')),await t('#tpv'));ok('sugere a conta do salário',await p.inputValue('#tac')==='a'&&await p.inputValue('#tsg')==='1');await p.screenshot({path:__dirname+'/saida/trab0.png'});await salva();ok('sem alerta quando bate',!/Confira o bruto/.test(await t('#main')),await t('#main'));
+// férias com venda de 10 dias e 13º junto
+await novo('dec');await p.selectOption('#tmo','fer');ok('13º junto pede férias antes',/Cadastre as férias/.test(await salva()));await p.click('#dlg [data-a=close]');
+await novo('fer');await val('tin','2027-03-01');await p.selectOption('#tdi','30');await p.selectOption('#tve','10');ok('30 + 10 não pode',/não podem passar de 30/.test(await salva()));await p.selectOption('#tdi','20');ok('erro some ao corrigir',!await p.isVisible('#dlg #err'));ok('prévia',/7\.361,82 em 26\/02\/2027/.test(await t('#tpv')),await t('#tpv'));await p.screenshot({path:__dirname+'/saida/trab1.png'});await salva();
+ok('férias lançadas na sexta antes',await lin()==='2027-02-26 736182 Férias',await lin());let d=await db();ok('salário de abril diminui',d.tx.s.vs?.['2027-04']===502552-330552,JSON.stringify(d.tx.s.vs));
+await novo('dec');await p.selectOption('#tan','2027');await p.selectOption('#tmo','fer');await salva();ok('13º com a 1ª junto das férias',await lin()==='2027-02-26 736182 Férias; 2027-02-26 300000 13º salário, 1ª parcela; 2027-12-20 202552 13º salário, 2ª parcela',await lin());
+await novo('dec');await p.selectOption('#tan','2027');ok('um 13º por ano',/já está cadastrado/.test(await salva()));await p.click('#dlg [data-a=close]');
+// PLR em duas vezes: a segunda paga o imposto do total
+await novo('plr');await p.selectOption('#tun','s');await val('tqt','2');await val('td1','2027-04-15');await val('td2','2027-10-15');await salva();ok('PLR de 2 salários',/2027-04-15 600000 PLR, 1ª parcela/.test(await lin())&&/2027-10-15 556035 PLR, 2ª parcela/.test(await lin()),await lin());
+await p.screenshot({path:__dirname+'/saida/trab2.png',fullPage:true});ok('não transborda',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ok('entra na previsão',await D('endOf("2027-02")')===100000+502552*4+736182+300000,await D('endOf("2027-02")'));ok('simulador ignora a queda como renda',await D('sobra("2027-04",0).r')===502552,await D('sobra("2027-04",0).r'));
+// mudar a data das férias leva o 13º junto e devolve o salário
+await edita('Férias de');await val('tin','2027-05-03');await salva();d=await db();ok('muda tudo junto',/2027-04-30 736182 Férias; 2027-04-30 300000 13º/.test(await lin())&&d.tx.s.vs['2027-04']===undefined&&d.tx.s.vs['2027-06']===172000,await lin()+JSON.stringify(d.tx.s.vs));
+await p.click('#toast button');await w();d=await db();ok('desfazer volta tudo',/2027-02-26 736182/.test(await lin())&&d.tx.s.vs['2027-04']===172000&&d.tx.s.vs['2027-06']===undefined);
+// o que a pessoa mexeu fica
+await p.evaluate(()=>{const x=Object.values(__S.tx).find(t=>t.clt&&t.desc==='Férias');claude.use('db').then(b=>b.doc('tx/'+x.id).set({...x,vs:{'2027-02':700000}}));claude.use('db').then(b=>b.doc('tx/s').set({...__S.tx.s,vs:{'2027-04':150000}}))});await w();
+await p.click('[data-a=tdad]');await w();await val('v','7000,00');await salva();d=await db();ok('valor confirmado não muda',d.tx[Object.keys(d.tx).find(k=>d.tx[k].desc==='Férias')].vs['2027-02']===700000&&d.tx.s.vs['2027-04']===150000,JSON.stringify(d.tx.s.vs));ok('o resto é recalculado',/2027-02-26 350000 13º/.test(await lin()),await lin());ok('avisa que o líquido não bate',/Confira o bruto/.test(await t('#main')));
+// excluir as férias
+await edita('Férias de');await p.click('#dlg [data-a=del]');await w();ok('13º volta para duas parcelas',/Duas parcelas/.test(await t('#main'))&&/2027-11-30 350000 13º salário, 1ª/.test(await lin()),await lin());ok('o confirmado fica',/Férias/.test(await lin()));
+// o que já passou não é lançado
+const n=(await clt()).length;await novo('dec');await p.selectOption('#tan','2026');await salva();ok('13º de 2026 já passou',(await clt()).length===n&&/já passou e não foi lançado/.test(await t('#main')),await lin());
+await p.click('.bn [data-v=inicio]');await w();ok('Início sem erro',!/NaN|undefined/.test(await t('#main')));ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
