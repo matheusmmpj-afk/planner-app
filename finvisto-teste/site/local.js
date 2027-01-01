@@ -1,11 +1,11 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=2,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=3,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
   const a=new Date,d2=n=>String(n).padStart(2,'0'),hj=a.getDate(),at=a.getFullYear()+'-'+d2(a.getMonth()+1),passo=(a.getFullYear()-2026)*12+a.getMonth()-11;
-  const D=JSON.parse(JSON.stringify(window.EXEMPLOS).replace(/(?<!\d)(20\d\d)-(\d\d)(?!\d)/g,(m,y,q)=>{if(+q<1||+q>12)return m;const t=y*12+ +q-1+passo;return Math.floor(t/12)+'-'+d2(t%12+1)}));
+  const D=JSON.parse(JSON.stringify(window.EXEMPLOS).replace(/(?<!\d)(20\d\d)-(\d\d)(?!\d)/g,(m,y,q)=>{if(+q<1||+q>12)return m;const t=y*12+ +q-1+passo;return Math.floor(t/12)+'-'+d2(t%12+1)}).replace(/("on":")(\d{4}-\d\d-\d\d)/g,(m,a,d)=>{const h=new Date(),t=h.getFullYear()+'-'+d2(h.getMonth()+1)+'-'+d2(h.getDate());return a+(d>t?t:d)}));
   for(const t of Object.values(D.tx)){
     if(t.rep==='m'){if(+t.date.slice(8)>hj&&t.ov)delete t.ov[at]}
     else if(!t.rep&&t.date.startsWith(at))t.date=at+'-'+d2(1+(+t.date.slice(8)-1)%hj)}
