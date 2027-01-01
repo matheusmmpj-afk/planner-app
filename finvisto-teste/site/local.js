@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=4,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=5,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -12,6 +12,9 @@ function exemplos(){
   for(const[k,x]of Object.entries(D.inv))if(x.m===at&&+x.on.slice(8)>hj)delete D.inv[k];
   return D}
 let S;try{S=JSON.parse(LS.get(K))}catch{}if(!S||!S.tx){S=exemplos();LS.set(K,JSON.stringify(S))}
+// quem já tinha os exemplos antigos ganha os nomes com logo e os depósitos das metas que não apareciam; o que a pessoa mudou fica
+{let n=0;for(const[c,i,v,x]of[['acc','a','Banco Azul','Inter'],['card','c1','Cartão Roxo 4321','Nubank 4321'],['card','c2','Cartão Verde 8765','Itaú 8765']])if(S[c]?.[i]?.name===v){S[c][i].name=x;n++}
+  for(const m of Object.values(S.gmov||{}))if(m.g&&!m.goal){m.goal=m.g;m.on=m.date;delete m.g;delete m.date;n++}if(n)LS.set(K,JSON.stringify(S))}
 const L={},foto=c=>({metadata:{fromCache:false},docs:Object.entries(S[c]||={}).map(([id,d])=>({id,data:()=>copia(d)}))});
 const poe=async ops=>{const cs=new Set;for(const[c,id,d]of ops){if(d)(S[c]||={})[id]=copia(d);else delete S[c]?.[id];cs.add(c)}
   if(!LS.set(K,JSON.stringify(S)))throw Error('sem espaço');for(const c of cs)for(const f of L[c]||[])f(foto(c))};

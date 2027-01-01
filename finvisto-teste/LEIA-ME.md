@@ -4,7 +4,13 @@ Lugar para experimentar o visual novo sem mexer no Finvisto. No ar em https://fi
 
 - Parte da versão 89 do Finvisto, a primeira com o visual novo. O Finvisto continua na raiz, com o tema original.
 - Dados inventados (`src/exemplos.js`), guardados só no navegador (`src/local.js`). Não tem login nem Firebase.
-- Montar: `python3 build.py` nesta pasta. Conferir: `node testes/abre.js`, `node testes/telas.js`, `node testes/leva3.js` e `node testes/leva4.js`.
+- Montar: `python3 build.py` nesta pasta. Conferir: `node testes/abre.js`, `node testes/telas.js`, `node testes/leva3.js`, `node testes/leva4.js` e `node testes/leva5.js`.
 - Enviar: basta mandar `finvisto-teste/site/` para a `main` (`.github/workflows/teste.yml`).
 
 As telas novas ficam em `src/telas.js` e `src/telas.css`: Início em quadros, Lançamentos, Cartões, Fatura, Perfil, detalhe do lançamento, filtros, Contas, Gastos, Fluxo de caixa, Investimentos, Assinaturas, conversa, calendário, Gastos por categoria e Avisos. O resto vem de `src/planner.html`.
+
+## Logos
+
+`src/marcas.js` tem os desenhos que identificam lojas, serviços, bancos e cartões. As marcas são dos seus donos e aparecem só para a pessoa reconhecer de quem é o gasto; antes de vender o app, vale conferir as regras de uso de cada uma.
+
+Origem dos desenhos: Simple Icons, CoreUI Brands e SVG Logos (CC0), Custom Brand Icons (MIT) e, para os bancos, o repositório Tgentil/Bancos-em-SVG, que não informa licença. Claro, 99, Mercado Livre, Magalu, Rappi, Shein, Booking, Oi, Smart Fit e Wellhub não estão nesses pacotes: aqui é só o nome escrito na cor da marca.
