@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=10,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=11,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -25,10 +25,33 @@ window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null,hot:{read
 window.nuvemFalta=()=>false;
 window.meuNome=()=>LS.get('ft:nome')??'Alex Exemplo';
 window.salvaNome=async(n,s)=>LS.set('ft:nome',[n,s].map(x=>String(x).trim()).filter(Boolean).join(' ').slice(0,81));
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>FinvistoTeste ${VERSAO}</h2><p>${esc(window.meuNome())}</p></div></div><p class="cap">Os valores são inventados e ficam só neste navegador. Nada daqui aparece no Finvisto.</p><div class="acts"><button type="button" class="btn" data-ft="volta">Voltar aos exemplos</button></div></section>`;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ft=volta]');if(!b)return;
-  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para apagar o que você lançou aqui';return}
-  LS.set(K,JSON.stringify(exemplos()));location.reload()});
+/* Trazer os dados de verdade: lê o arquivo que o Finvisto baixa em Ajustes > Baixar cópia. É só de ida: nada sai daqui.
+   A conferência dos registros é a mesma de src/cloud.js. */
+const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'];
+const DT=/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,MS=/^\d{4}-(0[1-9]|1[0-2])$/;
+const num=v=>typeof v==='number'&&Number.isFinite(v),txt=v=>typeof v==='string',diaMes=v=>num(v)&&v>=1&&v<=31,objDe=(o,f)=>o===undefined||!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>MS.test(k)&&f(v));
+const opD=v=>v===undefined||v===null||v===''||DT.test(v),opM=v=>v===undefined||v===null||v===''||MS.test(v);
+const CERTO={
+  tx:d=>/^[rdt]$/.test(d.type)&&DT.test(d.date)&&num(d.val)&&txt(d.desc)&&(d.card?MS.test(d.im):true)&&(!d.rep||d.rep==='m'||d.rep==='p'&&d.n>=1&&d.of>=1&&(d.k0??1)>=1)&&opM(d.end)&&(d.dec===undefined||!!d.dec&&num(d.dec.v)&&MS.test(d.dec.a)&&MS.test(d.dec.z))&&objDe(d.ov,v=>v==='p'||v==='x')&&objDe(d.vs,num)&&objDe(d.ac,v=>!!v&&typeof v==='object'),
+  acc:d=>txt(d.name)&&(d.ini===undefined||num(d.ini))&&opD(d.conf),card:d=>txt(d.name)&&diaMes(d.close)&&diaMes(d.due)&&(!d.limit||num(d.limit)),
+  cat:d=>txt(d.name)&&/^[rd]$/.test(d.t)&&(d.subs===undefined||Array.isArray(d.subs)&&d.subs.every(txt)),bud:d=>!!d.m&&objDe(d.m,num),
+  inv:d=>txt(d.card)&&MS.test(d.m)&&opD(d.on)&&(d.val===undefined||num(d.val))&&(d.mais===undefined||Array.isArray(d.mais)&&d.mais.every(p=>p&&num(p.val)&&opD(p.on))),
+  goal:d=>txt(d.name)&&num(d.target)&&opD(d.due)&&opD(d.on),gmov:d=>txt(d.goal)&&num(d.val)&&opD(d.on),inve:d=>txt(d.name)&&num(d.val)&&opD(d.on)&&(!d.ap||num(d.ap))};
+// null: não é uma cópia do Finvisto. Senão, os registros bons em l e as chaves dos ruins em ruins.
+function lerCopia(t){let j;try{j=JSON.parse(t)}catch{return null}if(j?.app!=='planner'||j.v!==1||!j.dados||typeof j.dados!=='object')return null;const l=[],ruins=[];
+  for(const c of COLS)for(const[id,d]of Object.entries(j.dados[c]||{})){if(!/^[\w.-]{1,120}$/.test(id)||/^\.+$|^__/.test(id)||!d||typeof d!=='object'||Array.isArray(d)||JSON.stringify(d).length>20000)return null;
+    if(CERTO[c](d))l.push([c,id,{...d,id}]);else ruins.push(c+'/'+id)}
+  return{l,ruins,em:Date.parse(j.em)||0}}
+const meus=()=>LS.get('ft:meus'),qts=n=>n+(n===1?' registro':' registros'),diz=t=>{const e=$('ftm');if(e)e.textContent=t};
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>FinvistoTeste ${VERSAO}</h2><p>${esc(window.meuNome())}</p></div></div><p class="cap">${meus()?`Você está usando a sua cópia do Finvisto${+meus()?' de '+new Date(+meus()).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}. Ela fica só neste navegador, sem senha. O que você lançar aqui não vai para o Finvisto, e o que lançar lá só aparece aqui se trouxer outra cópia.`:'Os valores são inventados e ficam só neste navegador. Nada daqui aparece no Finvisto.'}</p><div class="acts"><button type="button" class="btn pri" data-ft="traz">${meus()?'Trazer outra cópia':'Trazer meus dados do Finvisto'}</button><button type="button" class="btn" data-ft="volta">${meus()?'Apagar meus dados daqui':'Voltar aos exemplos'}</button></div><p class="cap" id="ftm" role="status">${meus()?'':'No Finvisto, abra Ajustes e toque em Baixar cópia. Depois escolha aqui o arquivo finvisto-copia.'}</p></section>`;
+function traz(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;let p=null;try{p=lerCopia(await f.text())}catch{}
+  if(!p)return diz('Este arquivo não é uma cópia do Finvisto. Nada mudou.');if(!p.l.length)return diz('A cópia está vazia. Nada mudou.');
+  if(!confirm(`Trazer ${qts(p.l.length)} do Finvisto?\n\nO que está no FinvistoTeste sai e a sua cópia entra. O Finvisto não muda.${p.ruins.length?`\n\n${qts(p.ruins.length)} com defeito ${p.ruins.length===1?'fica':'ficam'} de fora.`:''}`))return;
+  const N={};for(const c of COLS)N[c]={};for(const[c,id,d]of p.l)N[c][id]=d;
+  if(!LS.set(K,JSON.stringify(N)))return diz('Não coube neste navegador. Nada mudou.');LS.set('ft:meus',p.em||'sim');location.reload()};i.click()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;if(b.dataset.ft==='traz')return traz();
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent=meus()?'Toque de novo para apagar e voltar aos exemplos':'Toque de novo para apagar o que você lançou aqui';return}
+  LS.set(K,JSON.stringify(exemplos()));try{localStorage.removeItem('ft:meus')}catch{}location.reload()});
 
 // sem pinça: alguns navegadores ignoram o pedido de desligar o zoom
 if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});

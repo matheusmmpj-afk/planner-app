@@ -830,8 +830,6 @@ main{padding-bottom:calc(112px + var(--sab))}
 dialog.mn{border-radius:30px 30px 0 0;border-top:1px solid #ffffff26}.mn .nv button{background:#ffffff0f;border-radius:18px;font-weight:500}.mn .nv .i{color:var(--men)}.mn .nv button[aria-current]{background:#ffffff26;color:#fff}.mn .pe .nv button,.mn .pe .nv button[aria-current]{border-radius:99px}.mn .pe .nv button[aria-current]{background:#ffffff26}
 /* Início: a luz fica atrás do topo e some no fundo */
 .pini .pg{position:relative;isolation:isolate}
-.pini .pg::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:390px;pointer-events:none;background:linear-gradient(#0b57a8,#0d2e99 24%,#5a2b86 40%,#9a2248 55%,#a13222 68%,#5a2a14 82%,#0a0a0c00);-webkit-mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000);mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000)}
-:root[data-theme=light] .pini .pg::before{background:linear-gradient(#a9cdf5,#b9bcf6 24%,#d9bdf0 42%,#f7bccb 58%,#fbd0b8 72%,#f8e6da 86%,#f4f4f600)}
 .pini .hd{position:relative;background:none;border:0;height:72px;gap:8px}.pini .hd>div:nth-of-type(1){flex:1;position:static}.pini .hd h1 .hm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pini #tema{display:none}
 .pini .mb{display:flex}.pini .hd>.ib,.pini .hd>.cts{width:44px;height:44px;background:#0a0a0c52;border-color:#ffffff2b;color:#fff}.pini .hd>.av{order:-1;font-weight:570;font-size:17px;place-content:center;align-items:center;background:#ffffff26}
 .pini .hd>.cts{width:auto;border:1px solid #ffffff2b;border-radius:99px;align-items:center;gap:6px;padding:0 10px 0 8px}.cts .bola i{width:25px;height:25px}.cts .bola i+i{margin-left:-9px}.cts .i{width:16px;height:16px}
@@ -936,15 +934,22 @@ button.w:focus-visible,.wtb:focus-visible{outline:2px solid var(--focus);outline
 .pfc{display:grid;justify-items:center;gap:6px}.pfo{position:relative;cursor:pointer}.pfo>span{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--soft);font-size:40px;font-weight:600}.pfo>i{position:absolute;right:-2px;bottom:2px;width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}.pfo>i .i{width:17px;height:17px}.pfo:focus-within>span{outline:2px solid var(--focus);outline-offset:3px}
 .pfn{font-size:20px;font-weight:570;min-height:44px;padding:0 14px}.pfq{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pfq .sec{text-align:start;display:grid;justify-items:start;border-radius:var(--r)}.pfq .i{width:22px;height:22px;margin-bottom:22px}.pfq strong{font-weight:570;font-size:17px}.pfq small{color:var(--mut);font-size:14px}
 .pft{color:var(--mut);font-size:16px;font-weight:480;margin:12px 0 -6px}.pfg{padding:0!important;overflow:hidden;border-radius:var(--r)!important}.pfg button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:0 18px;text-align:start;font-weight:540}.pfg button+button{border-top:1px solid var(--line)}.pfg .x{flex:1}.pfg .i{width:21px;height:21px;color:var(--mut)}.pfg .i:last-child{width:16px}.pfg button:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
-@media(min-width:761px){.v-lanc{max-width:760px;margin-inline:auto}.semt .hd h1{visibility:visible}.v-perfil,.v-fatura,.v-cartoes{max-width:760px;margin-inline:auto}.hd .av{display:none}.hd{background:var(--bg);border-color:transparent}.pini .oi p{font-size:30px}.pini .pg::before{opacity:.5}}
+@media(min-width:761px){.v-lanc{max-width:760px;margin-inline:auto}.semt .hd h1{visibility:visible}.v-perfil,.v-fatura,.v-cartoes{max-width:760px;margin-inline:auto}.hd .av{display:none}.hd{background:var(--bg);border-color:transparent}.pini .oi p{font-size:30px}.luz{opacity:.5}}
 @media(min-width:761px) and (max-width:1100px){.wids{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
 .vlan .hd{justify-content:space-between}.vlan .hd>div{display:none}
 .hd{height:72px;gap:8px!important;background:var(--bg)}.hd>.ib{width:46px;height:46px}.hd>.cts{width:auto}.hd h1{font-size:19px;font-weight:570;text-align:center}.semt .hd h1,.pini .hd h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .vw{gap:14px}.wids{grid-template-columns:1fr 1fr;gap:12px}
 /* luz do topo: faixas verticais desfocadas, que somem no preto */
-.pini .pg{overflow-x:clip}.pini .pg::before{height:352px;inset:-20px 0 auto;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10) 9% 0/17% 100% no-repeat,linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812) 92% 0/21% 100% no-repeat,linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a) 42% 0/56% 100% no-repeat,#08080a;filter:blur(18px);-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
-:root[data-theme=light] .pini .pg::before{opacity:.32;background-color:#f4f4f6}
+/* cada faixa já fica borrada e só desliza: o celular move a imagem pronta, sem redesenhar a cada quadro */
+.luz{display:none}.pini .luz{display:block;position:absolute;z-index:-1;inset:0 0 auto;height:352px;overflow:hidden;pointer-events:none;background:#08080a;-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
+.luz i{position:absolute;top:-40px;height:440px;filter:blur(20px);animation:luz 13s ease-in-out infinite alternate;will-change:transform}
+.luz i:nth-child(1){left:10%;width:62%;background:linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a);--a:-9%;--b:13%;--e:1.14}
+.luz i:nth-child(2){left:70%;width:27%;background:linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812);--a:16%;--b:-44%;--e:1.2;animation-duration:17s;animation-delay:-6s}
+.luz i:nth-child(3){left:2%;width:20%;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10);--a:-22%;--b:46%;--e:1.25;animation-duration:11s;animation-delay:-3s}
+.luz i:nth-child(4){left:36%;width:13%;background:linear-gradient(#8f6bff,#ff7a5c 46%,#3f6f5a 78%,#0000);opacity:.55;--a:-190%;--b:230%;--e:1.7;animation-duration:23s;animation-delay:-9s}
+@keyframes luz{from{transform:translate3d(var(--a),0,0)}to{transform:translate3d(var(--b),0,0) scaleX(var(--e))}}
+:root[data-theme=light] .luz{opacity:.32;background-color:#f4f4f6}body:has(dialog[open]) .luz i{animation-play-state:paused}
 .pini .hd .ib{background:#141416cc;color:#fff}.pini .hd>.av{order:0}:root[data-theme=light] .pini .hd .ib{background:#ffffffc9;color:var(--ink)}
 .pini .qab button{background:#141416e0;border-color:transparent}.pini .qab .lig{background:#f1edef;color:#17171a}:root[data-theme=light] .pini .qab button{background:#ffffffc9}:root[data-theme=light] .pini .qab .lig{background:#1d1d20;color:#fff}
 .pini .oi{margin:84px 0 6px 2px}.pini .oi p{font-size:min(30px,8vw);font-weight:650}
@@ -1053,7 +1058,7 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 .bd.ok{background:color-mix(in srgb,var(--grn) 13%,var(--card))}.v-prev .cvl>p:first-child,.pvi .cvl>p:first-child{border-top:0}
 /* a página passa por trás da barra do Android, com um véu para os botões continuarem legíveis */
 @media(max-width:760px){body::before{content:"";position:fixed;inset:auto 0 0;height:var(--sab);background:#0000006b;z-index:24;pointer-events:none}:root[data-theme=light] body::before{background:#f4f4f699}}
-@media(max-width:760px){:root{--sat:env(safe-area-inset-top,0px)}.hd,.pini .hd,.pnv .hd{height:calc(72px + var(--sat));padding-top:var(--sat)}#dlg:has(#mop),dialog.tl{padding-top:calc(22px + var(--sat))}.pini .pg::before{height:calc(352px + var(--sat))}}
+@media(max-width:760px){:root{--sat:env(safe-area-inset-top,0px)}.hd,.pini .hd,.pnv .hd{height:calc(72px + var(--sat));padding-top:var(--sat)}#dlg:has(#mop),dialog.tl{padding-top:calc(22px + var(--sat))}.luz{height:calc(352px + var(--sat))}}
 .pvg{margin-top:44px}
 /* ==================== leva 9: Simulador ==================== */
 .smf{display:block}.smv{display:block;border-bottom:1px solid var(--line);padding:4px 0 10px}.smv>span:first-child{color:var(--mut);font-size:15px}.smv .vi{display:flex;align-items:baseline;gap:8px}.smv .vi em{position:static;font-size:42px;font-weight:650;letter-spacing:-.03em;line-height:1.2;color:var(--ink)}form.smf .smv .vi input#simv{font-size:42px;font-weight:650;letter-spacing:-.03em;border:0;background:none;padding:0;height:58px;min-width:0;flex:1;outline:0}

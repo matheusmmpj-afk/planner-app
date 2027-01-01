@@ -839,8 +839,6 @@ main{padding-bottom:calc(112px + var(--sab))}
 dialog.mn{border-radius:30px 30px 0 0;border-top:1px solid #ffffff26}.mn .nv button{background:#ffffff0f;border-radius:18px;font-weight:500}.mn .nv .i{color:var(--men)}.mn .nv button[aria-current]{background:#ffffff26;color:#fff}.mn .pe .nv button,.mn .pe .nv button[aria-current]{border-radius:99px}.mn .pe .nv button[aria-current]{background:#ffffff26}
 /* Início: a luz fica atrás do topo e some no fundo */
 .pini .pg{position:relative;isolation:isolate}
-.pini .pg::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:390px;pointer-events:none;background:linear-gradient(#0b57a8,#0d2e99 24%,#5a2b86 40%,#9a2248 55%,#a13222 68%,#5a2a14 82%,#0a0a0c00);-webkit-mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000);mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000)}
-:root[data-theme=light] .pini .pg::before{background:linear-gradient(#a9cdf5,#b9bcf6 24%,#d9bdf0 42%,#f7bccb 58%,#fbd0b8 72%,#f8e6da 86%,#f4f4f600)}
 .pini .hd{position:relative;background:none;border:0;height:72px;gap:8px}.pini .hd>div:nth-of-type(1){flex:1;position:static}.pini .hd h1 .hm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pini #tema{display:none}
 .pini .mb{display:flex}.pini .hd>.ib,.pini .hd>.cts{width:44px;height:44px;background:#0a0a0c52;border-color:#ffffff2b;color:#fff}.pini .hd>.av{order:-1;font-weight:570;font-size:17px;place-content:center;align-items:center;background:#ffffff26}
 .pini .hd>.cts{width:auto;border:1px solid #ffffff2b;border-radius:99px;align-items:center;gap:6px;padding:0 10px 0 8px}.cts .bola i{width:25px;height:25px}.cts .bola i+i{margin-left:-9px}.cts .i{width:16px;height:16px}
@@ -881,6 +879,7 @@ dialog.mn{border-radius:30px 30px 0 0;border-top:1px solid #ffffff26}.mn .nv but
 <body>
 <aside class="sb" id="side"></aside>
 <div class="pg">
+<div class="luz" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header class="hd" id="hd"></header>
 <div id="msg" class="big load" role="status"><p>Carregando seus dados…</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <main id="main"></main>

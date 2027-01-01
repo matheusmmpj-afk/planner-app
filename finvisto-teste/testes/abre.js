@@ -15,9 +15,9 @@ try{for(const dia of['2027-01-01','2027-01-20','2027-07-31']){
   if(dia==='2027-01-20'){
     await p.evaluate(async()=>{const db=await window.claude.use('db');await db.lote([['tx','novo1',{id:'novo1',type:'d',desc:'Teste gravado',val:1234,date:'2027-01-20',acc:'a',cat:'extras',sub:'',paid:true}]])});
     await abre();ok('o lançamento continua depois de recarregar',(await le()).tx.novo1?.val===1234);
-    await p.evaluate(()=>{const d=document.createElement('div');d.id='zz';d.innerHTML=window.contaNuvem();document.body.append(d);d.querySelector('[data-ft]').click()});
+    await p.evaluate(()=>{const d=document.createElement('div');d.id='zz';d.innerHTML=window.contaNuvem();document.body.append(d);d.querySelector('[data-ft=volta]').click()});
     ok('um toque só não apaga',!!(await le()).tx.novo1);
-    await Promise.all([p.waitForEvent('load'),p.evaluate(()=>document.querySelector('#zz [data-ft]').click())]);await p.waitForTimeout(500);ok('segundo toque volta aos exemplos',!(await le()).tx.novo1);
+    await Promise.all([p.waitForEvent('load'),p.evaluate(()=>document.querySelector('#zz [data-ft=volta]').click())]);await p.waitForTimeout(500);ok('segundo toque volta aos exemplos',!(await le()).tx.novo1);
     await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(600);await c.setOffline(true);await abre();ok('abre sem internet',true);await c.setOffline(false)}
   ok(dia+' sem erro na página',!er.length,er.join(' | '));ok(dia+' só fala com o próprio site e as taxas',![...fora].some(h=>h!=='raw.githubusercontent.com'),[...fora]);await c.close()}
   if(O){const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto('http://localhost:5271/');await p.waitForTimeout(1500);await p.screenshot({path:O+'ft2.png'})}
