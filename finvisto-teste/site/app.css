@@ -1035,6 +1035,11 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 .sma{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.sma>div{display:grid;justify-items:center;gap:9px}.sma span{display:flex;align-items:flex-end;height:120px;width:100%;max-width:36px}.sma i{display:block;width:100%;min-height:8px;height:var(--h);border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,var(--soft))}.sma .hj i{background:var(--focus)}.sma small{color:var(--mut);font-size:13px}.sma .hj small{color:var(--ink);font-weight:600}
 .vnt{background:var(--card);border-radius:var(--r);padding:15px 16px;display:grid;gap:12px}:root[data-theme=light] .vnt{border:1px solid var(--line)}.vnt>div:first-child{display:flex;align-items:center;gap:12px}.vnt .x{flex:1;min-width:0}.vnt strong{display:block;font-weight:540;font-size:16.500px;overflow-wrap:anywhere}.vnt small{display:block;color:var(--mut);font-size:14px}.vnt b{font-weight:600;white-space:nowrap}.vnt .ctb{color:var(--ink)}.vnt .ib{width:38px;height:38px;border:0;background:none;color:var(--mut);margin-right:-8px}.vnt .bar{height:9px}.vnt .cvb{display:flex;gap:8px}.vnt .cvb .btn{flex:1;justify-content:center;min-height:44px}
 @media(min-width:761px){.v-edu{max-width:760px;margin-inline:auto}}
+/* ==================== leva 7: Resumo da semana ==================== */
+.calt>div{flex:1;min-width:0}.calt p{color:var(--mut);font-size:15px;margin-top:3px}.calt .ib:disabled{opacity:.35}
+.ctx0 .ctb{width:52px;height:52px}.smt{display:grid;gap:8px}.smt small{color:var(--mut);font-size:14px}.smt small:not(:last-child){margin-bottom:12px}.smt .bar{height:9px}.smt .wf{display:flex;justify-content:space-between;gap:10px}.smt .wf strong{font-weight:540}.bd.ok{color:var(--grn)}.bd.ok span{color:var(--ink)}
+@media(min-width:761px){.v-semana{max-width:760px;margin-inline:auto}}
+.v-semana .bd,.v-edu .bd{margin-inline:0;border-radius:18px;padding:10px 16px}
 @font-face{font-family:'Geist';src:url(geist.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 .fora body>:not(#entra,#abre){visibility:hidden}
 #entra{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 18px}
