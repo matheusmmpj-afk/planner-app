@@ -1836,7 +1836,8 @@ const nav=l=>`<div class="nv">${l.map(([k,t,i])=>`<button type="button" data-a="
 // o menu por assunto. No celular, o primeiro grupo já está na barra de baixo
 const GRU=[['',['inicio','conversa','lanc','cartoes','contas','invest']],['',['gastos','fluxo','assin','empr','avisos','perfil']]];
 const navs=mob=>`<nav aria-label="Seções" class="tabs">${GRU.slice(mob?1:0).map(([n,l],i,a)=>`<div class="mgr${i===a.length-1?' pe':''}" ${n?`role="group" aria-label="${n}"`:''}>${n?`<h3>${n}</h3>`:''}${nav(l.map(k=>NAV.find(x=>x[0]===k)))}</div>`).join('')}</nav>`;
-const logo=()=>`<div class="logo"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="currentColor" stroke-width="16"/><path d="M37 54l14 14 29-29" stroke="var(--men)" stroke-width="15"/></svg><span>Finvisto</span></div>`;
+// a marca: as barras dos gráficos formando um visto
+const MARCA='<rect x="5.5" y="49" width="18" height="20" rx="9"/><rect x="28.5" y="58" width="18" height="28" rx="9"/><rect x="51.5" y="34" width="18" height="38" rx="9"/><rect x="74.5" y="11" width="18" height="48" rx="9"/>',logo=()=>`<div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#c9ec3c"/><g fill="#15180a" transform="translate(19.5 19.5) scale(.61)">${MARCA}</g></svg><span>Finvisto</span></div>`;
 // seletor do botão em foco, para devolver o foco depois que a página é redesenhada
 const keyOf=e=>e?.dataset?.a?`[data-a="${e.dataset.a}"]`+['v','id','c','m'].filter(k=>e.dataset[k]&&!(e.dataset.a==='ym'&&e.dataset.v&&k==='m')).map(k=>`[data-${k}="${CSS.escape(e.dataset[k])}"]`).join(''):'';
 const refocus=k=>{if(k&&document.activeElement===document.body)[...document.querySelectorAll(k)].find(e=>e.offsetParent)?.focus({preventScroll:true})};

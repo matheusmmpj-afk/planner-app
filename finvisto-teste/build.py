@@ -60,7 +60,7 @@ W('index.html',f'''<!DOCTYPE html>
 <script src="app.js" defer></script>
 </head>
 <body>
-<div id="abre" role="status" aria-label="Abrindo o FinvistoTeste"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="#fff" stroke-width="16"/><path class="vt" pathLength="1" d="M37 54l14 14 29-29" stroke="#c9ec3c" stroke-width="15"/></svg><b aria-hidden="true">FinvistoTeste</b></div>
+<div id="abre" role="status" aria-label="Abrindo o FinvistoTeste"><span><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="5.5" y="49" width="18" height="20" rx="9"/><rect x="28.5" y="58" width="18" height="28" rx="9"/><rect x="51.5" y="34" width="18" height="38" rx="9"/><rect x="74.5" y="11" width="18" height="48" rx="9"/></svg></span><b aria-hidden="true">FinvistoTeste</b></div>
 <div id="net" role="status" hidden></div>
 <div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
 <div id="entra" hidden></div>{body}</body>

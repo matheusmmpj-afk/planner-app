@@ -141,3 +141,4 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 #toast{pointer-events:none}#toast button{pointer-events:auto}
 @media(max-width:760px){body:has(.v-detalhe,.v-similares,.v-contas,.v-gastos,.v-fluxo,.v-assin) #toast{bottom:calc(16px + var(--sab))}}
 #vozB span{min-width:0;overflow:hidden;text-overflow:ellipsis}#vozB i{font-style:normal}.curto #vozB i{display:none}.curto .b1 #vozB{padding-inline:2px 10px}
+.mrc{width:37px;height:37px;fill:currentColor;display:block;margin:auto}.curto .mrc{width:33px;height:33px}.logo svg{width:36px;height:36px}.cv0 svg:not(.i){width:72px;height:72px}
