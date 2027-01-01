@@ -32,13 +32,13 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 .avc{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}.avc h3{font-size:16px;font-weight:700;margin:0 0 6px}
 /* Abertura: cobre o carregamento e sai sozinha. Se algo falhar, some em 6 s para mostrar o que houver embaixo. */
 #abre{position:fixed;inset:0;z-index:100;background:#0a0a0c;color:#fff;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .25s;animation:abSome .25s 6s forwards}
-#abre img{display:block;animation:abBola .42s cubic-bezier(.2,.8,.3,1.15) backwards}
+#abre span{width:132px;height:132px;border-radius:50%;background:#c9ec3c;display:grid;place-items:center;animation:abBola .34s cubic-bezier(.2,.8,.3,1.2) backwards}#abre svg{width:82px;fill:#15180a}
 #abre b{font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
-@keyframes abBola{from{transform:translateY(12px) scale(.86);opacity:0}}
+#abre rect{transform-box:fill-box;transform-origin:50% 100%;animation:abBarra .3s cubic-bezier(.2,.8,.3,1.25) backwards}#abre rect:nth-child(1){animation-delay:.14s}#abre rect:nth-child(2){animation-delay:.21s}#abre rect:nth-child(3){animation-delay:.28s}#abre rect:nth-child(4){animation-delay:.35s}@keyframes abBola{from{transform:scale(.6);opacity:0}}@keyframes abBarra{from{transform:scaleY(0)}}
 #abre.vai{opacity:0;pointer-events:none}
 
 @keyframes abSome{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre img{animation:none}}
+@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre span,#abre rect{animation:none}}
 a.btn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .entn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entn label{min-width:0}
 /* ao recarregar: sem logo, e o "Carregando" só aparece se demorar */

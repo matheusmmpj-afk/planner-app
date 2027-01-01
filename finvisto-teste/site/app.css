@@ -32,7 +32,7 @@ svg{flex:none;display:block}
 .sb{position:fixed;inset:0 auto 0 0;width:var(--sw);background:var(--nav);color:#fff;z-index:30;display:flex;flex-direction:column;transition:width .22s ease,background-color .25s}
 .sb .in{flex:1;overflow-y:auto;scrollbar-width:none;padding:22px 12px 14px;display:flex;flex-direction:column}
 .logo{display:flex;align-items:center;gap:11px;font-size:23px;font-weight:650;letter-spacing:-.035em;padding:0 9px;margin-bottom:22px;white-space:nowrap}
-.logo img{width:36px;height:36px;display:block}
+.logo svg{width:34px;height:34px}
 .nv{display:grid;gap:3px}
 .nv button{display:flex;align-items:center;gap:12px;height:44px;padding:0 13px;border-radius:12px;font-weight:540;font-size:14.5px;white-space:nowrap;width:100%;overflow:hidden}
 .nv button:hover{background:#0000001f}
@@ -1002,7 +1002,7 @@ form .li{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:64
 #mop summary{min-height:58px;color:var(--mut);font-size:16px;justify-content:space-between}#mop .ck{padding:10px 0}form:has(#mop) .ck{min-height:58px;font-size:16px}form:has(#mop) #scB{padding:12px 0}form:has(#mop) .fa{margin-top:auto}form:has(#mop) .qk{margin-top:10px;margin-bottom:16px}form:has(#mop) .fal{margin-top:10px}
 /* conversa */
 .v-conversa{position:relative}.pix{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.pix path{fill:#1e260a}:root[data-theme=light] .pix path{fill:#e3ebc4}.cvm{display:grid;gap:14px;align-content:end;min-height:calc(100dvh - 210px);position:relative}
-.cv0{display:grid;justify-items:center;gap:14px;align-self:center;width:100%;max-width:520px;margin:auto}.cv0 h2{font-size:26px;font-weight:570;letter-spacing:-.02em;text-align:center}.cv0>div{width:100%}.cv0 button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;text-align:start;border-top:1px solid var(--line);font-size:16px;padding:8px 6px}.cv0 button:last-child{border-bottom:1px solid var(--line)}.cv0 .x{flex:1}.cv0 .i{width:17px;height:17px;color:var(--mut)}.cv0 .cap{text-align:center}
+.cv0{display:grid;justify-items:center;gap:14px;align-self:center;width:100%;max-width:520px;margin:auto}.cv0 svg:not(.i){width:54px;height:58px}.cv0 h2{font-size:26px;font-weight:570;letter-spacing:-.02em;text-align:center}.cv0>div{width:100%}.cv0 button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;text-align:start;border-top:1px solid var(--line);font-size:16px;padding:8px 6px}.cv0 button:last-child{border-bottom:1px solid var(--line)}.cv0 .x{flex:1}.cv0 .i{width:17px;height:17px;color:var(--mut)}.cv0 .cap{text-align:center}
 .cve{justify-self:end;max-width:84%;padding:11px 16px;border-radius:20px 20px 5px 20px;background:var(--men);color:#15180a;font-weight:500;overflow-wrap:anywhere}.cvr{justify-self:start;width:min(100%,460px);padding:16px;border-radius:5px 20px 20px 20px;background:var(--card);display:grid;gap:11px;overflow-wrap:anywhere}:root[data-theme=light] .cvr{border:1px solid var(--line)}.cvr p{margin:0;line-height:1.45}.cvr>.btn{justify-self:start;justify-content:center}.cvr>.btn .i{width:14px;height:14px}
 .cvl{display:grid}.cvl p{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;border-top:1px solid var(--line);padding:5px 0}.cvl b{font-weight:570;white-space:nowrap}.cvl small{display:block;color:var(--mut);font-size:13px}.cvl small.red{color:var(--red)}
 .cvp{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--soft)}.cvp .x{flex:1;min-width:0}.cvp small{display:block;color:var(--mut);font-size:13.500px}.cvp b{white-space:nowrap}.cvp .sb0{background:var(--card)}.cvb{display:flex;gap:8px}.cvb .pri{flex:1;justify-content:center;text-align:center}.cvr .casa{text-align:start;width:100%}.cvr .casa small{display:block;color:var(--mut)}
@@ -1015,7 +1015,7 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 #toast{pointer-events:none}#toast button{pointer-events:auto}
 @media(max-width:760px){body:has(.v-detalhe,.v-similares,.v-contas,.v-gastos,.v-fluxo,.v-assin) #toast{bottom:calc(16px + var(--sab))}}
 #vozB span{min-width:0;overflow:hidden;text-overflow:ellipsis}#vozB i{font-style:normal}.curto #vozB i{display:none}.curto .b1 #vozB{padding-inline:2px 10px}
-.mrc{width:100%;height:100%;display:block;border-radius:50%}
+.mrc{width:37px;height:37px;fill:currentColor;display:block;margin:auto}.curto .mrc{width:33px;height:33px}.logo svg{width:36px;height:36px}.cv0 svg:not(.i){width:72px;height:72px}
 /* ==================== leva 4: calendário, categorias, avisos ==================== */
 .lcal{display:flex;background:var(--soft);border-radius:99px;padding:4px}.lcal button{width:42px;height:38px;border-radius:99px;display:grid;place-items:center;color:var(--mut)}.lcal .i{width:20px;height:20px}.lcal [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 14%,var(--soft));color:var(--ink)}
 .calt{display:flex;align-items:center;gap:8px}.calt h2{flex:1;font-size:30px;font-weight:650;letter-spacing:-.03em}.calt .ib{width:42px;height:42px}
@@ -1024,7 +1024,7 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 .rosc{width:min(310px,84vw)}.rosc circle{stroke-width:9.500}.rosc p{padding:0 16%;container-type:inline-size;place-content:stretch;align-content:center}.rosc b{font-size:min(32px,calc(100cqw/var(--n)))!important;white-space:nowrap}
 .ctas{display:grid;gap:10px}.cta0{background:var(--card);border-radius:var(--r)}:root[data-theme=light] .cta0{border:1px solid var(--line)}.cta0 summary{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:74px;list-style:none;cursor:pointer}.cta0 summary::-webkit-details-marker{display:none}.cta0 .x{flex:1;min-width:0}.cta0 summary strong{display:block;font-weight:540;font-size:16.500px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cta0 summary small{color:var(--mut);font-size:14.500px}.cta0 summary b{font-weight:540;white-space:nowrap}.cta0>div{padding:0 16px 16px}.cta0 .lgo{background:var(--soft);margin-top:12px;min-height:48px;font-size:15px}.ctb{width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;flex:none;font-size:20px}.ctb .i{width:21px;height:21px}.v-cats .dtr small{display:block;color:var(--mut);font-size:14px}
 .pto{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--red);translate:9px -9px}.avd p{margin-bottom:12px;line-height:1.45}.avd .cvb .btn{flex:1;justify-content:center;text-align:center}
-.cve{background:var(--soft);color:var(--ink);font-weight:450;font-size:16.500px;padding:13px 18px;border-radius:26px 26px 6px 26px}.cvr{background:none;border:0!important;padding:6px 2px 10px;font-size:16.500px;width:min(100%,560px)}.cvr p{line-height:1.6}.cvf{display:flex;align-items:center;justify-content:space-between;margin-top:2px}.cvf img{width:30px;height:30px;display:block}.cvf .ib{width:40px;height:40px;border:0;background:none;color:var(--mut)}
+.cve{background:var(--soft);color:var(--ink);font-weight:450;font-size:16.500px;padding:13px 18px;border-radius:26px 26px 6px 26px}.cvr{background:none;border:0!important;padding:6px 2px 10px;font-size:16.500px;width:min(100%,560px)}.cvr p{line-height:1.6}.cvf{display:flex;align-items:center;justify-content:space-between;margin-top:2px}.cvf svg:not(.i){width:30px;height:30px;fill:var(--focus)}.cvf .ib{width:40px;height:40px;border:0;background:none;color:var(--mut)}
 @media(min-width:761px){.v-cats{max-width:760px;margin-inline:auto}.cald button{min-height:104px}}
 /* ==================== leva 5: logos, Empréstimos e Economizar ==================== */
 .mk{background:var(--c)!important;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}.mk svg{fill:currentColor;display:block;width:100%;height:100%;overflow:hidden}.mk text{font-family:inherit;font-weight:750;letter-spacing:-.03em}
@@ -1105,13 +1105,13 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 .avc{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}.avc h3{font-size:16px;font-weight:700;margin:0 0 6px}
 /* Abertura: cobre o carregamento e sai sozinha. Se algo falhar, some em 6 s para mostrar o que houver embaixo. */
 #abre{position:fixed;inset:0;z-index:100;background:#0a0a0c;color:#fff;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .25s;animation:abSome .25s 6s forwards}
-#abre img{display:block;animation:abBola .42s cubic-bezier(.2,.8,.3,1.15) backwards}
+#abre span{width:132px;height:132px;border-radius:50%;background:#c9ec3c;display:grid;place-items:center;animation:abBola .34s cubic-bezier(.2,.8,.3,1.2) backwards}#abre svg{width:82px;fill:#15180a}
 #abre b{font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
-@keyframes abBola{from{transform:translateY(12px) scale(.86);opacity:0}}
+#abre rect{transform-box:fill-box;transform-origin:50% 100%;animation:abBarra .3s cubic-bezier(.2,.8,.3,1.25) backwards}#abre rect:nth-child(1){animation-delay:.14s}#abre rect:nth-child(2){animation-delay:.21s}#abre rect:nth-child(3){animation-delay:.28s}#abre rect:nth-child(4){animation-delay:.35s}@keyframes abBola{from{transform:scale(.6);opacity:0}}@keyframes abBarra{from{transform:scaleY(0)}}
 #abre.vai{opacity:0;pointer-events:none}
 
 @keyframes abSome{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre img{animation:none}}
+@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre span,#abre rect{animation:none}}
 a.btn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .entn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entn label{min-width:0}
 /* ao recarregar: sem logo, e o "Carregando" só aparece se demorar */

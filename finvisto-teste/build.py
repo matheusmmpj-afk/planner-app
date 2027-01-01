@@ -54,14 +54,13 @@ W('index.html',f'''<!DOCTYPE html>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="antes.js"></script>
-<link rel="preload" as="image" href="caes.webp">
 <link rel="stylesheet" href="app.css">
 <script src="exemplos.js" defer></script>
 <script src="local.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<div id="abre" role="status" aria-label="Abrindo o FinvistoTeste"><img src="caes.webp" alt="" width="220" height="229"><b aria-hidden="true">FinvistoTeste</b></div>
+<div id="abre" role="status" aria-label="Abrindo o FinvistoTeste"><span><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="5.5" y="49" width="18" height="20" rx="9"/><rect x="28.5" y="58" width="18" height="28" rx="9"/><rect x="51.5" y="34" width="18" height="38" rx="9"/><rect x="74.5" y="11" width="18" height="48" rx="9"/></svg></span><b aria-hidden="true">FinvistoTeste</b></div>
 <div id="net" role="status" hidden></div>
 <div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
 <div id="entra" hidden></div>{body}</body>
@@ -71,9 +70,7 @@ W('index.html',f'''<!DOCTYPE html>
 ATALHOS=[('novo','Novo lançamento'),('voz','Falar um gasto'),('importar','Importar fatura')]
 W('manifest.webmanifest',json.dumps({"id":"./","name":"FinvistoTeste","short_name":"FinvistoTeste","description":"Contas, cartões e metas em um só lugar","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#0a0a0c","theme_color":"#0a0a0c","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}],"shortcuts":[{"name":n,"short_name":n,"url":"./?abre="+v,"icons":[{"src":f"at-{v}.png","sizes":"192x192","type":"image/png","purpose":p}for p in("any","maskable")]}for v,n in ATALHOS]},indent=1))
 for n in('icon-192','icon-512','icon-mask','badge','at-novo','at-voz','at-importar'):shutil.copy(f'src/{n}.png',f'site/{n}.png')
-C=['caes.webp','caes-preto.webp','caes-dupla.webp'] # os dois cachorros: abertura, botão redondo e logo; os desenhos em curvas estão em marca/
-for n in C:shutil.copy('src/'+n,'site/'+n)
-F=['index.html','antes.js','app.css','app.js','exemplos.js','local.js','geist.woff2','manifest.webmanifest','icon-192.png','icon-512.png']+C
+F=['index.html','antes.js','app.css','app.js','exemplos.js','local.js','geist.woff2','manifest.webmanifest','icon-192.png','icon-512.png']
 v=hashlib.sha256(b''.join(open('site/'+f,'rb').read() for f in F)).hexdigest()[:10]
 W('sw.js',f'''// Guarda os arquivos do planner no aparelho, para abrir rápido e sem internet. Os valores não passam por aqui; só nome e dia das contas, se os avisos estiverem ligados.
 const V='teste-{v}',F={json.dumps(['./']+F[1:])};
