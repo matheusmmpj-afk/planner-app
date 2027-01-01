@@ -10,7 +10,7 @@ try{for(const dia of['2027-01-01','2027-01-20','2027-07-31']){
   await abre();const d=await le(),m=dia.slice(0,7),tx=Object.values(d.tx);
   ok(dia+' gastos no mês atual',tx.filter(t=>t.date.startsWith(m)).length>=16,tx.map(t=>t.date).sort().at(-1));
   ok(dia+' nada lançado no futuro',!tx.some(t=>!t.rep&&t.date>dia));ok(dia+' datas válidas',!/20\d\d-(00|1[3-9])/.test(JSON.stringify(d)));
-  ok(dia+' faturas antigas pagas',Object.entries(d.inv).every(([k,x])=>k===x.card+'_'+x.m)&&!/Atrasada/.test(await p.innerText('body')),JSON.stringify(Object.keys(d.inv)));ok(dia+' tela com valores',/R\$/.test(await p.innerText('#app, body')));
+  ok(dia+' faturas antigas pagas',Object.entries(d.inv).every(([k,x])=>k===x.card+'_'+x.m)&&!/Atrasad[ao]|Vencida/.test(await p.innerText('body')),JSON.stringify(Object.keys(d.inv)));ok(dia+' tela com valores',/R\$/.test(await p.innerText('#app, body')));
   if(O&&dia.endsWith('20'))await p.screenshot({path:O+'ft1.png'});
   if(dia==='2027-01-20'){
     await p.evaluate(async()=>{const db=await window.claude.use('db');await db.lote([['tx','novo1',{id:'novo1',type:'d',desc:'Teste gravado',val:1234,date:'2027-01-20',acc:'a',cat:'extras',sub:'',paid:true}]])});

@@ -1,6 +1,7 @@
 # Monta o FinvistoTeste em site/. Rode de dentro desta pasta. O Finvisto de verdade é o build.py da raiz.
 import re,subprocess,json,shutil,hashlib,os
 s=open('src/planner.html',encoding='utf8').read()
+assert s.count('/*TELAS*/')==1;s=s.replace('/*TELAS*/',open('src/telas.js',encoding='utf8').read()).replace('</style>',open('src/telas.css',encoding='utf8').read()+'</style>')
 def sub(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
