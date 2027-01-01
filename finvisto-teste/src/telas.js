@@ -25,7 +25,7 @@ const voltaTela=()=>{marcaPilha();view=pilha.at(-2)||'inicio';go()};
 /* ---------- topo e barra de baixo ---------- */
 const foto=()=>{try{const f=localStorage.getItem('foto');return/^data:image\/jpeg;base64,[\w+/=]+$/.test(f||'')?f:''}catch{return''}};
 const rosto=()=>{const n=window.meuNome?.()?.trim(),f=foto();return f?`<img src="${f}" alt="">`:n?esc([...n][0].toUpperCase()):ic('pen')};
-const TIT={fatura:'Fatura',perfil:'Perfil',cats:'Gastos por categoria',gastos:'Gastos',fluxo:'Fluxo de caixa',detalhe:'Lançamento',similares:'Lançamentos parecidos',conversa:'Pergunte',cofre:'Meta',cofres:'Economizar',orc:'Economizar'},SEMT=['cartoes','fatura','perfil','lanc','gastos','fluxo','detalhe','similares','conversa','contas','invest','assin','cats','empr','eco','cofre','cofres','orc'];
+const TIT={fatura:'Fatura',perfil:'Perfil',cats:'Gastos por categoria',gastos:'Gastos',fluxo:'Fluxo de caixa',detalhe:'Lançamento',similares:'Lançamentos parecidos',conversa:'Pergunte',cofre:'Meta',cofres:'Economizar',orc:'Economizar',edu:'Limites'},SEMT=['cartoes','fatura','perfil','lanc','gastos','fluxo','detalhe','similares','conversa','contas','invest','assin','cats','empr','eco','cofre','cofres','orc','edu'];
 function shell(){
   marcaPilha();const c=recolhido(),b=document.body.classList,ini=view==='inicio',casaT=ini||view==='invest',n=NAV.find(x=>x[0]===atual()),barra=['inicio','lanc','cartoes','fatura','avisos','invest'].includes(view)&&!(calOn&&view==='cartoes');
   const t=view==='importar'?imp?.fat?'Importar fatura':'Importar arquivo':TIT[view]||n?.[1]||'';
@@ -54,6 +54,9 @@ vence:['Vencem em breve',0,1,()=>{
 fluxo:['Fluxo de caixa',0,1,()=>{
   const t=somaCx(caixa().filter(x=>ymOf(x.date)===ymOf(today()))),mx=Math.max(t.rp,t.dp,1),f=t.rp-t.dp,l=(n,v,c)=>`<span class="wf"><strong>${n}</strong><b class="${c==='red'&&v?'red':''}">${fmt(v)}</b></span>${bar(v,mx,`var(--${c})`)}`;
   return wa('fluxo',wt('Fluxo de caixa nas contas • este mês',1)+l('Entrada',t.rp,'grn')+l('Saída',t.dp,'red')+`<span class="wf fim"><strong>Fluxo de caixa</strong><b class="${f<0&&!hidden?'red':''}">${fmt(f)}</b></span>`)}],
+semana:['Limite da semana',0,1,()=>{
+  if(!efLigado())return'';const x=efSem(),f=x.resta<0;if(!x.lim)return'';
+  return btn('edt',wt('Limite da semana',1)+`<b class="wv ${f&&!hidden?'red':''}">${fmt(Math.abs(x.resta))}</b><small>${f?'acima do limite':'para gastar até domingo'}</small><span class="wesp"></span>${bar(x.g,x.lim,`var(--${efCor(x)})`)}<span class="w2"><small>Gasto: ${fmt(x.g)}</small><small>Limite: ${fmt(x.lim)}</small></span>`,'w','data-v="lim"')}],
 limite:['Limite usado',0,1,()=>{
   const L=live('card').filter(c=>c.limit),T=sum(L,c=>c.limit),U=sum(L,usedOf);if(!T)return'';
   return wa('cartoes',wt('Limite usado',1)+`<b class="wv">${fmt(U)}</b><span class="wesp"></span>${bar(U,T,`var(--${U>T?'red':'ora'})`)}<span class="w2"><small>${U>T?'Passou: '+fmt(U-T):'Disp.: '+fmt(T-U)}</small><small>Total: ${fmt(T)}</small></span>`,'data-t="l"')}],
@@ -209,7 +212,7 @@ V.perfil=()=>{
   return`<div class="pfc"><label class="pfo" aria-label="Escolher foto"><span>${rosto()}</span><i>${ic('cam')}</i><input type="file" id="pff" accept="image/*" class="sr"></label>${btn('nome',n?esc(n):'Colocar meu nome','pfn','aria-label="Mudar nome"')}${foto()?btn('fotox','Tirar foto','lk'):''}</div>
   <div class="pfq">${q('contas','bank',pl(live('acc').length,'conta','contas'),'Saldos')}${q('cartoes','card',pl(live('card').length,'cartão','cartões'),'Faturas e limites')}</div>
   ${g('Dinheiro',[['lanc','troca','Lançamentos'],['invest','up','Investimentos'],['empr','juro','Empréstimos'],['assin','tv','Assinaturas']])}
-  ${g('Organizar',[['eco','pig','Economizar: metas e planejamento'],['gastos','bars','Gastos'],['fluxo','troca','Fluxo de caixa'],['cats','tag','Gastos por categoria'],['importar','file','Importar fatura ou extrato'],['','home','Quadros do Início','wedit']])}
+  ${g('Organizar',[['edu','dial','Limites da semana e dos cartões'],['eco','pig','Economizar: metas e planejamento'],['gastos','bars','Gastos'],['fluxo','troca','Fluxo de caixa'],['cats','tag','Gastos por categoria'],['importar','file','Importar fatura ou extrato'],['','home','Quadros do Início','wedit']])}
   ${g('Preferências',[['avisos','sino','Avisos'],['ajustes','gear','Aparência, categorias e arquivos']])}`};
 document.addEventListener('change',e=>{const t=e.target;
   if(/^fx(de|ate)$/.test(t.id)){if(/^\d{4}-\d\d-\d\d$/.test(t.value))fd[t.id.slice(2)]=t.value;return filtros()}
@@ -434,12 +437,14 @@ function avisosL(){
   const td=today(),P=pend(ymOf(addD(td,3))).filter(o=>o.type==='d'&&o.val>0&&o.date<=addD(td,3)),g={},R=[];
   for(const c of live('card'))if(c.limit){const u=usedOf(c),r=u/c.limit;if(r>=.8)R.push({c,u,r})}
   for(const t of Object.values(S.tx))if(t.type==='d'&&!t.rep&&!t.lbl&&t.val>0&&t.date<=td&&t.date>=addD(td,-30))(g[[t.date,t.card||t.acc||'',t.val,soLetra(t.desc)].join('|')]??=[]).push(t);
-  return{at:P.filter(o=>o.date<td),px:P.filter(o=>o.date>=td),li:R.sort((a,b)=>b.r-a.r),du:Object.entries(g).filter(([k,l])=>l.length>1&&!avOk.includes(k+'|'+l.length)).map(([k,l])=>({k:k+'|'+l.length,l}))}}
-const avisosN=()=>{const a=avisosL();return a.at.length+a.px.length+a.li.length+a.du.length};
+  const w=efLigado()?efSem():null,se=w&&w.lim>0&&w.pc>=80?[w]:[],vo=efVon().filter(x=>!x.r&&x.falta<=0);
+  return{se,vo,at:P.filter(o=>o.date<td),px:P.filter(o=>o.date>=td),li:R.sort((a,b)=>b.r-a.r),du:Object.entries(g).filter(([k,l])=>l.length>1&&!avOk.includes(k+'|'+l.length)).map(([k,l])=>({k:k+'|'+l.length,l}))}}
+const avisosN=()=>{const a=avisosL();return a.at.length+a.px.length+a.li.length+a.du.length+a.se.length+a.vo.length};
 V.avisos=()=>{
-  const a=avisosL(),n=a.at.length+a.px.length+a.li.length+a.du.length,td=today(),sec=(t,h)=>h?`<h2 class="dia">${t}</h2>${h}`:'';
-  return`<div class="gde"><span>${n===1?'Precisa':'Precisam'} de você</span><b style="--n:3">${n||'Nada'}</b><small>${n?[a.at.length&&pl(a.at.length,'conta atrasada','contas atrasadas'),a.px.length&&a.px.length+' para vencer',a.li.length&&pl(a.li.length,'limite alto','limites altos'),a.du.length&&pl(a.du.length,'possível repetida','possíveis repetidas')].filter(Boolean).join(' • '):'Nenhuma conta vence nos próximos 3 dias e seus cartões estão com folga.'}</small></div><div>
+  const a=avisosL(),n=a.at.length+a.px.length+a.li.length+a.du.length+a.se.length+a.vo.length,td=today(),sec=(t,h)=>h?`<h2 class="dia">${t}</h2>${h}`:'';
+  return`<div class="gde"><span>${n===1?'Precisa':'Precisam'} de você</span><b style="--n:3">${n||'Nada'}</b><small>${n?[a.at.length&&pl(a.at.length,'conta atrasada','contas atrasadas'),a.px.length&&a.px.length+' para vencer',a.li.length&&pl(a.li.length,'limite alto','limites altos'),a.du.length&&pl(a.du.length,'possível repetida','possíveis repetidas'),a.se.length&&'limite da semana',a.vo.length&&pl(a.vo.length,'compra para decidir','compras para decidir')].filter(Boolean).join(' • '):'Nenhuma conta vence nos próximos 3 dias e seus cartões estão com folga.'}</small></div><div>
   ${sec('Atrasadas',a.at.map(linhaA).join(''))}${sec('Vencem até '+dm(addD(td,3)),a.px.map(linhaA).join(''))}
+  ${sec('Limite da semana',a.se.map(x=>`<div class="ctx0">${btn('edt',`<span class="sb0" style="--c:var(--${x.resta<0?'red':'ora'})">${ic('dial')}</span><span class="x"><strong>Gastos da semana</strong><small class="${x.resta<0?'red':'ora'}">${x.resta<0?`Passou ${fmt(-x.resta)} do limite`:`Ainda cabem ${fmt(x.resta)}`}</small></span><b>${hidden?'••':Math.floor(x.pc)}%</b>`,'','data-v="lim"')}</div>`).join(''))}${sec('Ainda quer comprar?',a.vo.map(x=>`<div class="ctx0">${btn('edt',`<span class="sb0">${ic('bag')}</span><span class="x"><strong>${esc(x.t)}</strong><small>A espera acabou</small></span><b>${fmt(x.v)}</b>`,'','data-v="von"')}</div>`).join(''))}
   ${sec('Limite dos cartões',a.li.map(({c,u,r})=>`<div class="ctx0">${btn('card',`${inic(cardName(c),bankC(c),1)}<span class="x"><strong>${esc(cardName(c))}</strong><small class="${r>=1?'red':'ora'}">${u>c.limit?'Passou '+fmt(u-c.limit)+' do limite':r>=1?'Limite todo usado':`Sobram ${fmt(c.limit-u)}`}</small></span><b>${hidden?'••':Math.floor(r*100)}%</b>`,'',`data-id="${esc(c.id)}"`)}</div>`).join(''))}
   ${sec('Confira: pode ser repetido',a.du.map(({k,l})=>`<section class="sec avd"><p><strong>${esc(l[0].desc)}</strong> aparece ${l.length} vezes em ${dm(l[0].date)}, com o mesmo valor de ${fmt(l[0].val)}.</p><div class="cvb">${btn('xsim','Ver os lançamentos','btn',`data-id="${esc(l[0].id)}" data-m="${l[0].card?l[0].im:ymOf(l[0].date)}"`)}${btn('xavok','Está certo','btn',`data-k="${esc(k)}"`)}</div></section>`).join(''))}</div>${avisosView()}`};
 
@@ -493,6 +498,39 @@ V.cofre=()=>{
   return roscaC([[Math.min(p.saved,g.target||p.saved),`var(--c${corDe(g)})`],[p.left,'var(--soft)']],`<span class="mtg" aria-hidden="true">${esc(g.emoji||'🎯')}</span><b style="--n:${ems(fmt(p.saved))}">${fmt(p.saved)}</b><small>${pctGoal(p.saved,g.target)} de ${fmt(g.target||0)}</small>`)
   +`<div class="mtt"><h2>${esc(g.name)}</h2><p class="${p.late?'red':''}">${p.txt}</p></div><div class="cvb mtb">${btn('gmov','Guardar','btn pri',`data-id="${esc(g.id)}" data-v="in"`)}${btn('gmov','Retirar','btn',`data-id="${esc(g.id)}" data-v="out"`)}${btn('goal','Editar','btn',`data-id="${esc(g.id)}"`)}</div>
   ${h.length?`<h2 class="dia">Movimentos</h2><div class="ctx0">${h.map(m=>btn('gmov',`<span class="sb0" style="--c:var(--${m.val<0?'red':'grn'})">${ic(m.val<0?'sai':'entra')}</span><span class="x"><strong>${m.val<0?'Retirada':'Depósito'}</strong><small>${dCurta(m.on)} de ${m.on.slice(0,4)}${m.note?' • '+esc(m.note):''}</small></span><b class="${m.val<0?'red':'grn'}">${signed(m.val)}</b>`,'',`data-id="${esc(g.id)}" data-k="${esc(m.id)}"`)).join('')}</div>`:'<p class="cap">Nenhum movimento ainda. O primeiro depósito aparece aqui.</p>'}`};
+
+/* ---------- Limites: a semana, os cartões e a espera antes de comprar ---------- */
+const efCor=x=>x.resta<0?'red':x.pc>=80?'ora':'focus';
+const abre1=(k,t,s,h)=>`<details class="cta0 sem" data-k="${k}"><summary><span class="x"><strong>${t}</strong><small>${s}</small></span>${ic('d','cv1')}</summary><div>${h}</div></details>`;
+const roLim=(g,t,c,r)=>roscaC(hidden?[]:r<0?[[1,`var(--red)`]]:[[g,`var(--${c})`],[r,'var(--soft)']],`<b class="${r<0?'red':''}" style="--n:${ems(fmt(Math.abs(r)))}">${fmt(Math.abs(r))}</b><small>${t}</small>`);
+function liSemana(){
+  const td=today(),cur=ymOf(td),C=efCalc(),q=C.de(cur),on=!!efD().ini,mes=mLow(q.m),niv=()=>abre1('li-niv',on?C.fim?'Você completou os 5 níveis':`Nível ${C.n} de 5`:'Sua evolução, em 5 níveis',on?NIV[C.n-1][0]:'O limite se ajusta conforme você sobe',efNivTela(C,on)),conta=()=>abre1('li-cta','Como cheguei nesse valor','Com o que está lançado em '+mes,efConta(q,mes));
+  if(!q.R||q.L<=0)return efLimTela();
+  if(!on)return gde('Seu limite por semana',Math.floor(q.lim*7/dim(q.m)/100)*100,'Para mercado, restaurante, compras e o resto do dia a dia')+`<p class="cap">Acompanho seus gastos, aviso quando passar de 80% e ajusto o limite conforme você sobe de nível.</p>${btn('edon','Começar com este limite','btn pri lg1')}<div class="ctas">${conta()}${niv()}</div>`;
+  const x=efSem(),D=perDay(),cx=live('acc').length&&x.resta>0&&D.free<x.resta?Math.max(0,D.free):null,dd=[...Array(7).keys()].map(i=>{const d=addD(x.a,i);return{d,v:sum(x.G.filter(o=>o.dc===d),o=>o.val)}}),mx=Math.max(1,...dd.map(o=>o.v)),G=x.G.slice().sort((a,b)=>a.dc<b.dc?1:a.dc>b.dc?-1:b.val-a.val);
+  return roLim(x.g,x.resta<0?'acima do limite':'ainda cabem nesta semana',efCor(x),x.resta)
+  +`<div class="att lit"><div><span><small>Gasto</small><b>${fmt(x.g)}</b></span></div><div><span><small>Limite</small><b>${fmt(x.lim)}</b></span></div><div><span><small>${x.resta<0?'Semana que vem':'Por dia'}</small><b>${x.resta<0?'− '+fmt(Math.min(-x.resta,Math.floor(x.b*.3))):fmt(Math.floor(x.resta/x.n/100)*100)}</b></span></div></div>
+  ${x.cut?`<p class="cap">Já com ${fmt(x.cut)} a menos, porque a semana passada passou do limite.</p>`:''}${cx===null?'':`<div class="bd">${ic('al')}<span>Nas contas há só ${fmt(cx)} livres até ${dm(D.b.d)}. Até lá, vale esse valor.</span></div>`}
+  <h2 class="dia">De ${dm(x.a)} a ${dm(x.z)}</h2><div class="sma">${dd.map(({d,v})=>`<div ${d===td?'class="hj"':''} role="img" aria-label="${SEM[diaSem(d)]}, ${d>td?'ainda não chegou':fmt(v)}"><span><i style="--h:${hidden?d>td?0:50:Math.max(0,v)/mx*100}%"></i></span><small>${SEM[diaSem(d)].slice(0,3)}</small></div>`).join('')}</div>
+  ${G.length?`<div>${G.slice(0,5).map(o=>linhaA({...o,date:o.dc})).join('')}${G.length>5?`<p class="cap">E mais ${G.length-5} nesta semana.</p>`:''}</div>`:'<p class="cap">Nenhum gasto do dia a dia nesta semana.</p>'}
+  <div class="ctas">${niv()}${conta()}</div><p class="cap">Entram as compras do dia a dia, em qualquer conta ou cartão, pela data da compra. Contas fixas, parcelas em andamento e juros ficam fora.</p><div>${btn('edoff','Desligar o limite','lk')}</div>`}
+function liCartoes(){
+  const td=today(),cs=live('card'),x=cs.length?efTeto():{};if(x.t===undefined)return efCarTela();
+  const{m,v,t,q}=x,r=t-v,ab=cs.filter(c=>invMonth(td,c)===m);
+  return roLim(v,r<0?'acima do teto':`cabem até o teto, em ${mLow(m)}`,r<0?'red':v>=t*.8?'ora':'focus',r)
+  +`<div class="att lit"><div><span><small>Faturas de ${mLow(m)}</small><b>${fmt(v)}</b></span></div><div><span><small>Teto</small><b>${fmt(t)}</b></span></div></div>${r<0?`<div class="bd">${ic('al')}<span>Evite compras novas no cartão até ${ab.length?dm(ab.map(c=>closeDate(c,m)).sort().pop()):'fechar'}.</span></div>`:''}
+  ${btn('teto',x.mao?'Mudar o teto':'Definir outro teto','btn lgo')}<div class="ctx0">${cs.map(c=>{const n=invMonth(td,c);return btn('fat',`${inic(cardName(c),bankC(c),1)}<span class="x"><strong>${esc(cardName(c))}</strong><small>${n===m?'Fecha em '+dm(closeDate(c,m)):`Fechou. Compra nova cai em ${mLow(n)}`}</small></span><b>${fmt(invTotal(c.id,m))}</b>`,'',`data-c="${esc(c.id)}" data-m="${m}"`)}).join('')}</div>
+  <div class="ctas">${q.R?abre1('li-tet','Como cheguei no teto',x.mao?`Você definiu ${fmt(x.mao)} no lugar do calculado`:'Muda com a renda, as contas e o nível',`<div class="cvl">${linV(q.av?'Recebimentos lançados':'Renda fixa',fmt(q.R))}${linV('Contas fora do cartão','− '+fmt(x.fora))}${q.meta?linV(`Meta do nível ${q.n}`,'− '+fmt(q.meta)):''}${x.conta?linV('Dia a dia pago na conta','− '+fmt(x.conta)):''}${linV(x.auto?'Teto calculado':'Não sobra para o cartão',fmt(x.auto))}</div>`):''}${abre1('li-jz','Dá para pagar as faturas?','Faturas contra o saldo das contas',efPlano())}</div>`}
+function liVont(){
+  const V=efVon(),A=V.filter(x=>!x.r),Q=V.filter(x=>x.r==='q'),N=V.filter(x=>x.r==='d'),s=efLigado()?efSem():null,cabe=x=>s?s.resta>=x.v?'Cabe no que resta desta semana':`Passa ${fmt(x.v-Math.max(0,s.resta))} do que resta desta semana`:'',b=(a,t,x,c='btn')=>btn(a,t,c,`data-id="${esc(x.id)}" aria-label="${t}: ${esc(x.t)}"`),novo=`<div>${btn('von',ic('mais0')+'Anotar vontade','btn adi')}</div>`;
+  if(!V.length)return`<section class="sec">${vaz('bag','Bateu vontade de comprar? Anote aqui e espere alguns dias. Depois eu pergunto se você ainda quer, já com o seu limite na conta.',btn('von','Anotar vontade','btn pri'))}</section>`;
+  const c=(x,t,p,ac)=>`<section class="vnt"><div><span class="ctb" style="--c:var(--soft)" aria-hidden="true">${ic('bag')}</span><span class="x"><strong>${esc(x.t)}</strong><small>${t}</small></span><b>${fmt(x.v)}</b>${btn('von',ic('pen'),'ib',`data-id="${esc(x.id)}" aria-label="Editar ${esc(x.t)}"`)}</div>${p===null?'':bar(p,1,'var(--focus)')}${ac?`<div class="cvb">${ac}</div>`:''}</section>`,dec=A.filter(x=>x.falta<=0),esp=A.filter(x=>x.falta>0);
+  return(N.length?gde('Você deixou de gastar',sum(N,x=>x.v),`Desistindo de ${pl(N.length,'compra','compras')}`):gde('Na espera',sum(A,x=>x.v),pl(A.length,'vontade','vontades')))+novo
+  +(dec.length?`<h2 class="dia">Ainda quer?</h2><div class="ctas">${dec.map(x=>c(x,['A espera acabou',cabe(x)].filter(Boolean).join('. '),null,b('vonq','Ainda quero',x)+b('vond','Desisti',x))).join('')}</div>`:'')
+  +(esp.length?`<h2 class="dia">Esperando</h2><div class="ctas">${esp.map(x=>c(x,x.falta===1?'Falta 1 dia':`Faltam ${x.falta} dias`,Math.max(0,x.d-x.falta)/x.d,'')).join('')}</div>`:'')
+  +(Q.length?`<h2 class="dia">Você ainda quer</h2><div class="ctas">${Q.map(x=>c(x,cabe(x)||'Veja se cabe antes de comprar',null,b('vons','Simular',x)+b('vonc','Comprei',x)+b('vond','Desisti',x))).join('')}</div>`:'')
+  +(N.length?`<p class="cap">Você desistiu de: ${esc(N.map(x=>x.t).join(', '))}.</p>`:'')}
+V.edu=()=>{if(!['lim','car','von'].includes(edt))edt='lim';return tri('edt',[['lim','Semana'],['car','Cartões'],['von','Vontades']],edt,'Parte de Limites')+{lim:liSemana,car:liCartoes,von:liVont}[edt]()};
 
 // botões que só existem nestas telas
 const NOVOS={voltar:voltaTela,
