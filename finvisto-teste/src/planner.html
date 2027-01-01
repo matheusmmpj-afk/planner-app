@@ -879,7 +879,7 @@ dialog.mn{border-radius:30px 30px 0 0;border-top:1px solid #ffffff26}.mn .nv but
 <body>
 <aside class="sb" id="side"></aside>
 <div class="pg">
-<div class="luz" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="luz" aria-hidden="true"><div><i></i><i></i><i></i><i></i></div></div>
 <header class="hd" id="hd"></header>
 <div id="msg" class="big load" role="status"><p>Carregando seus dados…</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <main id="main"></main>
@@ -888,6 +888,7 @@ dialog.mn{border-radius:30px 30px 0 0;border-top:1px solid #ffffff26}.mn .nv but
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <dialog id="mais" aria-labelledby="mst"></dialog>
 <dialog id="emj" aria-labelledby="emt"></dialog>
+<dialog id="cmp" aria-label="Pergunte ou lance um gasto"></dialog>
 <dialog id="smd" aria-labelledby="smt"></dialog>
 <div id="sai" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="sait" aria-describedby="saip"><h2 id="sait">Tem certeza que deseja sair?</h2><p id="saip"></p><div class="acts"><button type="button" class="btn" data-v="sair">Sair</button><button type="button" class="btn pri" data-v="ficar">Continuar</button></div></div></div>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>
@@ -3470,7 +3471,7 @@ const fica=()=>{if($('sai').hidden)return;$('sai').hidden=true;trilha()};
 addEventListener('popstate',e=>{
   const de=nivel;nivel=e.state?.n||0;if(volto){volto=false;return trilha()}if(!loaded)return;
   // navegadores antigos não fecham a janela no voltar: fecha aqui e continua na mesma tela
-  const j=['smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
+  const j=['cmp','smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
   if(pop){pop=false;return render()}if(view!=='inicio')return voltaTela()
   if(!nivel){$('saip').textContent='Se tocar em voltar de novo, o app fecha.';$('sai').hidden=false;$('sai').querySelector('.pri').focus({preventScroll:true})}});
 $('sai').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;

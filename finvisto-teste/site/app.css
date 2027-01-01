@@ -941,15 +941,15 @@ button.w:focus-visible,.wtb:focus-visible{outline:2px solid var(--focus);outline
 .hd{height:72px;gap:8px!important;background:var(--bg)}.hd>.ib{width:46px;height:46px}.hd>.cts{width:auto}.hd h1{font-size:19px;font-weight:570;text-align:center}.semt .hd h1,.pini .hd h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .vw{gap:14px}.wids{grid-template-columns:1fr 1fr;gap:12px}
 /* luz do topo: faixas verticais desfocadas, que somem no preto */
-/* cada faixa já fica borrada e só desliza: o celular move a imagem pronta, sem redesenhar a cada quadro */
+/* parada, fica quieta; ao abrir o app, desce afunilando e volta (classe resp, em local.js) */
 .luz{display:none}.pini .luz{display:block;position:absolute;z-index:-1;inset:0 0 auto;height:352px;overflow:hidden;pointer-events:none;background:#08080a;-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
-.luz i{position:absolute;top:-40px;height:440px;filter:blur(20px);animation:luz 6s ease-in-out infinite alternate;will-change:transform}
-.luz i:nth-child(1){left:-25%;width:150%;background:linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a);--a:-8%;--b:8%;--e:1.1}
-.luz i:nth-child(2){left:70%;width:27%;background:linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812);--a:45%;--b:-175%;--e:1.5;animation-duration:7.5s;animation-delay:-2.5s}
-.luz i:nth-child(3){left:2%;width:20%;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10);--a:-45%;--b:235%;--e:1.6;animation-duration:6.8s;animation-delay:-1.2s}
-.luz i:nth-child(4){left:36%;width:13%;background:linear-gradient(#8f6bff,#ff7a5c 46%,#3f6f5a 78%,#0000);opacity:.55;--a:-270%;--b:440%;--e:2;animation-duration:9s;animation-delay:-4s}
-@keyframes luz{from{transform:translate3d(var(--a),0,0)}to{transform:translate3d(var(--b),0,0) scaleX(var(--e))}}
-:root[data-theme=light] .luz{opacity:.32;background-color:#f4f4f6}body:has(dialog[open]) .luz i{animation-play-state:paused}
+.luz i{position:absolute;top:-40px;height:440px;filter:blur(20px)}.luz div{position:absolute;inset:0;transform-origin:50% 0}.luz.resp div{animation:respira 3.7s .35s backwards;will-change:transform}
+.luz i:nth-child(1){left:12%;width:66%;background:linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a)}
+.luz i:nth-child(2){left:72%;width:22%;border-radius:0 60px 0 0;background:linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812)}
+.luz i:nth-child(3){left:5%;width:18%;border-radius:60px 0 0;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10)}
+.luz i:nth-child(4){left:36%;width:13%;background:linear-gradient(#8f6bff,#ff7a5c 46%,#3f6f5a 78%,#0000);opacity:.35}
+@keyframes respira{0%{transform:none;animation-timing-function:cubic-bezier(.5,0,.4,1)}42%,46%{transform:translate3d(0,167px,0) scaleX(.84);animation-timing-function:cubic-bezier(.35,0,.25,1)}to{transform:none}}
+:root[data-theme=light] .luz{opacity:.32;background-color:#f4f4f6}
 .pini .hd .ib{background:#141416cc;color:#fff}.pini .hd>.av{order:0}:root[data-theme=light] .pini .hd .ib{background:#ffffffc9;color:var(--ink)}
 .pini .qab button{background:#141416e0;border-color:transparent}.pini .qab .lig{background:#f1edef;color:#17171a}:root[data-theme=light] .pini .qab button{background:#ffffffc9}:root[data-theme=light] .pini .qab .lig{background:#1d1d20;color:#fff}
 .pini .oi{margin:84px 0 6px 2px}.pini .oi p{font-size:min(30px,8vw);font-weight:650}
@@ -1071,6 +1071,33 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 /* leva 11: fatura fechada, fluxo do mês inteiro e parcelas soltas */
 .wfs{display:block;color:var(--mut);margin:6px 0 4px}.wab{color:var(--mut)}.fxr .wf:first-child{margin-top:0}.fxg .pp i.fu{background:none;border:1.500px dashed var(--grn)}.fxg .pp i.s.fu{border-color:var(--red)}.fxl i.fu{background:none;border:1.500px dashed var(--mut)}
 .slt .ro{align-items:center}.slt .lgo{margin-top:12px}.pdt .btn{width:100%;margin-top:12px}.pdt #xpe:empty{display:none}
+/* ---------- animações inspiradas no vídeo de referência ---------- */
+/* Início: ao rolar, a saudação e as abas somem aos poucos e o nome sobe para o topo */
+.nmt{display:none}
+@media(max-width:760px){.pini .hd{position:sticky;top:0}.pini .hd::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg) 62%,#0000);opacity:var(--rol,0)}.pini .hd{isolation:isolate}
+.pini .nmt{display:block;font-size:22px;font-weight:650;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:calc(var(--rol,0)*3 - 2);transform:translateY(calc((1 - var(--rol,0))*14px))}.pini .hd>div:nth-of-type(1){min-width:0}
+.pini .oi{opacity:calc(1 - var(--rol,0))}.pini .qab{opacity:calc(1 - var(--rol,0)*2.2)}}
+/* caixa de texto sobre a tela */
+#cmp{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden}#cmp::backdrop{background:#0000004d;animation:abNm .2s}#cmp[open]{animation:none}
+.bn{transition:opacity .2s}body:has(#cmp[open]) .bn{opacity:0}
+.cpx{position:absolute;inset:auto 20px calc(20px + var(--sab) + var(--tec,0px));max-width:640px;margin:auto;min-height:140px;border-radius:34px;border:1px solid var(--fline);background:var(--card);color:var(--ink);box-shadow:0 18px 50px #0006;padding:16px 16px 14px 18px;display:flex;flex-direction:column;justify-content:space-between;transition:bottom .22s cubic-bezier(.2,.7,.3,1);animation:cpSobe .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes cpSobe{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.cpx label{display:block;margin-right:44px}.cpx #cpT{display:block;width:100%;min-height:52px;resize:none;border:0;background:none;outline:0;box-shadow:none;padding:2px 0;font-size:18px;line-height:1.4;color:inherit}
+.cpx>div{display:flex;gap:10px;margin-top:8px}.cpx .ib{width:42px;height:42px;min-height:0;border-radius:50%;border:1px solid var(--fline);background:none;color:var(--ink);flex:none}.cpx .ib .i{width:20px;height:20px}.cpx .cpf{position:absolute;top:12px;right:14px;width:38px;height:38px}.cpx .cpg{margin-left:auto;background:#c9ec3c;color:#15180a;border-color:transparent;transition:background-color .15s,color .15s}.cpx .cpg:disabled{background:var(--soft);color:var(--mut);border-color:var(--fline);opacity:1}
+/* brilho na borda da tela: acende forte por um segundo e assenta */
+.brl{position:absolute;inset:0;--v:#a9f04a;animation:abNm .22s}.brl::before{content:"";position:absolute;inset:-4px;border-radius:38px;box-shadow:inset 0 0 15px 5px color-mix(in srgb,var(--v) 34%,transparent)}
+.brl i{position:absolute;inset:0;opacity:.42;animation:brilha 2.7s cubic-bezier(.4,0,.5,1);-webkit-mask:linear-gradient(#0000 4%,#000 17% 84%,#0000 97%);mask:linear-gradient(#0000 4%,#000 17% 84%,#0000 97%);background:linear-gradient(90deg,var(--v),color-mix(in srgb,var(--v) 45%,transparent) 5px,#0000 17px,#0000 calc(100% - 17px),color-mix(in srgb,var(--v) 45%,transparent) calc(100% - 5px),var(--v))}
+@keyframes brilha{0%{opacity:0}13%,45%{opacity:1}to{opacity:.42}}@keyframes abNm{from{opacity:0}}:root[data-theme=light] .brl{--v:#6fbf00}
+/* arco em volta do campo da conversa */
+.cvi>div{position:relative}.arco{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}.arco rect{x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);fill:none;stroke:#9dfb3a;stroke-width:1.7;opacity:.2;animation:arco 2.3s linear var(--d,0s) infinite}:root[data-theme=light] .arco rect{stroke:#62b300}
+@keyframes arco{from{stroke-dashoffset:var(--l)}to{stroke-dashoffset:calc(var(--l) - 100px)}}
+.cvi>div,.cvi>div:focus-within{border-color:color-mix(in srgb,var(--fline) 55%,transparent)}.an .pix{animation:abNm .9s .45s backwards}
+/* abas que deslizam de lado */
+[data-ir]::view-transition-group(*){animation-duration:.34s}[data-ir]::view-transition-old(root),[data-ir]::view-transition-new(root){animation:.34s cubic-bezier(.3,.7,.2,1) both;mix-blend-mode:normal}
+[data-ir=d]::view-transition-old(root){animation-name:saiE}[data-ir=d]::view-transition-new(root){animation-name:entD}[data-ir=e]::view-transition-old(root){animation-name:saiD}[data-ir=e]::view-transition-new(root){animation-name:entE}
+@keyframes saiE{to{transform:translateX(-100%)}}@keyframes entD{from{transform:translateX(100%)}}@keyframes saiD{to{transform:translateX(100%)}}@keyframes entE{from{transform:translateX(-100%)}}
+[data-ir] .hd{view-transition-name:topo}[data-ir].qfx .qab{view-transition-name:abas}[data-ir] .bn .b0{view-transition-name:pe0}[data-ir] .bn .b1{view-transition-name:pe1}[data-ir] .bn .b2{view-transition-name:pe2}[data-ir] .vw.an{animation:none}
+@media(prefers-reduced-motion:reduce){.brl i{opacity:.42}.arco rect{stroke-dasharray:none!important;opacity:.07}}
 @font-face{font-family:'Geist';src:url(geist.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 .fora body>:not(#entra,#abre){visibility:hidden}
 #entra{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 18px}
