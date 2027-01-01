@@ -1198,7 +1198,7 @@ const versus=(a,b,m)=>{if(hidden)return'';if(!b)return a?`Sem dados de ${mLow(m)
 
 /* ---------- período: um mês ou o ano inteiro ---------- */
 let mode='m',pop=false,popY=0,pt='d',more=false,bk='',selGoal='',allFix=false;
-const HASY=['inicio','lanc','var','rec'],hasY=()=>HASY.includes(view),isY=()=>mode==='y'&&hasY();
+const HASY=['inicio','lanc','var','rec','cats'],hasY=()=>HASY.includes(view),isY=()=>mode==='y'&&hasY();
 const per=()=>isY()?yr():[ym], mY=m=>cap1(monthYear(m)), pname=()=>isY()?'Ano de '+ym.slice(0,4):ym===ymOf(today())?'Este mês':mY(ym);
 /* Gastos pelo dia da compra, e não pelo mês da fatura. dc: dia da compra; fora: conta fixa ou parcela de compra antiga, que
    entra no orçamento mas não no mapa. Parcelado conta uma parcela por mês, a partir do mês da compra. Fatura importada pode
@@ -1430,7 +1430,7 @@ function subIni(){
   if(!efLigado())return'';const x=efSem();return b(x.resta<0?`Você passou ${fmt(-x.resta)} do limite da semana`:`Ainda pode gastar ${fmt(x.resta)} até domingo`,'edu')}
 // gasto do dia a dia somado dia após dia: o mês em linha cheia, o anterior em pontilhada, até o mesmo dia
 function linhaG(m){
-  const td=today(),cur=ymOf(td);if(m>cur||hidden)return'';const pm=addM(m,-1),N=m===cur?+td.slice(8):31,ac=(k,n)=>{const l=gastosDe(k).filter(o=>!o.fora);let v=0;return[0,...[...Array(n).keys()].map(i=>v+=sum(l.filter(o=>+o.dc.slice(8)===i+1),o=>o.val))]};
+  const td=today(),cur=ymOf(td);if(m>cur||hidden)return'';const pm=addM(m,-1),N=m===cur?+td.slice(8):31,ac=(k,n)=>{const l=gastosDe(k).filter(o=>!o.fora&&gasto1(o));let v=0;return[0,...[...Array(n).keys()].map(i=>v+=sum(l.filter(o=>+o.dc.slice(8)===i+1),o=>o.val))]};
   const A=ac(m,N),B=ac(pm,N),mx=Math.max(...A,...B);if(!(mx>0))return'';const Y=v=>56-Math.max(0,v)/mx*52,cv=l=>mono(l.map((v,i)=>[i*160/N,Y(v)])),a=cv(A),pt=(l,c)=>`<i class="${c}" style="top:${(12+Y(l.at(-1))).toFixed(1)}px"></i>`,tem=B.at(-1)>0;
   return`<div class="qg" role="img" aria-label="Dia a dia somado: ${mLow(m)} ${fmt(A.at(-1))}, ${mLow(pm)} ${fmt(B.at(-1))}${m===cur?' até o mesmo dia':''}"><svg viewBox="0 0 160 58" preserveAspectRatio="none" aria-hidden="true"><path class="l0" d="${a}L160 58L0 58Z"/>${tem?`<path class="l2" d="${cv(B)}"/>`:''}<path class="l1" d="${a}"/></svg>${tem?pt(B,'b'):''}${pt(A,'')}<small aria-hidden="true"><span>— ${mShort(m)}</span>${tem?`<span>···· ${mShort(pm)}</span>`:''}</small></div>`}
 const quadro=(topo,baixo,ir='',c='')=>`<article class="k ${c}">${ir}<div class="qtp">${topo}${ir?ic('r'):''}</div><div class="qba">${baixo}</div></article>`;
@@ -2517,7 +2517,7 @@ const byCatM=m=>{const r={};for(const o of gastosDe(m))if(o.type==='d'){const k=
 /* Mês em andamento contra o anterior: as compras do dia a dia vão até o mesmo dia, pela data da compra. Contas fixas e parcelas
    de compras antigas mudam de dia, então comparam o mês inteiro. */
 function mesmoDia(){
-  const td=today(),nd=+td.slice(8),X=gastosDe(ymOf(td)),Y=gastosDe(addM(ymOf(td),-1)),A=X.filter(o=>!o.fora&&o.dc<=td),B=Y.filter(o=>!o.fora&&+o.dc.slice(8)<=nd),s=l=>sum(l,o=>o.val);
+  const td=today(),nd=+td.slice(8),X=gastosDe(ymOf(td)).filter(gasto1),Y=gastosDe(addM(ymOf(td),-1)).filter(gasto1),A=X.filter(o=>!o.fora&&o.dc<=td),B=Y.filter(o=>!o.fora&&+o.dc.slice(8)<=nd),s=l=>sum(l,o=>o.val);
   return{nd,A,B,a:s(A),b:s(B),fa:s(X.filter(o=>o.fora)),fb:s(Y.filter(o=>o.fora))}}
 const difP=(a,b)=>{const p=Math.round(Math.abs(a-b)/b*100);if(p>=300&&!hidden)return`${fmt(a-b)} a mais que`;return a===b?'igual a':`${p&&!hidden?p+'% ':''}${a>b?'a mais que':'a menos que'}`};
 function digest(m){
