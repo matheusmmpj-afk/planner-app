@@ -10,7 +10,7 @@
     "pdfjs-dist": "6.5.438",
     "tesseract.js": "7.0.0",
     "@tesseract.js-data/por": "1.0.0",
-    "@fontsource-variable/plus-jakarta-sans": "*",
+    "@fontsource-variable/geist": "*",
     "@firebase/rules-unit-testing": "*"
   }
 }
