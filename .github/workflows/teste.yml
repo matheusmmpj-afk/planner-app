@@ -1,0 +1,31 @@
+name: Envia o FinvistoTeste
+on:
+  push:
+    branches: [main]
+    paths: ['finvisto-teste/site/**', '.github/workflows/teste.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # entra no Google sem senha guardada: a permissão vale só para este repositório, na main
+concurrency: teste
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/664353090982/locations/global/workloadIdentityPools/github/providers/github
+          service_account: publica-site@planner-app-79dda.iam.gserviceaccount.com
+          token_format: access_token
+      - run: cp -r docs/ocr docs/pdf*.mjs finvisto-teste/site/
+      - run: node dados/publica.mjs
+        env:
+          SITE: finvistoteste
+          PASTA: finvisto-teste/site
+          CRIA: '1'
+          TOKEN: ${{ steps.google.outputs.access_token }}
+      - name: Confere no ar
+        run: for f in index.html local.js app.css ocr/worker.min.js; do curl -sf --retry 5 --retry-all-errors "https://finvistoteste.web.app/$f?x=$GITHUB_SHA" | cmp - finvisto-teste/site/$f && echo "igual $f" || exit 1; done

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>FinvistoTeste</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com/matheusmmpj-afk/planner-app/; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="antes.js"></script>
+<link rel="stylesheet" href="app.css">
+<script src="exemplos.js" defer></script>
+<script src="local.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="abre" role="status" aria-label="Abrindo o FinvistoTeste"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="#fff" stroke-width="16"/><path class="vt" pathLength="1" d="M37 54l14 14 29-29" stroke="#c9ec3c" stroke-width="15"/></svg><b aria-hidden="true">FinvistoTeste</b></div>
+<div id="net" role="status" hidden></div>
+<div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
+<div id="entra" hidden></div>
+<aside class="sb" id="side"></aside>
+<div class="pg">
+<header class="hd" id="hd"></header>
+<div id="msg" class="big load" role="status"><p>Carregando seus dados…</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<main id="main"></main>
+</div>
+<nav class="bn" id="bn" aria-label="Principal"></nav>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<dialog id="mais" aria-labelledby="mst"></dialog>
+<dialog id="emj" aria-labelledby="emt"></dialog>
+<dialog id="smd" aria-labelledby="smt"></dialog>
+<div id="sai" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="sait" aria-describedby="saip"><h2 id="sait">Tem certeza que deseja sair?</h2><p id="saip"></p><div class="acts"><button type="button" class="btn" data-v="sair">Sair</button><button type="button" class="btn pri" data-v="ficar">Continuar</button></div></div></div>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>
+</body>
+</html>
