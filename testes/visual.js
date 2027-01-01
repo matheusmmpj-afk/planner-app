@@ -19,6 +19,15 @@ for(const[W,H]of[[320,658],[360,740],[412,915],[700,900]]){await tam(W,H);const 
 await tam(390,844);
 for(const[n,e]of[['ano',"mode='y'"],['mês passado',"ym='2026-11'"],['mês futuro',"ym='2027-03'"]]){await D(`(mode='m',ym='2026-12',${e},render(),0)`);await w();ok(n+' sem erro',await cabe()&&!/NaN|undefined|Infinity/.test(await t('#main')),await t('.ks'))}
 await D("(mode='m',ym='2026-12',S.tx.Gas={id:'Gas',type:'d',date:'2026-12-20',val:9000,desc:'Gas',cat:'moradia',sub:'',acc:'a',paid:false},render(),0)");await w();ok('vencida aparece embaixo do nome',/1 conta vencida, R\$ 90,00/.test(await t('.ois')));await p.click('.ois');await w();ok('e leva à lista em aberto',await p.innerText('#ttl')==='Lançamentos'&&/Gas/.test(await t('#list'))&&!/Feira/.test(await t('#list')));
+// Lançamentos e Cartões: ordem das partes, limite livre e fatura que bate com as categorias
+await tam(390,844);await D("(mode='m',ym='2026-12',flt='tudo',q='',view='lanc',render(),0)");await w(150);
+ok('Lançamentos: totais, busca, filtros e lista, nessa ordem',await p.evaluate(()=>{const y=[...document.querySelectorAll('.lct>.tr3,.lct>.sch,.lct>.chp,.lct>.avl,.lct>.sec')].map(e=>e.getBoundingClientRect().top);return y.length>=4&&y.every((v,i)=>!i||v>y[i-1])}));
+ok('Lançamentos: resultado é entrou menos saiu',await D("(()=>{const t=totals(ym);return document.querySelector('.tr3>:last-child').innerText.includes(fmt(t.r-t.d))})()"));
+for(const W of[320,390,1366]){await tam(W,844);await D("(view='lanc',render(),0)");await w(120);ok('Lançamentos cabe em '+W,await cabe());await D("(view='cartoes',fatAtual(),render(),0)");await w(120);ok('Cartões cabe em '+W,await cabe())}
+await tam(390,844);await D("(S.card=Object.fromEntries(Object.entries(S.card).map(([k,c])=>[k,{...c,limit:c.limit||500000}])),render(),0)");await w(120);
+ok('Cartões: limite vem antes da fatura',await p.evaluate(()=>document.querySelector('.lim').getBoundingClientRect().top<document.querySelector('.fatu').getBoundingClientRect().top));
+ok('Cartões: limite livre certo',await D("(()=>{const c=S.card[selCard];return document.querySelector('.lim .lv').textContent===fmt(Math.abs(c.limit-usedOf(c)))})()"));
+await D("(S.card={...S.card,[selCard]:{...S.card[selCard],limit:100}},render(),0)");await w(120);ok('Cartões: avisa limite excedido',await D("usedOf(S.card[selCard])<=100")||/Limite excedido/.test(await t('.lim')));
 await D("(S.card={},S.inve={},S.acc={},S.tx={},view='inicio',flt='tudo',render(),0)");for(const a of['c','f','i']){await D(`(abaI='${a}',render(),0)`);await w(80);ok('tudo vazio, aba '+a,await cabe()&&!/NaN|undefined/.test(await t('#main')))}
 await p.context().clock.setFixedTime(new Date('2027-01-01T09:00:00-03:00'));await D("(abaI='c',ym='2027-01',S.acc={a:{id:'a',name:'Banco Azul',ini:9000}},S.tx={q:{id:'q',type:'d',date:'2027-01-01',val:500,desc:'Pão',cat:'mercado',sub:'',acc:'a',paid:true}},render(),0)");await w();ok('primeiro dia do mês tem gráfico',!!await p.$('.qg .l1[d^=M]')&&!/NaN/.test(await p.innerHTML('.qg')));
 ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});
