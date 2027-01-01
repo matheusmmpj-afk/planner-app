@@ -943,11 +943,11 @@ button.w:focus-visible,.wtb:focus-visible{outline:2px solid var(--focus);outline
 /* luz do topo: faixas verticais desfocadas, que somem no preto */
 /* cada faixa já fica borrada e só desliza: o celular move a imagem pronta, sem redesenhar a cada quadro */
 .luz{display:none}.pini .luz{display:block;position:absolute;z-index:-1;inset:0 0 auto;height:352px;overflow:hidden;pointer-events:none;background:#08080a;-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
-.luz i{position:absolute;top:-40px;height:440px;filter:blur(20px);animation:luz 13s ease-in-out infinite alternate;will-change:transform}
-.luz i:nth-child(1){left:10%;width:62%;background:linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a);--a:-9%;--b:13%;--e:1.14}
-.luz i:nth-child(2){left:70%;width:27%;background:linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812);--a:16%;--b:-44%;--e:1.2;animation-duration:17s;animation-delay:-6s}
-.luz i:nth-child(3){left:2%;width:20%;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10);--a:-22%;--b:46%;--e:1.25;animation-duration:11s;animation-delay:-3s}
-.luz i:nth-child(4){left:36%;width:13%;background:linear-gradient(#8f6bff,#ff7a5c 46%,#3f6f5a 78%,#0000);opacity:.55;--a:-190%;--b:230%;--e:1.7;animation-duration:23s;animation-delay:-9s}
+.luz i{position:absolute;top:-40px;height:440px;filter:blur(20px);animation:luz 6s ease-in-out infinite alternate;will-change:transform}
+.luz i:nth-child(1){left:-25%;width:150%;background:linear-gradient(#62acff,#a39ae2 26%,#dc8189 42%,#a8794c 60%,#5f6c3e 77%,#06283a);--a:-8%;--b:8%;--e:1.1}
+.luz i:nth-child(2){left:70%;width:27%;background:linear-gradient(#0a44dc,#6a35b4 24%,#d3214f 48%,#8a1530 70%,#200812);--a:45%;--b:-175%;--e:1.5;animation-duration:7.5s;animation-delay:-2.5s}
+.luz i:nth-child(3){left:2%;width:20%;background:linear-gradient(#ff2640,#f03a34 35%,#8a3a12 68%,#2a0a10);--a:-45%;--b:235%;--e:1.6;animation-duration:6.8s;animation-delay:-1.2s}
+.luz i:nth-child(4){left:36%;width:13%;background:linear-gradient(#8f6bff,#ff7a5c 46%,#3f6f5a 78%,#0000);opacity:.55;--a:-270%;--b:440%;--e:2;animation-duration:9s;animation-delay:-4s}
 @keyframes luz{from{transform:translate3d(var(--a),0,0)}to{transform:translate3d(var(--b),0,0) scaleX(var(--e))}}
 :root[data-theme=light] .luz{opacity:.32;background-color:#f4f4f6}body:has(dialog[open]) .luz i{animation-play-state:paused}
 .pini .hd .ib{background:#141416cc;color:#fff}.pini .hd>.av{order:0}:root[data-theme=light] .pini .hd .ib{background:#ffffffc9;color:var(--ink)}
