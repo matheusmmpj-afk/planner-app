@@ -1009,6 +1009,7 @@ form .li{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:64
 body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 #toast{pointer-events:none}#toast button{pointer-events:auto}
 @media(max-width:760px){body:has(.v-detalhe,.v-similares,.v-contas,.v-gastos,.v-fluxo,.v-assin) #toast{bottom:calc(16px + var(--sab))}}
+#vozB span{min-width:0;overflow:hidden;text-overflow:ellipsis}#vozB i{font-style:normal}.curto #vozB i{display:none}.curto .b1 #vozB{padding-inline:2px 10px}
 @font-face{font-family:'Geist';src:url(geist.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 .fora body>:not(#entra,#abre){visibility:hidden}
 #entra{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 18px}

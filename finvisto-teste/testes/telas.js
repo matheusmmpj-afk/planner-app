@@ -20,7 +20,7 @@ await p.reload();await p.waitForFunction(()=>document.querySelector('#msg').hidd
 // menu encolhe ao rolar
 const cx=s=>p.$eval(s,e=>{const r=e.getBoundingClientRect();return{x:r.left,y:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}});
 for(const[W,H]of[[320,658],[360,740],[390,844]]){await tam(W,H);await p.evaluate(()=>scrollTo(0,0));await w(450);let a=await cx('.b1'),m=await cx('.b0'),r=await cx('.b2');ok('no topo, barra em cima do menu, '+W,a.b<=m.y&&m.r<=r.x&&r.r<=W&&m.w>W*.6&&await cabe(),[a,m,r]);
- await p.evaluate(()=>scrollTo(0,400));await w(500);a=await cx('.b1');m=await cx('.b0');r=await cx('.b2');ok('rolado, tudo numa linha, '+W,m.r<=a.x&&a.r<=r.x&&Math.abs(a.b-r.b)<2&&m.w<60,[a,m,r]);
+ await p.evaluate(()=>scrollTo(0,400));await w(500);a=await cx('.b1');m=await cx('.b0');r=await cx('.b2');ok('texto da barra inteiro, '+W,await p.$eval('#vozB',e=>{const s=e.firstElementChild,r=s.getBoundingClientRect(),b=e.getBoundingClientRect();return s.scrollWidth<=s.clientWidth&&r.width>80&&r.right<=b.right&&r.left>=b.left&&/^Pergunte ou lance$/.test(s.innerText.trim())}));ok('rolado, tudo numa linha, '+W,m.r<=a.x&&a.r<=r.x&&Math.abs(a.b-r.b)<2&&m.w<60,[a,m,r]);
  await p.evaluate(()=>scrollTo(0,1e6));await w(300);ok('o fim não fica atrás do menu, '+W,await p.evaluate(()=>document.querySelector('#main .vw').getBoundingClientRect().bottom<=document.querySelector('.b1').getBoundingClientRect().top))}
 await tam(390,844);await p.evaluate(()=>scrollTo(0,0));await w(450);
 // Lançamentos
