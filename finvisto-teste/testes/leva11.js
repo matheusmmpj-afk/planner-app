@@ -11,10 +11,10 @@ try{const c=await b.newContext({viewport:{width:384,height:832},hasTouch:true,is
   await p.evaluate(()=>scrollTo(0,65));await w(200);ok('no meio da rolagem, nome e abas não se misturam',!(await op('.nmt')>.05&&await op('.pini .qab')>.05));
   await p.evaluate(()=>scrollTo(0,420));await w();ok('rolando, o nome aparece no topo',await op('.nmt')===1&&await p.$eval('.nmt',e=>{const r=e.getBoundingClientRect();return r.top>0&&r.bottom<80&&r.right<innerWidth-120}));
   await p.click('#vozB');await w();ok('a caixa abre sem sair da tela',await aberta()&&await tela()==='inicio');ok('o teclado já pode digitar',await p.evaluate(()=>document.activeElement.id==='cpT'));ok('enviar começa desligado',await p.$eval('#cpB',e=>e.disabled));
-const barra=()=>p.$eval('meta[name=theme-color]',e=>e.content),forte=await barra();ok('a barra do relógio acende junto',/^#2[0-9a-f]3[0-9a-f]1[0-9a-f]$/.test(forte),forte);
-  ok('a borda acende',await op('.brl i')>.8);await w(2700);ok('e assenta',Math.abs(await op('.brl i')-.42)<.02&&await barra()<forte);
+ok('brilho só nas laterais, barra do relógio intocada',await p.$eval('.brl',e=>getComputedStyle(e,'::before').content==='none')&&await p.$eval('meta[name=theme-color]',e=>e.content)==='#0a0a0c');
+  ok('a borda acende',await op('.brl i')>.8);await w(2700);ok('e assenta',Math.abs(await op('.brl i')-.42)<.02);
   const cx=()=>p.$eval('.cpx',e=>{const r=e.getBoundingClientRect();return[r.top,r.bottom]});const a=await cx();await p.evaluate(()=>document.querySelector('#cmp').style.setProperty('--tec','310px'));await w(400);const d=await cx();ok('sobe com o teclado',Math.abs(a[1]-d[1]-310)<2&&d[0]>60,[a,d].join());
-  await p.goBack();await w();ok('voltar fecha a caixa e fica na tela',!await aberta()&&await tela()==='inicio');ok('e a barra do relógio volta à cor de antes',await barra()==='#0a0a0c',await barra());await p.evaluate(()=>scrollTo(0,0));
+  await p.goBack();await w();ok('voltar fecha a caixa e fica na tela',!await aberta()&&await tela()==='inicio');await p.evaluate(()=>scrollTo(0,0));
   await p.click('#vozB');await w();await p.click('.cpf');await w();ok('o X fecha',!await aberta());
   await p.click('#vozB');await w();const n=await dados();await p.fill('#cpT','o que vence nos próximos 7 dias?');ok('com texto, enviar liga',!await p.$eval('#cpB',e=>e.disabled));await p.press('#cpT','Enter');await w(500);
   ok('enviar leva à conversa com a resposta',!await aberta()&&await tela()==='conversa'&&/vence/.test(await p.innerText('.cvm'))&&(await p.innerText('.cvm')).length>40);ok('pergunta não grava nada',await dados()===n);
