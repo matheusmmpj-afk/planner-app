@@ -44,7 +44,7 @@ W('index.html',f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>FinvistoTeste</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="{csp}">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">

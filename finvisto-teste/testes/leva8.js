@@ -1,0 +1,28 @@
+// Previsão. No teste, hoje é quinta, 24/12/2026. Salário 3.000 dia 5, aluguel 2.000 dia 10, IPVA 2.500 em 12/01; saldo hoje 1.000.
+(async()=>{const T=(id,date,val,cat,o={})=>({[id]:{id,type:'d',date,val,desc:id,cat,sub:'',acc:'a',paid:false,...o}}),R=(a,...k)=>({rep:'m',paid:undefined,ov:Object.fromEntries(k.map(x=>[x,'p']))});
+const S0={acc:{a:{id:'a',name:'Inter',ini:0}},card:{c:{id:'c',name:'Nubank 1234',close:28,due:15,limit:900000}},inv:{},bud:{},
+tx:{...T('Abertura','2026-12-01',100000,'outrasrec',{type:'r',paid:true}),...T('Salario','2027-01-05',300000,'salario',{type:'r',rep:'m',paid:undefined,ov:{}}),...T('Aluguel','2027-01-10',200000,'moradia',{rep:'m',paid:undefined,ov:{}}),...T('IPVA','2027-01-12',250000,'transporte'),...T('Loja','2026-12-20',10000,'extras',{card:'c',im:'2027-01',acc:undefined}),...T('Devendo','2026-12-20',7000,'outrasrec',{type:'r'})}};
+const{p,ok,fim}=await require('./base.js')(5153,S0,true),D=e=>p.evaluate(e=>__dentro(e),e),w=(n=180)=>p.waitForTimeout(n),t=async s=>(await p.innerText(s)).replace(/\s+/g,' ').replace(/−/g,'-');p.setDefaultTimeout(2500);
+await p.setViewportSize({width:390,height:844});await w();let x;
+// 24/12: 1.000; 05/01: 4.000; 10/01: 2.000; 12/01: -500; 15/01 fatura: -600; fev 400; mar 1.400
+ok('conta à mão do pior dia',await D('efPlanoMes(3).pior.c')===-60000&&await D('efPlanoMes(3).pior.d')==='2027-01-15',await D('JSON.stringify(efPlanoMes(3).pior)'));
+x=await t('#main');ok('quadro no Início',/Previsão para o fim de fevereiro R\$ 400,00 Faltam R\$ 600,00 em 15\/01/.test(x),x);ok('mini gráfico',!!await p.$('.pvm svg'));
+await p.evaluate(()=>document.querySelector('.w[data-v=prev]').click());await w();x=await t('#main');ok('abre com seis meses',await D('view')==='prev'&&/Saldo no fim de maio de 2027 R\$ 3\.400,00/.test(x),x);ok('avisa quando fica no vermelho',/vermelho em 12\/01\. No pior dia, 15\/01, faltam R\$ 600,00/.test(x),x);
+ok('seis meses na lista',await p.$$eval('.pvi',l=>l.length)===6);ok('recebimento atrasado à parte',/1 recebimento atrasado, de R\$ 70,00/.test(x),x);ok('sem dia a dia, avisa que é otimista',/otimista/.test(x));
+await p.click('[data-k="pv-2027-01"] summary');await w();x=await t('[data-k="pv-2027-01"]');ok('mês aberto fecha a conta',/Termina no vermelho/.test(x)&&/Começa com ?R\$ 1\.000,00/.test(x)&&/Entra ?\+ R\$ 3\.000,00/.test(x)&&/Contas e faturas ?- R\$ 4\.600,00/.test(x)&&/Termina com ?-? ?R?\$? ?.*600,00/.test(x)&&/IPVA/.test(x)&&/Nubank/.test(x),x);
+await p.click('.tri [data-v="3"]');await w();ok('três meses',await p.$$eval('.pvi',l=>l.length)===3);await p.click('.tri [data-v=a]');await w();ok('um ano',await p.$$eval('.pvi',l=>l.length)===12&&/novembro de 2027 R\$ 9\.400,00/.test(await t('#main')),await t('.gde'));
+{const b=await(await p.$('.pvg')).boundingBox();await p.mouse.move(b.x+.3,b.y+60);await w(80);ok('tocar no gráfico mostra o dia',/24 de dez R\$ 1\.000,00/.test(await t('.pvt')),await t('.pvt'))}
+// dia a dia
+await p.click('#main [data-a=ddm]');await w();await p.fill('#dlg #v','310,00');await p.click('#dlg .pri');await w(350);await p.click('.tri [data-v="3"]');await w();ok('dia a dia entra na conta',/R\$ 310,00 por mês/.test(await t('#main')));
+ok('cada mês fecha: começo + entra - sai - dia a dia',await D("(()=>{const P=efPlanoMes(3);let a=P.c0;return P.L.every((x,i)=>{const d=a+x.ent-x.sai-x.c;a=x.c;return i?Math.abs(d-31000)<=1:Math.abs(d-8000)<=1})})()"));
+await p.click('#main [data-a=xpvs]');await w(400);ok('testar mudança abre o E se',await D('view')==='eco'&&await p.$eval('[data-k=ec-se]',e=>e.open));ok('Planejamento leva à Previsão',!!await p.$('#main [data-v=prev]'));
+await D("(view='avisos',render(),0)");await w();x=await t('#main');ok('Avisos mostra a falta em 30 dias',/O saldo pode não dar Faltam R\$ \d+,\d\d No dia \d\d\/01, pela previsão/.test(x),x);
+ok('conversa responde',/No pior dia, 04\/02, faltam/.test(await D("cvResposta('vai faltar dinheiro?').h"))&&/Fim de dezembro/.test(await D("cvResposta('como ficam os proximos meses').h")),await D("cvResposta('vai faltar dinheiro?').h+cvResposta('como ficam os proximos meses').h"));
+await D("(S.tx=Object.fromEntries(Object.entries(S.tx).filter(([k])=>k!=='IPVA')),view='prev',render(),0)");await w();x=await t('#main');ok('sem aperto fica verde e mostra a folga',/Não falta em nenhum dia/.test(x)&&/a mais por semana/.test(x)&&!/Como cobrir/.test(x),x);await D("(view='avisos',render(),0)");await w();ok('e o aviso some',!/O saldo pode não dar/.test(await t('#main')));
+await D("(view='perfil',render(),0)");ok('Perfil leva à Previsão',!!await p.$('#main [data-v=prev]'));
+// larguras, escondido e vazio
+const cabe=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),todas=async n=>{const r=[];for(const e of['3','6','a']){await D(`(pvN='${e}',view='prev',render(),document.querySelectorAll('.pvi').forEach(d=>d.open=true),0)`);await w(70);if(!await cabe()||/NaN|undefined|Infinity|\[object/.test(await p.innerHTML('#main')))r.push(e)}ok(n,!r.length,r)};
+await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await w(300);for(const W of[320,820,1440,390]){await p.setViewportSize({width:W,height:800});await w(250);await todas('cabe em '+W)}
+await D("(hidden=true,render(),0)");await w();ok('valores escondidos',!/\d,\d\d/.test(await t('#main'))&&!await p.$('.pvg'));await D("(hidden=false,0)");
+await D("(S.tx={},S.card={},S.bud={},0)");await todas('só a conta');await D("(S.acc={},0)");await todas('tudo vazio');ok('pede a conta',/Cadastrar conta/.test(await t('#main')));
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('ERRO',e.message);process.exit(1)});

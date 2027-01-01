@@ -1040,6 +1040,21 @@ body:has(.v-conversa) .hd{background:linear-gradient(var(--bg) 55%,#0000)}
 .ctx0 .ctb{width:52px;height:52px}.smt{display:grid;gap:8px}.smt small{color:var(--mut);font-size:14px}.smt small:not(:last-child){margin-bottom:12px}.smt .bar{height:9px}.smt .wf{display:flex;justify-content:space-between;gap:10px}.smt .wf strong{font-weight:540}.bd.ok{color:var(--grn)}.bd.ok span{color:var(--ink)}
 @media(min-width:761px){.v-semana{max-width:760px;margin-inline:auto}}
 .v-semana .bd,.v-edu .bd{margin-inline:0;border-radius:18px;padding:10px 16px}
+/* ==================== leva 8: Previsão ==================== */
+.pvg{position:relative;margin:8px 8px 32px;touch-action:pan-y;cursor:crosshair}.pvg svg{display:block;width:100%;height:190px;overflow:visible}.pvg path,.pvm path{fill:none;vector-effect:non-scaling-stroke;stroke-width:2.500;stroke-linejoin:round;stroke-linecap:round}.pvg .pz,.pvm .pz{stroke:var(--fline);stroke-width:1;stroke-dasharray:2 5;opacity:.7}
+.pvg>i{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--focus);border:3px solid var(--bg);translate:-50% -50%;box-sizing:content-box}.pvg>i.neg{background:var(--red)}
+.pvg>div{position:absolute;inset:auto 0 -26px;height:18px}.pvg>div small{position:absolute;font-size:12px;font-weight:570;color:var(--mut);white-space:nowrap}
+.pvg.tq::before{content:"";position:absolute;left:var(--px);top:0;bottom:0;width:1px;background:var(--fline)}.pvg.tq::after{content:"";position:absolute;left:var(--px);top:var(--py);width:10px;height:10px;border-radius:50%;background:var(--ink);translate:-50% -50%}
+.pvt{position:absolute;bottom:calc(100% + 2px);translate:-50% 0;background:var(--soft);border-radius:14px;padding:6px 13px;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}.pvt small{display:block;color:var(--mut);font-size:12.500px}.pvt b{font-weight:600;font-size:15px}.pvt b.red,.pvi summary b.red,.pvi .cvl .red{color:var(--red)}
+.pvm{margin-top:14px}.pvm svg{display:block;width:100%;height:64px;overflow:visible}
+.pvi h3{margin:18px 0 4px;font-size:14.500px;color:var(--mut);font-weight:540}.pvi summary small .red{color:var(--red)}.attp{display:grid;gap:8px;padding:0 2px}.attp p{color:var(--mut)}.attp .btn{justify-self:start;margin-top:4px}
+.v-prev .bd{margin-inline:0;border-radius:18px;padding:10px 16px}
+@media(min-width:761px){.v-prev{max-width:760px;margin-inline:auto}}
+.bd.ok{background:color-mix(in srgb,var(--grn) 13%,var(--card))}.v-prev .cvl>p:first-child,.pvi .cvl>p:first-child{border-top:0}
+/* a página passa por trás da barra do Android, com um véu para os botões continuarem legíveis */
+@media(max-width:760px){body::before{content:"";position:fixed;inset:auto 0 0;height:var(--sab);background:#0000006b;z-index:24;pointer-events:none}:root[data-theme=light] body::before{background:#f4f4f699}}
+@media(max-width:760px){:root{--sat:env(safe-area-inset-top,0px)}.hd,.pini .hd,.pnv .hd{height:calc(72px + var(--sat));padding-top:var(--sat)}#dlg:has(#mop),dialog.tl{padding-top:calc(22px + var(--sat))}.pini .pg::before{height:calc(352px + var(--sat))}}
+.pvg{margin-top:44px}
 @font-face{font-family:'Geist';src:url(geist.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 .fora body>:not(#entra,#abre){visibility:hidden}
 #entra{position:fixed;inset:0;z-index:90;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:24px 18px}
