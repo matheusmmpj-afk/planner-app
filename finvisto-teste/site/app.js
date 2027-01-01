@@ -3155,7 +3155,11 @@ function cvManda(f){
   const l=x.perg?[]:contasDe(x,f);CV.push(!x.perg&&(x.val||l.length)?{x:txDaFrase({...x,val:x.val||0}),p:x,l,f}:{q:f});cvFim()}
 /* a barra do pé vira uma caixa de texto sobre a própria tela, com a borda da tela acesa */
 function cpAbre(){const c=$('cmp');c.innerHTML=`<div class="brl" aria-hidden="true"><i></i></div><div class="cpx"><label><span class="sr">Pergunte ou lance um gasto</span><textarea id="cpT" rows="2" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Pergunte ou lance um gasto"></textarea></label>${btn('xcpx',ic('x'),'ib cpf','aria-label="Fechar"')}<div>${btn('impf',ic('scan'),'ib','aria-label="Importar fatura" title="Importar fatura"')}${btn('xcpm',ic('mic'),'ib','aria-label="Falar" title="Falar"')}${btn('xcpc',ic('chat'),'ib','aria-label="Abrir a conversa" title="Abrir a conversa"')}${btn('xcps',ic('envia'),'ib cpg','id="cpB" aria-label="Enviar" disabled')}</div></div>`;
-  c.showModal();cpSobe();$('cpT').focus()}
+  c.showModal();cpCor();cpSobe();$('cpT').focus()}
+// a página não desenha atrás da barra do relógio, mas escolhe a cor dela: acompanha o brilho, no mesmo tom do topo da página
+function cpCor(){const m=document.querySelector('meta[name=theme-color]');if(!m)return;const c=$('cmp'),era=m.content,l=root.dataset.theme==='light',B=l?[171,171,172]:[7,7,8],V=l?[111,191,0]:[169,240,74],k=l?.3:.2;
+  const t=()=>{const o=+getComputedStyle(c.querySelector('.brl i')).opacity*k;m.content='#'+B.map((b,i)=>Math.round(b+(V[i]-b)*o).toString(16).padStart(2,'0')).join('')};
+  t();const r=setInterval(t,70),p=setTimeout(()=>{t();clearInterval(r)},2900);c.addEventListener('close',()=>{clearInterval(r);clearTimeout(p);m.content=era},{once:true})}
 const cpManda=()=>{const t=$('cpT').value.replace(/\s+/g,' ').trim();if(!t)return;$('cmp').close();abreTela('conversa');cvManda(t)};
 // o teclado do celular cobre o pé da página: a caixa sobe o tanto que ele ocupa
 const cpSobe=()=>{const v=window.visualViewport;if(v&&$('cmp').open)$('cmp').style.setProperty('--tec',Math.max(0,innerHeight-v.height-v.offsetTop)+'px')};
