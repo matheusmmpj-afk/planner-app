@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=16,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=17,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -58,7 +58,7 @@ if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove
 const cor=()=>{if($('abre'))return;document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='light'?'#f4f4f6':'#0a0a0c'};
 new MutationObserver(cor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 // abertura: fica até os dados aparecerem
-{const a=$('abre');if(document.documentElement.classList.contains('re'))a?.remove();else if(a){let foi=false;const sai=()=>{if(foi)return;foi=true;ob.disconnect();a.classList.add('vai');setTimeout(()=>{a.remove();cor()},260)},olha=()=>{if($('msg')?.hidden)setTimeout(sai,Math.max(0,1180-performance.now()))},ob=new MutationObserver(olha);
+{const a=$('abre');if(document.documentElement.classList.contains('re'))a?.remove();else if(a){let foi=false;const sai=()=>{if(foi)return;foi=true;ob.disconnect();a.classList.add('vai');setTimeout(()=>{a.remove();cor()},260)},olha=()=>{if($('msg')?.hidden)setTimeout(sai,Math.max(0,(matchMedia('(display-mode:standalone)').matches?1600:1180)-performance.now()))},ob=new MutationObserver(olha);
   if($('msg'))ob.observe($('msg'),{attributes:true,attributeFilter:['hidden']});setTimeout(sai,6000);queueMicrotask(olha)}cor()}
 // versão nova: baixa por trás e só troca quando a pessoa toca em Atualizar
 if('serviceWorker'in navigator){let pediu=false,visto=0;const sw=navigator.serviceWorker;

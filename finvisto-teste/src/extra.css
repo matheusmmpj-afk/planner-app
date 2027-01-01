@@ -34,11 +34,12 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 #abre{position:fixed;inset:0;z-index:100;background:#0a0a0c;color:#fff;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .25s;animation:abSome .25s 6s forwards}
 #abre svg{width:176px;color:#c9ec3c}#abre path{stroke-dasharray:100 200;animation:abAssina .85s cubic-bezier(.45,.1,.3,1) backwards}
 #abre b{font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
-@keyframes abAssina{from{stroke-dashoffset:101;opacity:0}8%{opacity:1}}
+/* instalado, o Android mostra o ícone antes e o apaga por cima da página: a assinatura e o nome esperam ele sumir */
+@media(display-mode:standalone){#abre path{animation-delay:.4s}#abre b{animation:abNome .3s .4s backwards}}@keyframes abNome{from{opacity:0}}@keyframes abAssina{from{stroke-dashoffset:101;opacity:0}8%{opacity:1}}
 #abre.vai{opacity:0;pointer-events:none}
 
 @keyframes abSome{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre path{animation:none}}
+@media(prefers-reduced-motion:reduce){#abre{transition:none}#abre path,#abre b{animation:none}}
 a.btn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .entn{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entn label{min-width:0}
 /* ao recarregar: sem logo, e o "Carregando" só aparece se demorar */
