@@ -28,4 +28,12 @@ jobs:
           CRIA: '1'
           TOKEN: ${{ steps.google.outputs.access_token }}
       - name: Confere no ar
-        run: for f in index.html local.js app.css ocr/worker.min.js; do curl -sf --retry 5 --retry-all-errors "https://finvistoteste.web.app/$f?x=$GITHUB_SHA" | cmp - finvisto-teste/site/$f && echo "igual $f" || exit 1; done
+        # o Hosting leva alguns segundos para trocar os arquivos em todo lugar
+        run: |
+          for f in index.html local.js app.css app.js ocr/worker.min.js; do
+            for i in $(seq 18); do
+              curl -sf "https://finvistoteste.web.app/$f?x=$GITHUB_SHA-$i" -o /tmp/no-ar && cmp -s /tmp/no-ar "finvisto-teste/site/$f" && { echo "igual $f"; continue 2; }
+              sleep 5
+            done
+            echo "diferente $f"; exit 1
+          done
