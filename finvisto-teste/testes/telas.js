@@ -14,8 +14,8 @@ x=await q('limite');ok('limite usado',await D("document.querySelector('[data-w=l
 ok('parcelamentos e assinaturas',/Parcelamentos 1/.test(await q('parc'))&&/R\$ 40,00 1 assinatura/.test(await q('assin')),await q('assin'));
 ok('Investimentos começa desligado',!await p.$('[data-w=inv]'));
 // editar quadros
-await p.click('[data-a=wedit]');await w();await p.click('[data-a=xwt][data-id=inv]');await p.click('[data-a=xwt][data-id=parc]');await p.click('.wed [data-id=saldo][data-v="-1"]');await w();await p.keyboard.press('Escape');await w();
-ok('liga, desliga e reordena',!!await p.$('[data-w=inv]')&&!await p.$('[data-w=parc]')&&await p.$eval('.wc',e=>e.dataset.w)==='saldo');ok('meio quadro sem par ocupa a linha',await p.$eval('[data-w=atual]',e=>e.classList.contains('so')));
+await p.click('[data-a=wedit]');await w();await p.click('[data-a=xwa][data-id=inv][data-v=g]');await w();await p.click('[data-w=parc]',{button:'right'});await w();await p.click('#wmn [data-a=wmr]');await w();await D("(modoW(true),0)");await p.click('[data-w=saldo] .wo');await p.click('#wmn [data-a=wmv][data-v="-1"]');await w();await D("(modoW(false),0)");
+ok('liga, desliga e reordena',!!await p.$('[data-w=inv]')&&!await p.$('[data-w=parc]')&&await p.$eval('.wc',e=>e.dataset.w)==='saldo');ok('meio widget sem par fica com meia linha',await p.$eval('[data-w=atual]',e=>e.offsetWidth<e.parentElement.offsetWidth*.6));
 await p.reload();await p.waitForFunction(()=>document.querySelector('#msg').hidden);await w();ok('lembra os quadros',await p.$eval('.wc',e=>e.dataset.w)==='saldo'&&!!await p.$('[data-w=inv]'));
 // menu encolhe ao rolar
 const cx=s=>p.$eval(s,e=>{const r=e.getBoundingClientRect();return{x:r.left,y:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}});

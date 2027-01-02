@@ -2576,7 +2576,8 @@ const fica=()=>{if($('sai').hidden)return;$('sai').hidden=true;trilha()};
 addEventListener('popstate',e=>{
   const de=nivel;nivel=e.state?.n||0;if(volto){volto=false;return trilha()}if(!loaded)return;
   // navegadores antigos não fecham a janela no voltar: fecha aqui e continua na mesma tela
-  const j=['cmp','smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
+  const j=['wmn','cmp','smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
+  if(wEd){modoW(false);return sobe(de)}
   if(pop){pop=false;return render()}if(view!=='inicio')return voltaTela()
   if(!nivel){$('saip').textContent='Se tocar em voltar de novo, o app fecha.';$('sai').hidden=false;$('sai').querySelector('.pri').focus({preventScroll:true})}});
 $('sai').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;
@@ -2796,7 +2797,7 @@ const TIT={fatura:'Fatura',perfil:'Perfil',cats:'Gastos por categoria',gastos:'G
 function shell(){
   marcaPilha();const c=recolhido(),b=document.body.classList,ini=view==='inicio',casaT=ini||view==='invest',n=NAV.find(x=>x[0]===atual()),barra=['inicio','agentes','lanc','cartoes','fatura','invest'].includes(view)&&!(calOn&&view==='cartoes');
   const t=view==='importar'?imp?.fat?'Importar fatura':'Importar arquivo':TIT[view]||n?.[1]||'';
-  b.toggle('col',c);b.toggle('pini',ini);b.toggle('cbar',barra);b.toggle('semt',SEMT.includes(view));b.toggle('vlan',view==='lanc');
+  b.toggle('col',c);b.toggle('pini',ini);if(!ini)wEd=false;b.toggle('wed1',wEd);b.toggle('cbar',barra);b.toggle('semt',SEMT.includes(view));b.toggle('vlan',view==='lanc');
   $('side').innerHTML=`<div class="in">${logo()}${navs()}</div>${btn('col',`<i>${ic('l')}</i>`,'edge',`aria-label="${c?'Expandir':'Recolher'} menu"`)}`;
   $('hd').innerHTML=`${casaT?btn('view',rosto()+(loaded&&avisosN()?'<i class="pto"></i>':''),'ib av',`data-v="perfil" aria-label="Seu perfil${loaded&&avisosN()?', com avisos':''}"`):view==='lanc'?'':btn('voltar',ic(view==='conversa'?'x':'back'),'ib',`id="volt" aria-label="${view==='conversa'?'Fechar':'Voltar'}"`)}<div><h1 id="ttl">${t}</h1>${ini&&window.meuNome?.()?.trim()?`<span class="nmt" aria-hidden="true">${esc(window.meuNome().trim())}</span>`:''}</div>${btn('hide',ic(hidden?'eyeo':'eye'),'ib',`id="hide" aria-pressed="${hidden}" aria-label="Esconder valores"`)}${view==='detalhe'&&detO()?btn('edit','Editar','ib mesb',dat(detO())):view==='conversa'?btn('xhis',ic('hist'),'ib','aria-haspopup="dialog" aria-label="Conversas anteriores" title="Conversas anteriores"'):''}${casaT&&loaded&&topoB().length?btn('xbks',`<span class="pilh">${topoB().map(x=>inic(x.close?cardName(x):accName(x),bankC(x),1)).join('')}</span>`+ic('d'),'ib cts','aria-haspopup="dialog" aria-label="Suas contas e cartões"'):''}${['cartoes','assin'].includes(view)&&loaded?`<div class="lcal" role="group" aria-label="Ver como">${btn('xcal',ic('list'),'',`data-v="" aria-label="Lista" aria-pressed="${!calOn}"`)}${btn('xcal',ic('cal'),'',`data-v="1" aria-label="Calendário" aria-pressed="${calOn}"`)}</div>`:''}${view==='cats'?btn('lmes',isY()?ym.slice(0,4):cap1(monthYear(ym)).replace(' de ',' '),'ib mesb',`aria-label="Mudar o período: ${isY()?'ano de '+ym.slice(0,4):mY(ym)}"`):''}${view==='lanc'?btn('lmes',(fil.p!=='m'?RNG[fil.p][0]:isY()?ym.slice(0,4):cap1(mShort(ym))+' '+ym.slice(0,4))+ic('abaixo'),'ib mesb',`aria-label="Mudar o período: ${fil.p!=='m'?RNG[fil.p][0]:isY()?'ano de '+ym.slice(0,4):mY(ym)}"`):''}${btn('theme',ic(escuro()?'sun':'moon'),'ib dsk',`id="tema" aria-label="Usar tema ${escuro()?'claro':'escuro'}"`)}${view==='lanc'?btn('new',ic('plus'),'ib on',`id="add" aria-label="Novo lançamento" title="Novo lançamento" ${loaded?'':'hidden'}`):''}`;
   const fx=['lanc','agentes'].includes(view)?view:'inicio',m=(v,i,t)=>btn('view',ic(i),v===fx?'fixo':'',`data-v="${v}" ${v==='lanc'?'data-f="tudo"':''} aria-label="${t}" title="${t}" ${view===v||v==='inicio'&&view==='invest'?'aria-current="page"':''}`);
@@ -2849,22 +2850,118 @@ assin:['Assinaturas',1,1,()=>{const L=asL();return wa('assin',`<span class="wtp"
 inv:['Investimentos',0,0,()=>{const l=iok()?invs():[],T=sum(l,x=>x.val||0);return wa('invest',wt('Investimentos',1)+`<b class="wv">${fmt(T)}</b>${T>0?partes(l.map(x=>[x.val||0,`var(--c${corDe(x)})`])):''}${l.slice(0,3).map(x=>`<span class="wl">${inic(x.name,corDe(x))}<span class="x"><strong>${esc(x.name)}</strong></span><span class="wr"><strong>${fmt(x.val||0)}</strong></span></span>`).join('')||'<span class="wv0">Nenhum investimento anotado.</span>'}`)}]};
 const wt=(t,r)=>`<span class="wt">${t}${r?ic('r'):''}</span>`,wa=(v,h,d='')=>btn('view',h,'w',`data-v="${v}" ${d}`);
 const partes=l=>{const T=sum(l,x=>x[0]);return`<span class="parts" aria-hidden="true">${T>0?l.filter(x=>x[0]>0).map(([v,c])=>`<i style="--c:${c};--w:${v/T*100}%"></i>`).join(''):''}</span>`};
-let wid={o:[],x:{}};try{const w=JSON.parse(localStorage.getItem('quadros'));if(Array.isArray(w?.o)&&w.x)wid=w}catch{}
+let wid={o:[],x:{},s:{},h:{}};try{const w=JSON.parse(localStorage.getItem('quadros')),ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};if(Array.isArray(w?.o)&&w.x)wid={o:w.o,x:ob(w.x),s:ob(w.s),h:ob(w.h)}}catch{}
 const widL=()=>{const k=Object.keys(WID),o=wid.o.filter((x,i,a)=>k.includes(x)&&a.indexOf(x)===i);k.forEach((x,i)=>{if(!o.includes(x))o.splice(wid.o.length?x==='agentes'&&o.includes('saldo')?o.indexOf('saldo')+1:o.length:i,0,x)});return o},widOn=k=>wid.x[k]??!!WID[k][2];
-function widsIni(){
-  const L=widL().filter(widOn).map(k=>[k,WID[k][1],WID[k][3]()]).filter(x=>x[2]);
-  // meio quadro sem par ocupa a linha inteira
-  let par=0;const H=L.map(([k,m,h],i)=>{let c='';if(m){if(par)par=0;else if(L[i+1]?.[1])par=1;else c=' so'}return`<div class="wc${m?' m':''}${c}" data-w="${k}">${h}</div>`});
-  return`<div class="wids">${H.join('')}</div>`}
-function editaWid(foco){
-  const o=widL(),L=o.filter(widOn),F=o.filter(k=>!widOn(k)),y=$('mais').open?$('mais').scrollTop:0,b=$('wq')?.value||'',ach=k=>!b||plainTxt(WID[k][0]).includes(plainTxt(b))?'':'hidden';
-  janela('Quadros do Início',`<label class="bsc">${ic('find')}<span class="sr">Buscar quadro</span><input id="wq" type="search" autocomplete="off" placeholder="Buscar quadro" value="${esc(b)}"></label>
-  <h3 class="pft">Para adicionar</h3>${F.length?`<div class="wed">${F.map(k=>`<div data-n="${k}" ${ach(k)}><strong>${WID[k][0]}</strong>${btn('xwt',ic('mais0'),'ib on',`data-id="${k}" aria-label="Adicionar ${WID[k][0]}"`)}</div>`).join('')}</div>`:`<div class="wtd">${ic('okc')}<p>Todos os quadros já estão no Início.</p></div>`}
-  <h3 class="pft">No seu Início, nesta ordem</h3><div class="wed">${L.map((k,i)=>`<div data-n="${k}" ${ach(k)}><strong>${WID[k][0]}</strong>${btn('widm',ic('up2'),'ib',`data-id="${k}" data-v="-1" aria-label="Subir ${WID[k][0]}" ${i?'':'disabled'}`)}${btn('widm',ic('d'),'ib',`data-id="${k}" data-v="1" aria-label="Descer ${WID[k][0]}" ${i<L.length-1?'':'disabled'}`)}${btn('xwt',ic('x'),'ib',`data-id="${k}" aria-label="Tirar ${WID[k][0]}"`)}</div>`).join('')}</div><p class="cap">Fica guardado neste aparelho.</p>`);
-  $('mais').className='tl';$('mais').scrollTop=y;if(foco)document.querySelector(foco)?.focus({preventScroll:true})}
-const salvaWid=w=>{wid=w;guarda('quadros',JSON.stringify(wid));if(view==='inicio')render()};
-P.up2='<path d="m6 15 6-6 6 6"/>';
-V.inicio=()=>{const novo=!Object.keys(S.tx).length;return abasIni()+sauda()+vozFeito()+(novo?steps(live('acc'),live('card')):'')+widsIni()+`<div class="wmais">${btn('wedit',ic('plus')+'Editar quadros','btn')}</div>`};
+/* cada widget tem um desenho por tamanho: p é meia largura (2x2), m é a linha inteira (2x4), g é a linha inteira e alto (4x4).
+   Os que já existiam vêm de WID; aqui entram os outros tamanhos. */
+const wMeio=(v,topo,t,n,pe='',d='')=>wa(v,`<span class="wtp">${topo}${ic('r')}</span><small class="desce">${t}</small><b class="wn">${n}</b>${pe?`<small>${pe}</small>`:''}`,d);
+const wLin=(av,t,s,v,p='',c='')=>`<span class="wl">${av}<span class="x"><strong>${t}</strong>${s?`<small>${s}</small>`:''}</span><span class="wr"><strong class="${c}">${v}</strong>${p?`<small>${p}</small>`:''}</span></span>`;
+const wPilha=(l,n)=>`<span class="pilh">${l.slice(0,n).join('')}${l.length>n?`<span class="bco mais">+${l.length-n}</span>`:''}</span>`;
+const wIc=(i,c)=>`<span class="sb0" style="--c:var(--${c})">${ic(i)}</span>`;
+const wVence=()=>{const td=today(),ate=addD(td,7);return pend(ymOf(ate)).filter(o=>o.type==='d'&&o.val>0&&o.date<=ate)};
+const wQuando=d=>{const n=days(today(),d);return n<0?'Atrasada':n===0?'Hoje':n===1?'Amanhã':'Em '+pl(n,'dia','dias')};
+const wAs=()=>{const L=asL(),c=L.map(x=>x.o.date).filter(d=>d>=today()).sort()[0];return{L,T:fmt(sum(L,x=>x.mes)),px:!L.length?'Nenhuma assinatura':c?'Próxima '+wQuando(c).toLowerCase():pl(L.length,'assinatura','assinaturas'),av:L.map(x=>inic(x.o.desc,hue(x.r)))}};
+const wCat=()=>{const l=byCat(gasCat([ymOf(today())])),T=sum(l,x=>x[1]);return{l,T,b:partes(l.map(([k,v])=>[v,k?`var(--c${corOf(k)})`:'var(--fline)'])),n:k=>esc(allCats()[k]?.name||'Sem categoria'),p:k=>`<i class="wpt" style="--c:${k?`var(--c${corOf(k)})`:'var(--fline)'}"></i>`}};
+const wInv=()=>{const l=iok()?invs():[];return{l,T:sum(l,x=>x.val||0)}};
+const WTM={
+faturas:{d:'m',p(){const C=live('card');if(!C.length)return WID.faturas[3]();return wMeio('cartoes',wPilha(C.map(c=>inic(cardName(c),bankC(c),1)),3),'Total em faturas',fmt(sum(C,c=>fatV(c).v)),pl(C.length,'cartão','cartões'),'data-t="f"')},
+  g(){const C=live('card');if(!C.length)return WID.faturas[3]();const F=C.map(c=>[c,fatV(c)]).sort((a,b)=>a[1].d<b[1].d?-1:1);return wa('cartoes',wt('Total em faturas',1)+`<b class="wv">${fmt(sum(F,x=>x[1].v))}</b>${F.slice(0,5).map(([c,f])=>wLin(inic(cardName(c),bankC(c),1),esc(cardName(c)),`${f.d<today()&&f.v>0?'Venceu':'Vence'} ${dLonga(f.d)}`,fmt(f.v))).join('')}`,'data-t="f"')}},
+saldo:{d:'g',p(){const L=live('acc');return wMeio('contas',wPilha(L.map(a=>inic(accName(a),bankC(a),1)),3)||'<span></span>','Saldo em contas',fmt(sum(L,bal)),pl(L.length,'conta','contas'))},
+  m(){const L=live('acc'),T=sum(L,bal);return wa('contas',wt('Saldo em contas',1)+`<b class="wv ${T<0&&!hidden?'red':''}">${fmt(T)}</b>${partes(L.map(a=>[Math.max(0,bal(a)),corB(a)]))}<small>${pl(L.length,'conta','contas')}</small>`)}},
+agentes:{d:'m',p(){if(!Object.keys(S.tx).length)return'';const T=agL().filter(x=>x.on),x=agRec()[0],ct=s=>s.length>46?s.slice(0,44).trim()+'…':s;if(!x)return btn('view',`<span class="wtp"><span class="pilh">${T.length?agAv(T[0].A.id):agIc()}</span>${ic('r')}</span><small class="desce">Agentes</small><span class="agt">${T.length?'Está tudo calmo':'Monte o seu time'}</span>`,'w wag','data-v="agentes"');
+  return btn('xag',`<span class="wtp"><span>${agAv(x.A.id)}</span>${x.novo?'<i class="agn"></i><span class="sr">Não lido</span>':ic('r')}</span><small class="desce">${x.A.n}</small><span class="agt">${esc(ct(agTx(x.r.t)))}</span>`,'w wag',`data-v="${x.A.id}"`)},
+  g(){if(!Object.keys(S.tx).length)return'';const R=agRec().slice(0,4);if(R.length<2)return WID.agentes[3]();return`<div class="w">${btn('view',wt('Recados dos agentes',1),'wtb','data-v="agentes"')}<div class="wags">${R.map(x=>btn('xag',`${agAv(x.A.id)}<span class="x"><strong>${x.A.n}</strong><small>${x.r.t}</small></span>${x.novo?'<i class="agn"></i><span class="sr">Não lido</span>':''}`,'',`data-v="${x.A.id}"`)).join('')}</div></div>`}},
+vence:{d:'g',p(){const L=wVence(),a=L.filter(o=>o.date<today()).length;return wMeio('lanc',wIc('cal',a?'red':'ora'),'Vencem em 7 dias',fmt(sum(L,o=>o.val)),a?`<span class="red">${pl(a,'atrasada','atrasadas')}</span>`:L.length?pl(L.length,'conta','contas'):'Nada a vencer','data-f="p"')},
+  m(){const L=wVence(),o=L[0];return`<div class="w">${btn('view',wt('Vencem em 7 dias',1),'wtb','data-v="lanc" data-f="p"')}<b class="wv">${fmt(sum(L,o=>o.val))}</b>${o?linhaT(o,`<span class="${o.date<today()?'red':''}">${wQuando(o.date)}</span> • ${dm(o.date)}`):'<small>Nada vence nos próximos 7 dias.</small>'}</div>`}},
+fluxo:{d:'g',p(){const x=fxMes();return wMeio('fluxo',wIc('troca',x.T<0?'red':'grn'),x.T<0?'Falta no mês':'Sobra no mês',fmt(Math.abs(x.T)),'Prevista')},
+  m(){const x=fxMes();return wa('fluxo',wt('Fluxo de caixa • '+mLow(today()),1)+`<b class="wv ${x.T<0&&!hidden?'red':''}">${fmt(Math.abs(x.T))}</b><small>${x.T<0?'Falta prevista no mês':'Sobra prevista no mês'}</small><span class="wduo"><span><small>Entradas</small><strong class="grn">${fmt(x.rp+x.rf)}</strong></span><span><small>Saídas</small><strong>${fmt(x.dp+x.df)}</strong></span></span>`)}},
+semana:{d:'m',p(){if(!efLigado())return'';const x=efSem(),f=x.resta<0;if(!x.lim)return'';return btn('edt',`<span class="wtp">${wIc('dial',f?'red':'grn')}${ic('r')}</span><small class="desce">${f?'Acima do limite':'Até domingo'}</small><b class="wn">${fmt(Math.abs(x.resta))}</b>${bar(x.g,x.lim,`var(--${efCor(x)})`)}`,'w','data-v="lim"')},
+  g(){if(!efLigado())return'';const x=efSem(),f=x.resta<0,C=wCat();if(!x.lim)return'';return btn('edt',wt('Limite da semana',1)+`<b class="wv ${f&&!hidden?'red':''}">${fmt(Math.abs(x.resta))}</b><small>${f?'acima do limite':'para gastar até domingo'}</small>${bar(x.g,x.lim,`var(--${efCor(x)})`)}<span class="w2"><small>Gasto: ${fmt(x.g)}</small><small>Limite: ${fmt(x.lim)}</small></span>${byCat(x.G).slice(0,4).map(([k,v])=>wLin(C.p(k),C.n(k),'',fmt(v))).join('')||'<span class="wv0">Nenhum gasto nesta semana.</span>'}`,'w','data-v="lim"')}},
+prev:{d:'g',p(){const P=efPlanoMes(3);if(!P||!Object.keys(S.tx).length)return'';const f=P.L.at(-1),n=P.pior.c<0;return wMeio('prev',wIc('clock',n?'red':'grn'),'Fim de '+mLow(f.m),fmt(f.c),n?`<span class="red">Falta em ${dm(P.pior.d)}</span>`:'Sem faltar')},
+  m(){const P=efPlanoMes(3);if(!P||!Object.keys(S.tx).length)return'';const n=P.pior.c<0;return wa('prev',wt('Previsão do saldo',1)+`<span class="wduo">${[P.L[0],P.L.at(-1)].map(x=>`<span><small>Fim de ${mLow(x.m)}</small><strong class="${x.c<0&&!hidden?'red':''}">${fmt(x.c)}</strong></span>`).join('')}</span><small class="${n&&!hidden?'red':''}">${n?`Faltam ${fmt(-P.pior.c)} em ${dm(P.pior.d)}`:'Sem faltar em nenhum dia'}</small>`)}},
+resumo:{d:'m',p(){const x=semDados(segDe(today()));return wMeio('semana',wIc('cal','ora'),'A pagar na semana',fmt(x.fp),'Até domingo')},
+  g(){const x=semDados(segDe(today()));return wa('semana',wt('Resumo da semana',1)+`<b class="wv">${fmt(x.fp)}</b><small>${x.D.length?'para pagar até domingo':'Nada a pagar até domingo'}</small>${x.D.slice(0,4).map(o=>wLin(sbo(o),ttl(o),wQuando(o.date),fmt(o.val))).join('')}<span class="w2"><small>A receber: ${fmt(x.fr)}</small><small>Já pago: ${fmt(x.jp)}</small></span>`)}},
+limite:{d:'m',p(){const L=live('card').filter(c=>c.limit),T=sum(L,c=>c.limit),U=sum(L,usedOf);if(!T)return'';return wa('cartoes',`<span class="wtp">${wIc('dial',U>T?'red':'ora')}${ic('r')}</span><small class="desce">Limite usado</small><b class="wn">${hidden?'••':Math.round(U/T*100)}%</b>${bar(U,T,`var(--${U>T?'red':'ora'})`)}`,'data-t="l"')},
+  g(){const L=live('card').filter(c=>c.limit),T=sum(L,c=>c.limit),U=sum(L,usedOf);if(!T)return'';return wa('cartoes',wt('Limite usado',1)+`<b class="wv">${fmt(U)}</b><small>de ${fmt(T)}</small>${L.slice(0,4).map(c=>{const u=usedOf(c);return wLin(inic(cardName(c),bankC(c),1),esc(cardName(c)),'Disponível: '+fmt(c.limit-u),hidden?'••%':Math.round(u/c.limit*100)+'%','',u>c.limit?'red':'')+bar(u,c.limit,`var(--${u>c.limit?'red':'ora'})`)}).join('')}`,'data-t="l"')}},
+parc:{d:'p',m(){const I=installments();return wa('cartoes',wt('Parcelamentos',1)+`<b class="wv">${fmt(I.total)}</b><small>${I.list.length?`Falta pagar em ${pl(I.list.length,'compra','compras')}`:'Nenhuma compra parcelada'}</small>${I.list.length?`<small>${fmt(I.months[0][1])} neste mês</small>`:''}`,'data-t="p"')},
+  g(){const I=installments();return wa('cartoes',wt('Parcelamentos',1)+`<b class="wv">${fmt(I.total)}</b><small>${I.list.length?'Falta pagar':'Nenhuma compra parcelada'}</small>${I.list.slice(0,4).map(x=>wLin(inic(x.t.desc,hue(x.t.id)),esc(x.t.desc),`${pl(x.n,'parcela','parcelas')} até ${mShort(x.end)} ${x.end.slice(0,4)}`,fmt(x.left))).join('')}`,'data-t="p"')}},
+atual:{d:'p',m(){const c=live('card')[0];if(!c)return'';const{m,v,d,dv}=fatV(c);return`<button type="button" class="w" data-a="fat" data-c="${esc(c.id)}" data-m="${m}">${wt(`Fatura ${dv?'fechada':'atual'} • ${esc(cardName(c))}`,1)}<b class="wv">${fmt(v)}</b><small>${d<today()?'Venceu':'Vence'} ${dLonga(d)}</small>${c.limit?bar(usedOf(c),c.limit,corB(c))+`<small>${hidden?'••':Math.round(usedOf(c)/c.limit*100)}% do limite</small>`:''}</button>`},
+  g(){const c=live('card')[0];if(!c)return'';const{m,v,d,dv}=fatV(c),L=month(m).filter(o=>o.card===c.id).sort(novos).slice(0,4);return`<div class="w"><button type="button" class="wtb" data-a="fat" data-c="${esc(c.id)}" data-m="${m}">${wt(`Fatura ${dv?'fechada':'atual'} • ${esc(cardName(c))}`,1)}</button><b class="wv">${fmt(v)}</b><small>${d<today()?'Venceu':'Vence'} ${dLonga(d)}</small>${L.map(o=>linhaT(o)).join('')||'<p class="wv0 meio">Nenhuma compra nesta fatura</p>'}</div>`}},
+gastos:{d:'m',p(){const D=mesmoDia(),q=D.b>0?Math.round((D.a-D.b)/D.b*100):0;return wMeio('gastos',wIc('bars','grn'),'Gastos do mês',fmt(D.a),D.b>0&&!hidden&&q?`<span class="${q>0?'red':'grn'}">${q>0?'↑':'↓'} ${Math.abs(q)}%</span> sobre ${mShort(addM(ymOf(today()),-1))}`:'Este mês')},
+  g(){const m=ymOf(today()),D=mesmoDia(),C=wCat();return wa('gastos',wt('Gastos do dia a dia • este mês',1)+`<b class="wv">${fmt(D.a)}</b>${linhaG(m)||'<span class="wesp"></span>'}${byCat(D.A).slice(0,3).map(([k,v])=>wLin(C.p(k),C.n(k),'',fmt(v))).join('')}`)}},
+ult:{d:'g',p(){const o=wUlt(1)[0];return o?wa('lanc',`<span class="wtp">${sbo(o)}${ic('r')}</span><small class="desce">Última transação</small><b class="wn">${o.type==='r'?'+':''}${fmt(Math.abs(o.val))}</b><small class="wcor">${ttl(o)}</small>`,'data-f="tudo"'):wMeio('lanc',wIc('troca','grn'),'Última transação',fmt(0),'Nenhuma ainda','data-f="tudo"')},
+  m(){return wUltT(2)}},
+cat:{d:'p',m(){const C=wCat();return wa('cats',wt('Gastos por categoria • este mês',1)+`<b class="wv">${fmt(C.T)}</b>${C.b}<span class="wleg">${C.l.slice(0,3).map(([k])=>`<small>${C.p(k)}${C.n(k)}</small>`).join('')||'<small>Nenhum gasto ainda</small>'}</span>`,'data-t="tudo"')},
+  g(){const C=wCat();return wa('cats',wt('Gastos por categoria • este mês',1)+`<b class="wv">${fmt(C.T)}</b>${C.b}${C.l.slice(0,5).map(([k,v])=>wLin(C.p(k),C.n(k),'',fmt(v),hidden?'':pctOf(v,C.T))).join('')||'<span class="wv0">Nenhum gasto ainda.</span>'}`,'data-t="tudo"')}},
+assin:{d:'p',m(){const A=wAs();return wa('assin',wt('Assinaturas por mês',1)+`<b class="wv">${A.T}</b>${A.L.length?`<span class="wpl">${wPilha(A.av,4)}</span>`:''}<small>${A.px}</small>`)},
+  g(){const A=wAs();return wa('assin',wt('Assinaturas por mês',1)+`<b class="wv">${A.T}</b>${A.L.slice(0,5).map((x,i)=>wLin(A.av[i],esc(x.o.desc),`${dCurta(x.o.date)}${x.o.date>=today()?' • '+wQuando(x.o.date).toLowerCase():''}`,fmt(x.o.val))).join('')||'<span class="wv0">Nenhuma assinatura ainda.</span>'}`)}},
+inv:{d:'g',p(){const I=wInv();return wMeio('invest',I.l.length?wPilha(I.l.map(x=>inic(x.name,corDe(x))),3):wIc('up','grn'),'Investimentos',fmt(I.T),I.l.length?pl(I.l.length,'investimento','investimentos'):'Nenhum anotado')},
+  m(){const I=wInv();return wa('invest',wt('Investimentos',1)+`<b class="wv">${fmt(I.T)}</b>${partes(I.l.map(x=>[x.val||0,`var(--c${corDe(x)})`]))}<small>${I.l.length?pl(I.l.length,'investimento','investimentos'):'Nenhum anotado'}</small>`)}}};
+const wUlt=n=>{const td=today(),c=ymOf(td);return[addM(c,-1),c].flatMap(m=>items(m).filter(o=>!o.inv&&o.paid)).concat(Object.values(S.tx).filter(t=>t.card&&!t.rep).map(t=>occ(t,t.im)).filter(Boolean)).filter(o=>o.date<=td).sort(novos).slice(0,n)};
+const wUltT=n=>`<div class="w">${btn('view',wt('Transações recentes',1),'wtb','data-v="lanc" data-f="tudo"')}${wUlt(n).map(o=>linhaT(o)).join('')||'<p class="wv0 meio">Sem transações recentes</p>'}</div>`;
+for(const k in WTM)WTM[k][WTM[k].d]??=()=>WID[k][3]();
+const TAMS=[['p','2x2','Pequeno, meia linha'],['m','2x4','Médio, linha inteira'],['g','4x4','Grande, linha inteira']],tamW=k=>['p','m','g'].includes(wid.s?.[k])?wid.s[k]:WTM[k].d,nW=k=>WID[k][0];
+// com os dados deste widget ocultos, ele se desenha como se o olho do topo estivesse fechado
+function desW(k,s=tamW(k),oc=wid.h?.[k]){const h=hidden;if(!oc||h)return WTM[k][s]();hidden=true;agC=null;try{return WTM[k][s]()}finally{hidden=h;agC=null}}
+const clW=s=>s==='p'?' m':s==='g'?' g':'';
+let wEd=false;
+const ctlW=k=>`<button type="button" class="wx" data-a="xwx" data-id="${k}" aria-label="Remover ${nW(k)}">${ic('x')}</button><button type="button" class="wo" data-a="xwo" data-id="${k}" aria-haspopup="dialog" aria-label="Opções de ${nW(k)}">${ic('pts')}</button>`;
+function widsIni(){return`<div class="wids">${widL().filter(widOn).map(k=>[k,desW(k)]).filter(x=>x[1]).map(([k,h])=>`<div class="wc${clW(tamW(k))}" data-w="${k}"><div class="wi" ${wEd?'inert':''}>${h}</div>${wEd?ctlW(k):''}</div>`).join('')}</div>`}
+const peW=()=>wEd?btn('wedit',ic('plus')+'Adicionar','btn')+btn('wok','Concluir','btn pri'):btn('wedit',ic('plus')+'Adicionar widgets','btn')+'<small>Segure um widget para mudar o tamanho, o lugar ou remover.</small>';
+// entra e sai da edição sem redesenhar a tela, porque o dedo pode já estar segurando um widget
+function modoW(on){if(wEd===on)return;wEd=on;document.body.classList.toggle('wed1',on);document.querySelectorAll('#main .wids .wc').forEach(e=>{e.firstElementChild.inert=on;e.querySelectorAll('.wx,.wo').forEach(b=>b.remove());if(on)e.insertAdjacentHTML('beforeend',ctlW(e.dataset.w))});const p=document.querySelector('.wmais');if(p)p.innerHTML=peW()}
+const salvaWid=w=>{wid={...wid,...w};guarda('quadros',JSON.stringify(wid));if(view==='inicio')render()};
+Object.assign(P,{up2:'<path d="m6 15 6-6 6 6"/>',pts:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',lixo:'<path d="M4 7h16M9 7V4.500h6V7M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/>'});
+/* o menu que aparece ao segurar */
+const wmn=document.createElement('dialog');wmn.id='wmn';document.body.append(wmn);let wmK='';
+wmn.addEventListener('click',e=>{if(e.target===wmn)wmn.close()});
+function menuW(k,x,y){
+  if(!WTM[k]||wmn.open)return;wmK=k;const oc=!!wid.h?.[k],V=[...document.querySelectorAll('#main .wids .wc')].map(e=>e.dataset.w),i=V.indexOf(k);
+  wmn.setAttribute('aria-label','Opções de '+nW(k));
+  wmn.innerHTML=btn('wmh',ic(oc||hidden?'eye':'eyeo')+(oc?'Mostrar dados':'Ocultar dados'),'',hidden?'disabled':'')+(wEd?`<div class="wmv">${btn('wmv',ic('up2')+'Subir','',`data-v="-1" ${i>0?'':'disabled'}`)}${btn('wmv',ic('d')+'Descer','',`data-v="1" ${i<V.length-1?'':'disabled'}`)}</div>`:btn('wme',ic('pen')+'Editar widgets'))+btn('wmr',ic('lixo')+'Remover','red')+`<div class="wmt" role="group" aria-label="Tamanho">${TAMS.map(([s,t,a])=>btn('wms',t,'',`data-v="${s}" aria-pressed="${s===tamW(k)}" aria-label="${t}. ${a}"`)).join('')}</div>`;
+  wmn.showModal();const r=wmn.getBoundingClientRect(),li=(v,t,n)=>Math.max(12,Math.min(v,t-n-12));wmn.style.left=li(x-r.width/2,innerWidth,r.width)+'px';wmn.style.top=li(y-r.height/3,innerHeight,r.height)+'px';trilha()}
+const ordemW=V=>{const o=widL();let i=0;return o.map(k=>V.includes(k)?V[i++]:k)};
+/* segurar abre o menu; continuar segurando e mover arrasta. Na edição, segurar um instante já arrasta. */
+let sg0=null,comeu=false;
+const soltaW=()=>{if(!sg0)return;clearTimeout(sg0.t);cancelAnimationFrame(sg0.r);sg0.e.classList.remove('wpg','wdr');sg0.e.style.transform='';const d=sg0.d;sg0=null;if(d)salvaWid({o:ordemW([...document.querySelectorAll('#main .wids .wc')].map(e=>e.dataset.w))})};
+document.addEventListener('pointerdown',e=>{comeu=false;if(sg0)return soltaW();const c=e.target.closest?.('#main .wids .wc');if(!c||e.button||!e.isPrimary||e.target.closest('.wx,.wo')||view!=='inicio')return;
+  const m=e.pointerType==='mouse';sg0={e:c,m,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY};
+  if(m&&wEd)return;
+  sg0.t=setTimeout(()=>{if(!sg0)return;sg0.ok=comeu=true;navigator.vibrate?.(wEd?8:18);if(wEd)pegaW();else{c.classList.add('wpg');menuW(c.dataset.w,sg0.x,sg0.y)}},wEd?170:430)},true);
+function pegaW(){const g=sg0;if(!g||g.d)return;if(wmn.open)wmn.close();modoW(true);comeu=true;g.d=true;g.e.classList.remove('wpg');g.e.classList.add('wdr');g.ol=g.e.offsetLeft;g.ot=g.e.offsetTop;g.sy=scrollY;g.px=g.cx;g.py=g.cy;
+  const roda=()=>{if(sg0!==g)return;const v=g.cy<120?-9:g.cy>innerHeight-170?9:0;if(v){const a=scrollY;scrollBy(0,v);if(scrollY!==a)levaW()}g.r=requestAnimationFrame(roda)};roda()}
+function levaW(){const g=sg0,e=g.e,P0=e.parentElement,R=P0.getBoundingClientRect(),px=g.cx-R.left,py=g.cy-R.top;
+  const poe=()=>e.style.transform=`translate(${g.ol+g.cx-g.px-e.offsetLeft}px,${g.ot+g.cy-g.py+scrollY-g.sy-e.offsetTop}px) scale(1.03)`;
+  const alvo=[...P0.children].find(c=>c!==e&&px>=c.offsetLeft&&px<=c.offsetLeft+c.offsetWidth&&py>=c.offsetTop&&py<=c.offsetTop+c.offsetHeight);
+  if(!alvo)g.ult=null;else if(alvo!==g.ult){g.ult=alvo;const L=[...P0.children],i=L.indexOf(e),j=L.indexOf(alvo),O=L.map(c=>[c,c.offsetLeft,c.offsetTop]);
+    // quem está na mão nunca sai do lugar no documento: os outros é que passam por ele
+    if(j>i)L.slice(i+1,j+1).forEach(c=>P0.insertBefore(c,e));else{let r=e;for(const c of L.slice(j,i).reverse()){r.after(c);r=e}}
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const[c,x,y]of O)if(c!==e&&(x!==c.offsetLeft||y!==c.offsetTop))c.animate([{translate:`${x-c.offsetLeft}px ${y-c.offsetTop}px`},{translate:'0 0'}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
+  poe()}
+document.addEventListener('pointermove',e=>{const g=sg0;if(!g||!e.isPrimary)return;g.cx=e.clientX;g.cy=e.clientY;const d=Math.hypot(g.cx-g.x,g.cy-g.y);
+  if(!g.d){if(g.ok){if(d>14)pegaW()}else if(d>8){if(g.m&&wEd)pegaW();else return soltaW()}}
+  if(sg0?.d)levaW()});
+document.addEventListener('pointerup',()=>soltaW());document.addEventListener('pointercancel',()=>soltaW());
+document.addEventListener('touchmove',e=>{if(sg0?.ok&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('click',e=>{if(comeu){comeu=false;e.preventDefault();e.stopImmediatePropagation();return}
+  if(wEd&&!e.target.closest('[data-a]')){const c=e.target.closest('#main .wids .wc');if(c)menuW(c.dataset.w,e.clientX,e.clientY)}},true);
+// botão direito no computador, ou a tecla de menu; no celular o segurar já cuidou disso
+document.addEventListener('contextmenu',e=>{const c=e.target.closest?.('#main .wids .wc');if(!c)return;e.preventDefault();if(sg0&&!sg0.m||wmn.open)return;const r=c.getBoundingClientRect();menuW(c.dataset.w,e.clientX||r.left+r.width/2,e.clientY||r.top+40)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wEd&&!document.querySelector('dialog[open]'))modoW(false)});
+/* a galeria: só o que não está no Início, com uma amostra de cada tamanho */
+function galeria(){
+  const F=widL().filter(k=>!widOn(k));
+  janela('Adicionar widgets',F.length?`<label class="bsc">${ic('find')}<span class="sr">Buscar widget</span><input id="wq" type="search" autocomplete="off" placeholder="Buscar widget"></label><div class="wgal">${F.map(k=>{const A=TAMS.map(([s,t])=>[s,t,desW(k,s,0)]);return`<section data-n="${k}"><h3>${nW(k)}</h3>${A.every(a=>a[2])?`<div class="wids">${A.map(([s,t,h])=>`<div class="wc${clW(s)}"><div class="wi" inert>${h}</div>${btn('xwa','Adicionar','btn',`data-id="${k}" data-v="${s}" aria-label="Adicionar ${nW(k)}, tamanho ${t}"`)}</div>`).join('')}</div>`:'<p class="cap">Ainda não há dados para mostrar aqui.</p>'}</section>`}).join('')}</div>`:`<div class="wtd">${ic('okc')}<p>Todos os widgets já estão no Início. Ao remover um, ele volta para cá.</p></div>`);
+  $('mais').className='tl'}
+const AW={wedit:galeria,wok(){modoW(false)},
+  xwa(d){const k=d.id;if(!WTM[k])return;const h={...wid.h},s={...wid.s,[k]:d.v};delete h[k];$('mais').close();wid={...wid,o:[...widL().filter(x=>x!==k),k],x:{...wid.x,[k]:true},s,h};guarda('quadros',JSON.stringify(wid));if(view!=='inicio'){view='inicio';go()}else render();
+    const e=document.querySelector(`#main .wids [data-w="${k}"]`);e?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});e?.classList.add('wnv');toast(nW(k)+' entrou no Início.')},
+  xwx(d){tiraW(d.id)},xwo(d){const r=document.querySelector(`#main .wids [data-w="${d.id}"] .wo`).getBoundingClientRect();menuW(d.id,r.left,r.top)},
+  wmh(){const h={...wid.h};if(h[wmK])delete h[wmK];else h[wmK]=1;wmn.close();salvaWid({h})},wme(){wmn.close();modoW(true)},wmr(){wmn.close();tiraW(wmK)},
+  wms(d){wmn.close();salvaWid({s:{...wid.s,[wmK]:d.v}})},
+  wmv(d){const V=[...document.querySelectorAll('#main .wids .wc')].map(e=>e.dataset.w),i=V.indexOf(wmK),j=i+ +d.v;wmn.close();if(i<0||!V[j])return;[V[i],V[j]]=[V[j],V[i]];salvaWid({o:ordemW(V)});document.querySelector(`#main .wids [data-w="${wmK}"] .wo`)?.focus()}};
+function tiraW(k){if(!WTM[k])return;salvaWid({o:widL(),x:{...wid.x,[k]:false}});toast(nW(k)+' saiu do Início. Está em Adicionar widgets.')}
+V.inicio=()=>{const novo=!Object.keys(S.tx).length;return abasIni()+sauda()+vozFeito()+(novo?steps(live('acc'),live('card')):'')+widsIni()+`<div class="wmais">${peW()}</div>`};
 
 
 /* ---------- Lançamentos: do mais novo para o mais antigo, por dia ---------- */
@@ -2992,7 +3089,7 @@ V.perfil=()=>{
   return`<div class="pfc"><label class="pfo" aria-label="Escolher foto"><span>${rosto()}</span><i>${ic('cam')}</i><input type="file" id="pff" accept="image/*" class="sr"></label>${btn('nome',n?esc(n):'Colocar meu nome','pfn','aria-label="Mudar nome"')}${foto()?btn('fotox','Tirar foto','lk'):''}</div>
   <div class="pfq">${q('contas','bank',pl(live('acc').length,'conta','contas'),'Saldos')}${q('cartoes','card',pl(live('card').length,'cartão','cartões'),'Faturas e limites')}</div>
   ${g('Dinheiro',[['lanc','troca','Lançamentos'],['invest','up','Investimentos'],['empr','juro','Empréstimos'],['assin','tv','Assinaturas']])}
-  ${g('Organizar',[['agentes','luz','Agentes'],['prev','clock','Previsão dos próximos meses'],['sim','calc','Simulador de compras e mudanças'],['semana','cal','Resumo da semana'],['edu','dial','Limites da semana e dos cartões'],['eco','pig','Economizar: metas e planejamento'],['gastos','bars','Gastos'],['fluxo','troca','Fluxo de caixa'],['cats','tag','Gastos por categoria'],['importar','file','Importar fatura ou extrato'],['','home','Quadros do Início','wedit']])}
+  ${g('Organizar',[['agentes','luz','Agentes'],['prev','clock','Previsão dos próximos meses'],['sim','calc','Simulador de compras e mudanças'],['semana','cal','Resumo da semana'],['edu','dial','Limites da semana e dos cartões'],['eco','pig','Economizar: metas e planejamento'],['gastos','bars','Gastos'],['fluxo','troca','Fluxo de caixa'],['cats','tag','Gastos por categoria'],['importar','file','Importar fatura ou extrato'],['','home','Widgets do Início','wedit']])}
   ${g('Preferências',[['avisos','sino','Avisos'+(avisosN()?`<em class="pfa">${avisosN()}</em>`:'')],...(window.seg?[['seg','cadeado','Central de segurança']]:[]),['ajustes','gear','Aparência, categorias e arquivos']])}`};
 /* ---------- Central de segurança; quem bloqueia de verdade é local.js ---------- */
 V.seg=()=>{
@@ -3234,7 +3331,7 @@ async function cvLanca(i){const m=CV[i];if(!m?.x||m.st||gravando)return;gravando
 async function cvCasa(i,j){const m=CV[i],o=m?.l?.[j];if(!o||m.st)return;casos={x:m.p,l:m.l};if(o.inv)m.st='Abri o pagamento da fatura para você confirmar.';await casar(j);const t=S.tx[o.id];if(!o.inv&&t&&occ(t,o.m)?.paid)m.st=`Pronto, ${o.desc} está ${o.type==='r'?'recebido':'pago'}.`;if(view==='conversa')cvFim()}
 function cvMuda(i){const m=CV[i];if(!m?.x||m.st)return;m.st='Abri o formulário para você ajustar.';render();open('tx');if($('fala')){$('fala').value=m.f;preenche()}}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='cvT'){const a=!!cvT.trim();cvT=t.value;if(a!==!!cvT.trim()){$('cvB').innerHTML=ic(a?'mic':'envia');$('cvB').setAttribute('aria-label',a?'Falar':'Enviar')}}
-  if(t.id==='wq'){const b=plainTxt(t.value);document.querySelectorAll('.wed [data-n]').forEach(d=>d.hidden=!!b&&!plainTxt(WID[d.dataset.n][0]).includes(b))}});
+  if(t.id==='wq'){const b=plainTxt(t.value);document.querySelectorAll('.wgal [data-n]').forEach(d=>d.hidden=!!b&&!plainTxt(WID[d.dataset.n][0]).includes(b))}});
 document.addEventListener('keydown',e=>{if(e.target.id==='cvT'&&e.key==='Enter'){e.preventDefault();cvManda(e.target.value)}});
 const abreTela=v=>{$('mais').close();view=v;go()};
 /* ---------- calendário dos compromissos: faturas, assinaturas e contas ---------- */
@@ -3642,12 +3739,12 @@ const NOVOS={voltar:voltaTela,
   view(d){if(d.v==='semana'&&semN){semN=0;render()}if(d.v==='cats'){if(d.t){ctDia=d.t==='dia';ym=ymOf(today());mode='m';render()}}if(['cartoes','assin'].includes(d.v)&&calOn){calOn=false;render()}if(d.f&&(fil.p!=='m'||fil.a.length||fil.c.length||fil.o!=='rec')){fil=fil0();render()}},
   xdet(d){det={id:d.id,m:d.m};abreTela('detalhe')},xsim(d){det={id:d.id,m:d.m};abreTela('similares')},xrec:recorre,xcat:trocaCat,async xcatok(d){const o=detO(),[cat,sub]=d.v.split('|');$('mais').close();if(o)await commit([['tx',o.id,{...S.tx[o.id],cat,sub}]],'Categoria trocada.')},
   xfd(d){fdToca(d.k,d.s)},xfmais(){fdM=true;filtros()},xflim(){fd={...fil0(),t:'tudo',ym:ymOf(today()),mode:'m'};filtros()},xfapl(){const{t,ym:m,mode:o,...r}=fd;fil=r;flt=t;ym=m;mode=o;$('mais').close();render();scrollTo(0,0)},
-  xmes(d){mesP=d.m;render()},xwt(d){salvaWid({o:widL(),x:{...wid.x,[d.id]:!widOn(d.id)}});editaWid()},xfx(d){fxT=d.v;render()},xfxp(d){fxP=d.v;render()},xgs(d){gsP=d.v;render()},
+  xmes(d){mesP=d.m;render()},xfx(d){fxT=d.v;render()},xfxp(d){fxP=d.v;render()},xgs(d){gsP=d.v;render()},
   xgc(d){const P=gsPer();fil={...fil0(),p:'px',de:P.a,ate:P.z,c:[d.k]};flt='d';mode='m';ym=ymOf(today());abreTela('lanc')},
   xag(d){if(!AGS.some(a=>a.id===d.v))return;agSel=d.v;agLe();abreTela('agente')},xago(){delete agS.t[agSel];agC=null;agSalva();render();scrollTo(0,0);toast(AGS.find(a=>a.id===agSel).n+' saiu do time.')},xaga(){agS.t[agSel]=1;agC=null;agSalva();agLe();render(true);scrollTo(0,0);toast(AGS.find(a=>a.id===agSel).n+' entrou no time.')},xagr:agResp,xagp(d){agS.op[agSel]=d.v;agC=null;agSalva();agLe();render()},xagc(){const r=agL().find(x=>x.A.id===agSel)?.r;if(!r)return;agPara(agSel,agTx(r.t));CV.push({ag:agSel});cvS='';abreTela('conversa');cvFim()},
   xsgp(){segFaz('pin')},xsgb(){segFaz('bio')},xsgo(){segFaz('tira')},xsgl(){window.seg.tranca()},xsgt(d){window.seg.tempo(d.v);render()},xbks:folhaB,xbkv(d){$('mais').close();if(d.c){selCard=d.c;ym=d.m;mode='m'}abreTela(d.v)},xbkn(d){$('mais').close();bancos(d.v)},xbke(d){open(bkT,{},d.v?{name:d.v}:undefined);if(d.v)$(bkT==='acc'?'v':'close')?.focus()},
   xconv(){cpAbre()},xcpx(){$('cmp').close()},xcps(){cpManda()},xcpc(){cvT=$('cpT').value;$('cmp').close();abreTela('conversa')},xcpm(){$('cmp').close();abreTela('conversa');cvVoz()},xper(d){cvManda(d.v)},xlimpa(){$('mais').close();cvNova();render(true);scrollTo(0,0)},xpapo(){if(!CV.some(m=>m.x&&!m.st))cvNova();abreTela('conversa')},xhis:folhaH,xhab(d){const c=cvHis().find(c=>c.em===+d.v);$('mais').close();if(!c)return;cvNova();cvId=c.em;CV=c.p.flatMap(q=>[{eu:q},{q}]);cvFim()},xhap(){guarda('papos','[]');cvId=0;folhaH()},xanx:anxAbre,xcha(d){agSel=d.v;NOVOS.xagc()},xmic(){if(cvT.trim())cvManda(cvT);else cvVoz()},xlan(d){cvLanca(+d.v)},xmud(d){cvMuda(+d.v)},xnao(d){CV[+d.v].st='Certo, não lancei.';cvFim()},xcas(d){cvCasa(+d.v,+d.k)},
-  flta(d){flt=flt===d.v?'tudo':d.v;render()},fili(){fd=filAt();fdM=false;filtros()},filx(){flt='tudo';fil=fil0();q='';$('mais').close();render()},lmes(){anoP=+ym.slice(0,4);escolheMes()},lyr(d){anoP+=+d.v;escolheMes()},lmok(d){ym=d.m;if(view!=='cats')fil.p='m';mode=d.v==='y'?'y':'m';$('mais').close();render(true)},wedit(){editaWid()},widm(d){const o=widL(),L=o.filter(widOn),k=L[L.indexOf(d.id)+ +d.v],i=o.indexOf(d.id),j=o.indexOf(k);if(!k)return;[o[i],o[j]]=[o[j],o[i]];salvaWid({...wid,o});editaWid(`.wed [data-id="${d.id}"][data-v="${d.v}"]:not(:disabled),.wed [data-id="${d.id}"]:not(:disabled)`)},
+  flta(d){flt=flt===d.v?'tudo':d.v;render()},fili(){fd=filAt();fdM=false;filtros()},filx(){flt='tudo';fil=fil0();q='';$('mais').close();render()},lmes(){anoP=+ym.slice(0,4);escolheMes()},lyr(d){anoP+=+d.v;escolheMes()},lmok(d){ym=d.m;if(view!=='cats')fil.p='m';mode=d.v==='y'?'y':'m';$('mais').close();render(true)},...AW,
   abac(d){abaC=d.v;render()},soc(d){soC=d.v;render()},abaf(d){abaF=d.v;render()},fotox(){try{localStorage.removeItem('foto')}catch{}render()}};
 
 /* ---------- início ---------- */
