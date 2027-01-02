@@ -28,7 +28,7 @@ await p.click('.tri [data-v=p]');await w();x=await t('#main');ok('planejado cont
 await p.click('.mta[data-id=mercado]');await w();await p.fill('#dlg #v','80,00');await p.click('#dlg button[type=submit], #dlg .pri');await w(300);ok('mudar limite',/Supermercado.*Passou R\$ 11,00/.test(await t('#main')),await t('#main'));
 await p.click('.sem summary');await w();ok('categorias sem limite',/Definir/.test(await t('.sem')));await p.click('.tri [data-v=d]');await w();ok('dicas',!!await p.$('.eco'));
 await D("(document.body.insertAdjacentHTML('beforeend','<button id=zz data-a=edt data-v=pla></button>'),0)");await vai('inicio');await D("(document.getElementById('zz').click(),0)");await w();ok('atalho antigo do plano leva a Planejar',await D("view+ecT")==='ecop');await D("(document.getElementById('zz').remove(),0)");
-await vai('perfil');ok('Perfil leva a Economizar',!!await p.$('#main [data-v=eco]')&&!!await p.$('#main [data-v=empr]'));
+await vai('inicio');ok('Início leva a Economizar e Empréstimos',!!await p.$('#main .wids [data-v=eco]')&&!!await p.$('#main .wids [data-v=empr]'));
 // larguras, escondido e vazio
 const cabe=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),TL=[['empr',"emT='l'"],['empr',"emT='a'"],['eco',"ecT='m'"],['eco',"ecT='p'"],['eco',"ecT='d'"],['cofre',"selGoal='g'"]];
 const todas=async n=>{const r=[];for(const[v,c]of TL){await D(`(${c},view='${v}',render(),document.querySelectorAll('#main details').forEach(d=>d.open=true),0)`);await w(70);if(!await cabe()||/NaN|undefined|Infinity|\[object/.test(await t('#main')))r.push(v+c)}ok(n,!r.length,r)};

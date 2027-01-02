@@ -4,7 +4,7 @@ const S0={acc:{a:{id:'a',name:'Inter',ini:100000}},card:{c:{id:'c',name:'Nubank 
 tx:{...T('Salario','2027-01-05',300000,'salario',{type:'r',...rp}),...T('Aluguel','2027-01-10',200000,'moradia',rp)}};
 const{p,ok,fim}=await require('./base.js')(5155,S0,true),D=e=>p.evaluate(e=>__dentro(e),e),w=(n=180)=>p.waitForTimeout(n),t=async s=>(await p.innerText(s)).replace(/\s+/g,' ').replace(/−/g,'-');p.setDefaultTimeout(2500);
 await p.setViewportSize({width:390,height:844});await w();let x;
-await D("(view='perfil',render(),0)");await p.click('#main [data-v=sim]');await w();ok('Perfil abre o Simulador',await D('view+smT')==='simc'&&/Informe o valor/.test(await t('#sr')));
+await D("(view='inicio',render(),0)");await p.click('#main .wids [data-v=sim]');await w();ok('Início abre o Simulador',await D('view+smT')==='simc'&&/Informe o valor/.test(await t('#sr')));
 await p.fill('#simd','Geladeira');await p.fill('#simv','3.000,00');await w();x=await t('#sr');
 ok('10x de 300 no cartão aguenta',/O saldo aguenta/.test(x)&&/10x de R\$ 300,00/.test(x)&&/Primeira fatura ?15\/01\/2027/.test(x)&&/Limite livre depois ?R\$ 2\.000,00/.test(x),x);ok('cabe na sobra do mês',/Cabe na sobra do mês\? ?Sim/.test(x));ok('gráfico com e sem a compra',await p.$$eval('#sr .pvg path',l=>l.length)===4&&/Sem a compra/.test(x));
 ok('compara as vezes: à vista falta, 3x não',/À vista Faltam R\$ 1\.000,00 no pior dia/.test(x)&&/3x de R\$ 1\.000,00 Menor saldo/.test(x),x);

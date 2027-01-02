@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=29,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=window.versaoT=30,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -69,7 +69,7 @@ async function confere(pin){const s=sg();if(!s)return'';if(espera(s)>0)return av
   if(await resumo(pin,s.s)===s.h){poeSg({...s,n:0,ate:0});return''}
   const n=(s.n||0)+1,x={...s,n,ate:n<5?0:Date.now()+Math.min(9e5,3e4*2**(n-5))};poeSg(x);return n<5?`PIN errado. ${n===4?'Resta 1 tentativa':`Restam ${5-n} tentativas`} antes de uma pausa.`:avisoEsp(espera(x))}
 const T=document.createElement('dialog');T.id='tranca';T.tabIndex=-1;T.setAttribute('aria-labelledby','trt');document.body.append(T);
-let presa=false,pede=null,relo=0,pedB=null,nossa=false,fimB=0; // nossa: o aparelho está pedindo a digital por nossa causa
+let presa=false,pede=null,relo=0,pedB=null,nossa=false; // nossa: o aparelho está pedindo a digital por nossa causa
 const abreT=HTMLDialogElement.prototype.showModal;
 // nada abre por cima do bloqueio
 HTMLDialogElement.prototype.showModal=function(){abreT.call(this);if(presa&&this!==T)sobe()};
@@ -87,7 +87,7 @@ async function tecla(v){const q=pede;if(!q||q.ocup)return;
   if(q.p.length>=6)return;if(presa&&espera(sg()||{})>0)return conta();q.p+=v;q.msg='';pinta();if(q.p.length<6)return;
   q.ocup=true;let m;try{m=await q.ok(q.p)}catch{m='Este navegador não conseguiu conferir o PIN.'}if(pede!==q)return;q.ocup=false;q.p='';q.msg=m||'';pinta();if(m&&espera(sg()||{})>0)conta()}
 function conta(){clearInterval(relo);const f=()=>{const n=espera(sg()||{});if(!pede||n<=0){clearInterval(relo);if(pede){pede.msg='';if(!pede.esq)pinta()}return}pede.msg=avisoEsp(n);if(!pede.esq)pinta()};f();relo=setInterval(f,1000)}
-T.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)tecla(b.dataset.n)});
+T.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)tecla(b.dataset.n);else if(presa&&!nossa&&!pede?.esq&&sg()?.bio)digital()});
 document.addEventListener('keydown',e=>{if(!pede||!T.open)return;if(/^\d$/.test(e.key)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();tecla(e.key)}else if(e.key==='Backspace')tecla('tira')});
 const fecha=()=>{clearInterval(relo);pede=null;if(T.open)T.close();T.innerHTML=''};
 // perguntas feitas de dentro do app; a promessa devolve o PIN, ou null se a pessoa desistir
@@ -95,13 +95,20 @@ const pergunta=(t,s,ve)=>new Promise(r=>{pede={t,s,p:'',sair(){fecha();r(null)},
 const ok0=()=>{try{sessionStorage.setItem('segok',Date.now())}catch{}};
 const solta=()=>{presa=false;pedB?.abort();pedB=null;fecha();ok0();window.segMudou?.()};
 function tranca(){if(presa||!sg())return;const q=pede;presa=true;if(q)q.sair();try{sessionStorage.removeItem('segok')}catch{}
-  pede={t:'Digite o PIN',s:'Para abrir o FinvistoTeste',p:'',sair(){},async ok(p){const m=await confere(p);if(m)return m;solta()}};pinta();sobe();if(espera(sg())>0)conta();if(sg().bio&&!document.hidden&&document.hasFocus())digital(1)}
-async function digital(auto){const s=sg();if(!presa||!s?.bio||auto&&(nossa||Date.now()-fimB<3000))return;pedB?.abort();nossa=true;const a=pedB=new AbortController,d=sorte(32);
+  pede={t:'Digite o PIN',s:'Para abrir o FinvistoTeste',p:'',sair(){},async ok(p){const m=await confere(p);if(m)return m;solta()}};pinta();sobe();if(espera(sg())>0)conta();armaB()}
+// a digital abre sozinha: se a tela ainda não acordou, tenta de novo até o leitor aparecer. Quem cancela fica no PIN até sair e voltar
+let armB=false,vezB=0,errB=0,relB=0;
+function armaB(){armB=true;vezB=errB=0;tentaB()}
+async function tentaB(){clearTimeout(relB);if(!armB||!presa||!sg()?.bio||pede?.p||pede?.esq||document.hidden)return;
+  if(nossa||!document.hasFocus()){if(++vezB<60)relB=setTimeout(tentaB,200);return}
+  const t=Date.now();await digital(1);if(!presa||!armB)return;if(Date.now()-t<600&&++errB<6)relB=setTimeout(tentaB,350);else armB=false}
+addEventListener('focus',()=>tentaB());addEventListener('pageshow',()=>tentaB());
+async function digital(auto){const s=sg();if(!presa||!s?.bio||auto&&nossa)return;if(!auto)armB=false;pedB?.abort();nossa=true;const a=pedB=new AbortController,d=sorte(32);
   try{const c=await navigator.credentials.get({signal:a.signal,publicKey:{challenge:d,allowCredentials:[{type:'public-key',id:de64(s.bio),transports:['internal']}],userVerification:'required',timeout:60000}});
     const j=JSON.parse(new TextDecoder().decode(c.response.clientDataJSON)),f=new Uint8Array(c.response.authenticatorData)[32],igual=j.challenge.replace(/-/g,'+').replace(/_/g,'/')===b64(d).replace(/=+$/,'');
     if(presa&&pedB===a&&igual&&f&4&&b64(c.rawId)===s.bio){poeSg({...sg(),n:0,ate:0});solta()}}
   catch(e){if(!auto&&presa&&pede&&!pede.esq&&e.name!=='AbortError'){pede.msg='A digital não foi lida. Tente de novo ou use o PIN.';pinta()}}
-  finally{if(pedB===a||!pedB){nossa=false;fimB=Date.now()}}}
+  finally{if(pedB===a||!pedB){nossa=false}}}
 let temB=false;const atualPin=()=>pergunta('PIN atual','Para mudar a segurança',confere);
 window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().then(x=>{temB=x;window.segMudou?.()}).catch(()=>{});
 window.seg={
@@ -117,7 +124,7 @@ window.seg={
   tempo(t){const s=sg();if(s)poeSg({...s,t})},tranca};
 // recarregar logo depois de usar não pede de novo; abrir do zero, sim
 const prende=()=>{const s=sg();if(!s)return;let u=0;try{u=+sessionStorage.getItem('segok')||0}catch{}const d=Date.now()-u;if(u&&d>=0&&d<Math.max(1e4,tempoSg(s)))return ok0();tranca()};
-let foraEm=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){foraEm=Date.now();if(!presa&&!nossa&&sg()){ok0();if(!tempoSg(sg()))tranca()}}else{const s=sg();if(s&&!presa&&!nossa&&foraEm&&Date.now()-foraEm>=tempoSg(s))tranca();else if(presa&&s?.bio&&!pede?.p&&!pede?.esq)digital(1)}});
+let foraEm=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){foraEm=Date.now();if(!nossa)armB=true;if(!presa&&!nossa&&sg()){ok0();if(!tempoSg(sg()))tranca()}}else{const s=sg();if(s&&!presa&&!nossa&&foraEm&&Date.now()-foraEm>=tempoSg(s))tranca();else if(presa&&armB){vezB=errB=0;tentaB()}}});
 addEventListener('pagehide',()=>{if(!presa&&sg())ok0()});
 
 // abertura: fica até os dados aparecerem

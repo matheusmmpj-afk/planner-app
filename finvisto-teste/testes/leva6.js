@@ -23,7 +23,7 @@ await p.click('.tri [data-v=von]');await w();x=await t('#main');ok('separa quem 
 await p.click('.adi');await w();await p.fill('#dlg #name','Mochila');await p.fill('#dlg #v','120,00');await p.click('#dlg button[type=submit], #dlg .pri');await w(300);ok('anotar nova',/Mochila Faltam 7 dias R\$ 120,00/.test(await t('#main')),await t('#main'));
 // desligar e ligar
 await p.click('.tri [data-v=lim]');await w();await p.click('[data-a=edoff]');await w(300);x=await t('#main');ok('desligado sugere começar',/Seu limite por semana R\$ 700,00/.test(x)&&/Começar com este limite/.test(x),x);await vai('inicio');ok('e sai do Início',!await p.$('.w[data-a=edt]'));await vai('edu');await p.click('[data-a=edon]');await w(300);ok('liga de novo',/ainda cabem/.test(await t('#main')),await t('#main'));
-await vai('perfil');ok('Perfil leva a Limites',!!await p.$('#main [data-v=edu]'));
+await vai('inicio');ok('Início leva a Limites',!!await p.$('#main .wids [data-w=semana] button'));
 await D("(edt='emp',0)");await vai('edu');ok('aba antiga guardada cai na Semana',await D('edt')==='lim');
 // larguras, escondido, contas acima da renda e vazio
 const cabe=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);const todas=async n=>{const r=[];for(const e of['lim','car','von']){await D(`(edt='${e}',view='edu',render(),document.querySelectorAll('#main details').forEach(d=>d.open=true),0)`);await w(70);if(!await cabe()||/NaN|undefined|Infinity|\[object/.test(await t('#main')))r.push(e)}ok(n,!r.length,r)};

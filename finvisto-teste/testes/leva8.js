@@ -19,7 +19,7 @@ await p.click('#main [data-a=xpvs]');await w(400);ok('testar mudança abre o E s
 await D("(view='avisos',render(),0)");await w();x=await t('#main');ok('Avisos mostra a falta em 30 dias',/O saldo pode não dar Faltam R\$ \d+,\d\d No dia \d\d\/01, pela previsão/.test(x),x);
 ok('conversa responde',/No pior dia, 04\/02, faltam/.test(await D("cvResposta('vai faltar dinheiro?').h"))&&/Fim de dezembro/.test(await D("cvResposta('como ficam os proximos meses').h")),await D("cvResposta('vai faltar dinheiro?').h+cvResposta('como ficam os proximos meses').h"));
 await D("(S.tx=Object.fromEntries(Object.entries(S.tx).filter(([k])=>k!=='IPVA')),view='prev',render(),0)");await w();x=await t('#main');ok('sem aperto fica verde e mostra a folga',/Não falta em nenhum dia/.test(x)&&/a mais por semana/.test(x)&&!/Como cobrir/.test(x),x);await D("(view='avisos',render(),0)");await w();ok('e o aviso some',!/O saldo pode não dar/.test(await t('#main')));
-await D("(view='perfil',render(),0)");ok('Perfil leva à Previsão',!!await p.$('#main [data-v=prev]'));
+await D("(view='inicio',render(),0)");ok('Início leva à Previsão',!!await p.$('#main [data-v=prev]'));
 // larguras, escondido e vazio
 const cabe=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),todas=async n=>{const r=[];for(const e of['3','6','a']){await D(`(pvN='${e}',view='prev',render(),document.querySelectorAll('.pvi').forEach(d=>d.open=true),0)`);await w(70);if(!await cabe()||/NaN|undefined|Infinity|\[object/.test(await p.innerHTML('#main')))r.push(e)}ok(n,!r.length,r)};
 await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await w(300);for(const W of[320,820,1440,390]){await p.setViewportSize({width:W,height:800});await w(250);await todas('cabe em '+W)}

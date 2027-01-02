@@ -1582,13 +1582,17 @@ sim(){
   <label><span class="va"><span>Parcelas</span><b style="font-size:15px;color:var(--ink)" id="sn">${sim.n===1?'À vista':sim.n+'x'}</b></span><input type="range" min="1" max="24" value="${sim.n}" id="simn"></label><label>Pagar com<select id="simb">${cs.length?`<optgroup label="Cartões">${cs.map(c=>opt('c:'+c.id,`${c.name}, vence dia ${c.due}`,sim.by)).join('')}</optgroup>`:''}${as.length?`<optgroup label="Contas">${as.map(a=>opt('a:'+a.id,accName(a),sim.by)).join('')}</optgroup>`:''}</select></label></form></section><div class="vw" id="sr">${simRes()}</div></div>`},
 
 ajustes(){
-  const l=xs=>xs.map(x=>`<div class="ro"><button type="button" class="nm x" data-a="cat" data-id="${esc(x.id)}">${cem(x.id)}<span class="x"><strong>${esc(x.name)}</strong><small>${esc(x.subs.map(b=>(subEmo(x.id,b)+' '+b).trim()).join(', ')||'Sem subcategorias')}</small></span>${ic('r')}</button></div>`).join(''),y=ym.slice(0,4),dk=escuro();
-  return`<section class="sec">${hd('Aparência','Fica guardada neste aparelho')}<div class="fl" style="max-width:340px">Tema<div class="sg">${btn('theme','Escuro','',`data-v="dark" aria-pressed="${dk}"`)}${btn('theme','Claro','',`data-v="light" aria-pressed="${!dk}"`)}</div></div>${podeFs()?`<div class="fl mt" style="max-width:340px">Tela cheia no celular<div class="sg">${[['1','Com barra'],['2','Sem barras'],['0','Desligada']].map(([v,n])=>btn('fs',n,'',`data-v="${v}" aria-pressed="${modoFs===v}"`)).join('')}</div></div><p class="cap">Com barra mantém a barra de baixo do Android; Sem barras esconde tudo. As duas entram com qualquer toque fora de um campo.</p>${modoFs==='1'?`<div class="fl mt" style="max-width:340px">Espaço para a barra do Android<div class="sg">${[[24,'Pequeno'],[48,'Médio'],[72,'Grande']].map(([v,n])=>btn('folga',n,'',`data-v="${v}" aria-pressed="${folga===v}"`)).join('')}</div></div><p class="cap">Se o menu de baixo aparecer cortado, aumente. Se sobrar azul demais, diminua.</p>`:''}`:''}</section>
-  <div class="h2"><section class="sec">${hd('Importar')}<p>Traga lançamentos de uma fatura em PDF, ou de extrato e fatura em CSV ou OFX, conferindo tudo antes de gravar.</p><div class="acts top">${btn('view',ic('file')+'Importar arquivo','btn','data-v="importar"')}</div></section>
+  const dk=escuro();
+  return`${cabP('Preferências','Ajuste o app do seu jeito. Fica guardado neste aparelho.')}<section class="sec">${hd('Aparência')}<div class="fl" style="max-width:340px">Tema<div class="sg">${btn('theme','Escuro','',`data-v="dark" aria-pressed="${dk}"`)}${btn('theme','Claro','',`data-v="light" aria-pressed="${!dk}"`)}</div></div>${podeFs()?`<div class="fl mt" style="max-width:340px">Tela cheia no celular<div class="sg">${[['1','Com barra'],['2','Sem barras'],['0','Desligada']].map(([v,n])=>btn('fs',n,'',`data-v="${v}" aria-pressed="${modoFs===v}"`)).join('')}</div></div><p class="cap">Com barra mantém a barra de baixo do Android; Sem barras esconde tudo. As duas entram com qualquer toque fora de um campo.</p>${modoFs==='1'?`<div class="fl mt" style="max-width:340px">Espaço para a barra do Android<div class="sg">${[[24,'Pequeno'],[48,'Médio'],[72,'Grande']].map(([v,n])=>btn('folga',n,'',`data-v="${v}" aria-pressed="${folga===v}"`)).join('')}</div></div><p class="cap">Se o menu de baixo aparecer cortado, aumente. Se sobrar azul demais, diminua.</p>`:''}`:''}</section>`},
+copia(){
+  const y=ym.slice(0,4);
+  return`${cabP('Dados e arquivos','O que entra e o que sai do app.')}<div class="h2"><section class="sec">${hd('Importar')}<p>Traga lançamentos de uma fatura em PDF, ou de extrato e fatura em CSV ou OFX, conferindo tudo antes de gravar.</p><div class="acts top">${btn('view',ic('file')+'Importar arquivo','btn','data-v="importar"')}</div></section>
   <section class="sec">${hd('Exportar')}<p>Todos os lançamentos de um ano em CSV, que abre no Excel.</p><div class="acts top" style="align-items:center">${btn('csv',ic('down')+'Baixar '+y,'btn')}${btn('ym',+y-1,'lk',`data-m="${addM(ym,-12)}" aria-label="Escolher ${+y-1}"`)}${btn('ym',+y+1,'lk',`data-m="${addM(ym,12)}" aria-label="Escolher ${+y+1}"`)}</div></section></div>
-  <div class="h2"><section class="sec">${hd('Categorias de despesa','Toque para mudar nome, emoji ou subcategorias',btn('cat','Nova','lk'))}<div class="lst">${l(cats('d'))}</div></section>
-  <section class="sec">${hd('Categorias de receita','',btn('cat','Nova','lk','data-v="r"'))}<div class="lst">${l(cats('r'))}</div></section></div>
-  <section class="sec">${hd('Contas e cartões','Cadastro, edição e exclusão ficam em cada página')}<div class="acts">${btn('view',ic('bank')+'Contas','btn','data-v="contas"')}${btn('view',ic('card')+'Cartões','btn','data-v="cartoes"')}</div></section>`}
+  ${window.contaNuvem?.()||''}`},
+categs(){
+  const l=xs=>xs.map(x=>`<div class="ro"><button type="button" class="nm x" data-a="cat" data-id="${esc(x.id)}">${cem(x.id)}<span class="x"><strong>${esc(x.name)}</strong><small>${esc(x.subs.map(b=>(subEmo(x.id,b)+' '+b).trim()).join(', ')||'Sem subcategorias')}</small></span>${ic('r')}</button></div>`).join('');
+  return`${cabP('Categorias','Mude nome, emoji e subcategorias, ou crie as suas.')}<div class="h2"><section class="sec">${hd('Categorias de despesa','Toque para mudar nome, emoji ou subcategorias',btn('cat','Nova','lk'))}<div class="lst">${l(cats('d'))}</div></section>
+  <section class="sec">${hd('Categorias de receita','',btn('cat','Nova','lk','data-v="r"'))}<div class="lst">${l(cats('r'))}</div></section></div>`}
 };
 
 /* ---------- partes do Início ---------- */
@@ -3153,6 +3157,7 @@ async function runImport(){
   const TX=NV.map(r=>{const x=impTx(r),o=S.tx[r.fix];r.docs=[o?o.id:r.id];return o?['tx',o.id,{...x,id:o.id,cat:o.cat||x.cat,sub:o.cat?o.sub:x.sub}]:['tx',r.id,x]}),fp=faturas(TX),de=S.acc,antes=S.tx,anInv=S.inv;
   // baixas, lançamentos, faturas e saldo da conta vão juntos em cada lote
   const D=lemD(),marca=job.dest[0]==='c'?[['bud','_avisos',{...D,imp:today(),card:job.dest.slice(2)}]]:[];if(marca.length)job.impAntes??=D.imp||'';
+  const em=S.bud._imp;if(job.emAntes===undefined)job.emAntes=em||null;marca.push(['bud','_imp',{id:'_imp',m:{},em:{...em?.em,[job.dest]:Date.now()}}]);
   const done=[],by={},soma=r=>{if(!job.keep)return;const t=r.como?.[0]==='t';if(BX.includes(r)||r.date<=today()){by[conta]=(by[conta]||0)-r.val;if(t){const o=r.como.slice(2);by[o]=(by[o]||0)+r.val}}};let err=null,certo={};
   for(let i=0;(!i||i<NV.length)&&!err;i+=400){const R=[...(i?[]:BX),...NV.slice(i,i+400)],ops=[...(i?[]:bx.tx),...TX.slice(i,i+400)],inv=i?[]:[...fp.mais,...bx.inv];if(conta)R.forEach(soma);
     err=(await many([...inv,...ops,...(i?[]:marca),...mexeIni(de,by)])).err;if(err)break;done.push(...R);certo={...by};tell(done.length);
@@ -3175,7 +3180,7 @@ function impFeito(c){
 async function undoImport(){
   if(imp.busy)return;if(!db||!ready)return toast('Ainda sem conexão com seus dados. Nada foi desfeito.');const job=imp;job.busy=true;
   const volta=job.undo.map(id=>['tx',id,job.antes?.[id]||null,job.fez?.[id]||undefined]),done=[];let ok=true;
-  for(let i=0;(i<volta.length||!i)&&ok;i+=400){const l=volta.slice(i,i+400),fim=i+400>=volta.length;ok=!(await many([...l,...(fim?[...(job.impAntes!==undefined&&S.bud._avisos?[['bud','_avisos',{...S.bud._avisos,imp:job.impAntes}]]:[]),...(job.inv||[]),...mexeIni(S.acc,job.by,-1)]:[])])).err;if(ok)done.push(...l)}
+  for(let i=0;(i<volta.length||!i)&&ok;i+=400){const l=volta.slice(i,i+400),fim=i+400>=volta.length;ok=!(await many([...l,...(fim?[...(job.emAntes!==undefined?[['bud','_imp',job.emAntes]]:[]),...(job.impAntes!==undefined&&S.bud._avisos?[['bud','_avisos',{...S.bud._avisos,imp:job.impAntes}]]:[]),...(job.inv||[]),...mexeIni(S.acc,job.by,-1)]:[])])).err;if(ok)done.push(...l)}
   const gone=new Set(done.map(o=>o[1]));job.undo=job.undo.filter(i=>!gone.has(i));if(ok){job.inv=null;job.by=null}
   job.busy=false;if(ok){imp=null;toast('Importação desfeita.')}else{job.entered=job.entered.filter(r=>!r.docs.some(d=>gone.has(d)));job.msg=`${done.length?`Retirei ${done.length}, mas ${job.undo.length} ainda estão gravados.`:'Nada foi desfeito.'} Confira a conexão e tente de novo.`}
   render()}
@@ -3472,7 +3477,7 @@ const fica=()=>{if($('sai').hidden)return;$('sai').hidden=true;trilha()};
 addEventListener('popstate',e=>{
   const de=nivel;nivel=e.state?.n||0;if(volto){volto=false;return trilha()}if(!loaded)return;
   // navegadores antigos não fecham a janela no voltar: fecha aqui e continua na mesma tela
-  const j=['wmn','cmp','smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
+  const j=['bkp','wmn','cmp','smd','emj','mais','dlg'].map($).find(x=>x.open);if(j&&nivel<de){j.close();return sobe(de)}
   if(wEd){modoW(false);return sobe(de)}
   if(pop){pop=false;return render()}if(view!=='inicio')return voltaTela()
   if(!nivel){$('saip').textContent='Se tocar em voltar de novo, o app fecha.';$('sai').hidden=false;$('sai').querySelector('.pri').focus({preventScroll:true})}});

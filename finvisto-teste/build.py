@@ -7,7 +7,6 @@ def sub(a,b):
     assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s);s=re.sub(r'<link rel="preconnect"[^>]*>\n<link rel="stylesheet"[^>]*>\n','',s)
 sub("matchMedia('(pointer:coarse)').matches;\nlet modoFs","matchMedia('(pointer:coarse)').matches&&!matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;\nlet modoFs")
-sub('data-v="cartoes"\')}</div></section>`}','data-v="cartoes"\')}</div></section>`+(window.contaNuvem?.()||\'\')}')
 sub('Entre na sua conta do Claude para abrir seu planner.','Entre para abrir seu planner.')
 css=re.search(r'<style>\n(.*?)</style>',s,re.S);js=re.search(r'<script>\n(.*?)</script>',s,re.S)
 # O navegador pode forçar o escuro e inverter light-dark(). Aqui cada cor vira duas listas fixas: escuro por padrão, claro com data-theme.
