@@ -18,4 +18,4 @@ Testes: com o emulador do Firebase (`firebase emulators:start --project demo-p -
 
 Testes do visual: `finvisto-teste/testes/`. Testes de login e nuvem: `testes/` (emulador e `srv.js` ligados). `testes/virada.js` confere a ida e a volta entre a versão 90 e a nova.
 
-O visual original está em `temas/finvisto-original/` e na etiqueta `finvisto-v90-original`. Para voltar: `git checkout finvisto-v90-original -- src docs build.py package.json testes`. Os dados não mudam de formato.
+O visual original está em `temas/finvisto-original/` e na ramificação `finvisto-v90-original`. Para voltar: `git checkout origin/finvisto-v90-original -- src docs build.py package.json testes`. Os dados não mudam de formato.
