@@ -5,7 +5,7 @@ import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CAC
 import{bloqueio}from'./tranca.js';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=window.versaoT=91;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=window.versaoT=92;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -82,7 +82,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='lgf')return;e.pre
 const juntaNome=(n,s)=>[n,s].map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean).join(' ').slice(0,81);
 window.meuNome=()=>user?.displayName||'';
 window.salvaNome=async(n,s)=>{if(!navigator.onLine)return false;try{await Promise.race([updateProfile(user,{displayName:juntaNome(n,s)}),espera(10000).then(()=>{throw 0})]);return true}catch{return false}};
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">${ultCopia()?`Última cópia neste aparelho: ${dia(ultCopia())}.`:'Nenhuma cópia feita neste aparelho.'} É um arquivo com todos os seus dados, sem senha. Guarde fora do celular, em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button></div>${antes()?`<p class="cap">Você ${LS.get('antesT:'+user.uid)==='zero'?'apagou seus dados':'restaurou uma cópia'} em ${dia(antes())}.</p><div class="acts"><button type="button" class="btn" data-n="desvolta">${LS.get('antesT:'+user.uid)==='zero'?'Trazer meus dados de volta':'Desfazer a restauração'}</button></div>`:''}</section>`;
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">${ultCopia()?`Última cópia neste aparelho: ${dia(ultCopia())}.`:'Nenhuma cópia feita neste aparelho.'} É um arquivo com todos os seus dados, sem senha. Guarde fora do celular, em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button></div>${antes()?`<p class="cap">Você ${LS.get('antesT:'+user.uid)==='zero'?'apagou seus dados':'restaurou uma cópia'} em ${dia(antes())}.</p><div class="acts"><button type="button" class="btn" data-n="desvolta">${LS.get('antesT:'+user.uid)==='zero'?'Trazer meus dados de volta':'Desfazer a restauração'}</button></div>`:''}</section><section class="sec"><div class="sh"><div><h2>Começar do zero</h2></div></div><p class="cap">Apaga seus lançamentos, contas, cartões e metas em todos os aparelhos. Sua conta de acesso continua. Uma cópia é baixada antes, e dá para desfazer por 7 dias neste aparelho.</p><div class="acts"><button type="button" class="btn per" data-n="zera">Apagar meus dados</button></div></section>`;
 // em Perfil, depois do nome
 window.contaBotoes=()=>`<p class="cap cte">${esc(user?.email)}</p><button type="button" class="btn lgo" data-n="sair">Sair da conta</button><button type="button" class="btn lgo per" data-n="zera">Apagar meus dados</button>`;
 const toast=(t)=>aviso(t,7000);

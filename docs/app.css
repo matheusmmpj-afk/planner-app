@@ -1234,7 +1234,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;color:inheri
 .ent .btn{min-height:58px;border-radius:99px;font-size:16px}.ent .hint{margin:-6px 0 0;font-size:14px;line-height:1.45}.ent #lge:empty{display:none}.ent .lk{min-height:44px;color:var(--ink);font-weight:520}
 .entn{gap:10px}
 .cte{text-align:center;margin:6px 0 -6px;overflow-wrap:anywhere}
-.dpf .per{color:var(--red)}
+.dpf .per,.acts .per{color:var(--red)}
 /* lembrete de cópia, no desenho dos widgets */
 #cpb{margin:0 0 12px;padding:18px 20px;border-radius:var(--r,22px);background:var(--card);color:var(--ink);font-size:16px;font-weight:430;display:grid;grid-template-columns:1.35fr 1fr;gap:10px}#cpb span{grid-column:1/-1;margin-bottom:4px}
 #cpb button{min-width:0;min-height:46px;padding:0 8px;text-align:center;white-space:nowrap;border-radius:99px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:15px;font-weight:570}#cpb button:first-of-type{background:var(--ink);color:var(--bg)}
