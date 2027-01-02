@@ -2,9 +2,10 @@
 import{initializeApp}from'firebase/app';
 import{initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,updateProfile,connectAuthEmulator}from'firebase/auth';
 import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,FieldPath,deleteField,setDoc,deleteDoc,onSnapshot,writeBatch,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator}from'firebase/firestore';
+import{bloqueio}from'./tranca.js';
 
 const COLS=['tx','acc','card','cat','bud','inv','goal','gmov','inve'],cfg=window.PLANNER_CONFIG||{};
-const VERSAO=90;   // aparece em Ajustes; some 1 a cada envio
+const VERSAO=window.versaoT=91;   // aparece em Ajustes; some 1 a cada envio
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Samsung Internet: instalado como app, o navegador engole as notificações sem erro. Sem o manifesto, ele cria só um atalho, e elas chegam.
 const samsung=/SamsungBrowser/.test(navigator.userAgent);
@@ -62,26 +63,28 @@ window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null,hot:{read
 /* ---------- entrada ---------- */
 const ERR={'auth/invalid-credential':'E-mail ou senha não conferem.','auth/wrong-password':'E-mail ou senha não conferem.','auth/user-not-found':'E-mail ou senha não conferem.','auth/invalid-email':'Confira o e-mail.','auth/email-already-in-use':'Já existe uma conta com esse e-mail. Volte e entre com a senha.','auth/weak-password':'Use uma senha com pelo menos 10 caracteres.','auth/password-does-not-meet-requirements':'Use uma senha mais forte: 10 caracteres ou mais, com letras e números.','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos.','auth/network-request-failed':'Sem conexão. Para entrar pela primeira vez é preciso internet.','auth/admin-restricted-operation':'A criação de contas está desligada.','auth/operation-not-allowed':'O acesso por e-mail e senha, ou a criação de contas, está desligado no Firebase.'};
 // link de convite (?convite): mostra o cadastro mesmo com signup desligado. Quem de fato permite criar conta é o Firebase.
-const convite=new URLSearchParams(location.search).has('convite');let novo=convite;
-const logo='<div class="entl"><span><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="currentColor" stroke-width="16"/><path d="M37 54l14 14 29-29" stroke="#8df5b8" stroke-width="15"/></svg></span><b>Finvisto</b></div>';
+const convite=new URLSearchParams(location.search).has('convite');let novo=convite,entrou=false;
+const logo='<div class="entl"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M13 58C36 54 58 38 57 20C56 7 43 9 40 26C36 48 36 64 32 82C29 95 17 92 21 79C25 65 38 56 48 57C56 58 57 68 61 78C67 61 76 47 90 35" fill="none" stroke="currentColor" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Finvisto</b></div>';
 function tela(msg=''){
-  const e=$('em')?.value||'';$('entra').hidden=false;document.documentElement.classList.add('fora');
+  const e=$('em')?.value||'';tr.solta();$('entra').hidden=false;document.documentElement.classList.add('fora');
   if(!cfg.firebase?.apiKey){$('entra').innerHTML=`<div class="ent">${logo}<h1>Falta conectar a nuvem</h1><p>Os dados do seu projeto Firebase ainda não foram colocados no arquivo config.js.</p></div>`;return}
   $('entra').innerHTML=`<form class="ent" id="lgf" novalidate>${logo}<h1>${novo?'Criar meu acesso':'Entrar'}</h1><p>${novo?'É com este e-mail e esta senha que você abre o Finvisto em qualquer aparelho.':'Seus dados ficam na nuvem e só abrem com o seu acesso.'}</p>
-  ${novo?`<div class="entn"><label>Nome<input id="nm" maxlength="40" autocomplete="given-name" autocapitalize="words"></label><label>Sobrenome<input id="sb" maxlength="40" autocomplete="family-name" autocapitalize="words"></label></div>`:''}<label>E-mail<input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(e)}"></label><label>Senha<input id="pw" type="password" autocomplete="${novo?'new-password':'current-password'}"></label>${novo?'<label>Repita a senha<input id="pw2" type="password" autocomplete="new-password"></label><p class="hint">Pelo menos 10 caracteres. Não use a senha do banco nem a do e-mail.</p>'+(convite?'<p class="hint">O Finvisto está em teste. Seus dados ficam separados dos de outras pessoas.</p>':''):''}
-  <p id="lge" role="alert">${esc(msg)}</p><button class="btn pri" id="lgb">${novo?'Criar e abrir':'Entrar'}</button>${novo?'':'<button type="button" class="lk" data-n="senha">Esqueci a senha</button>'}${cfg.signup===false&&!convite?'':`<button type="button" class="lk" data-n="troca">${novo?'Já tenho acesso':'Primeiro acesso'}</button>`}</form>`}
+  ${novo?`<div class="entn"><label class="flo"><span>Nome</span><input id="nm" maxlength="40" autocomplete="given-name" autocapitalize="words"></label><label class="flo"><span>Sobrenome</span><input id="sb" maxlength="40" autocomplete="family-name" autocapitalize="words"></label></div>`:''}<label class="flo"><span>E-mail</span><input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(e)}"></label><label class="flo"><span>Senha</span><input id="pw" type="password" autocomplete="${novo?'new-password':'current-password'}"></label>${novo?'<label class="flo"><span>Repita a senha</span><input id="pw2" type="password" autocomplete="new-password"></label><p class="hint">Pelo menos 10 caracteres. Não use a senha do banco nem a do e-mail.</p>'+(convite?'<p class="hint">O Finvisto está em teste. Seus dados ficam separados dos de outras pessoas.</p>':''):''}
+  <p id="lge" role="alert">${esc(msg)}</p><button class="btn brc" id="lgb">${novo?'Criar e abrir':'Entrar'}</button>${novo?'':'<button type="button" class="lk" data-n="senha">Esqueci a senha</button>'}${cfg.signup===false&&!convite?'':`<button type="button" class="btn lgo" data-n="troca">${novo?'Já tenho acesso':'Primeiro acesso'}</button>`}</form>`}
 const diz=t=>{const e=$('lge');if(e)e.textContent=t},erro=e=>diz(ERR[e?.code]||'Não deu certo agora. Tente de novo.');
 document.addEventListener('submit',async e=>{if(e.target.id!=='lgf')return;e.preventDefault();e.stopImmediatePropagation();
   const m=$('em').value.trim(),p=$('pw').value,b=$('lgb'),nome=novo?juntaNome($('nm').value,$('sb').value):'';if(novo&&(!$('nm').value.trim()||!$('sb').value.trim()))return diz('Preencha seu nome e sobrenome.');if(!m||!p)return diz('Preencha e-mail e senha.');
   if(novo&&p.length<10)return diz(ERR['auth/weak-password']);if(novo&&p!==$('pw2').value)return diz('As duas senhas não estão iguais.');
-  b.disabled=true;diz('');try{const c=await(novo?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,m,p);if(nome)updateProfile(c.user,{displayName:nome}).then(()=>window.nomeMudou?.(),()=>{})}catch(x){erro(x);b.disabled=false}},true);
+  b.disabled=true;diz('');entrou=true;try{const c=await(novo?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,m,p);if(nome)updateProfile(c.user,{displayName:nome}).then(()=>window.nomeMudou?.(),()=>{})}catch(x){entrou=false;erro(x);b.disabled=false}},true);
 
 /* ---------- conta e cópia de segurança (em Ajustes) ---------- */
 // O nome fica no perfil do acesso, junto do e-mail, e vale em todos os aparelhos.
 const juntaNome=(n,s)=>[n,s].map(x=>String(x).replace(/\s+/g,' ').trim()).filter(Boolean).join(' ').slice(0,81);
 window.meuNome=()=>user?.displayName||'';
 window.salvaNome=async(n,s)=>{if(!navigator.onLine)return false;try{await Promise.race([updateProfile(user,{displayName:juntaNome(n,s)}),espera(10000).then(()=>{throw 0})]);return true}catch{return false}};
-window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Conta e cópia de segurança</h2><p>${user?.displayName?esc(user.displayName)+'<br>':''}${esc(user?.email)}</p></div></div><p class="cap">${ultCopia()?`Última cópia neste aparelho: ${dia(ultCopia())}.`:'Nenhuma cópia feita neste aparelho.'} É um arquivo com todos os seus dados, sem senha. Guarde fora do celular, em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-a="nome">${user?.displayName?'Mudar nome':'Colocar meu nome'}</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button><button type="button" class="btn" data-n="sair">Sair</button></div>${antes()?`<p class="cap">Você restaurou uma cópia em ${dia(antes())}.</p><div class="acts"><button type="button" class="btn" data-n="desvolta">Desfazer a restauração</button></div>`:''}<p class="cap">Versão ${VERSAO}</p></section>`;
+window.contaNuvem=()=>`<section class="sec"><div class="sh"><div><h2>Cópia de segurança</h2><p>${esc(user?.email)}</p></div></div><p class="cap">${ultCopia()?`Última cópia neste aparelho: ${dia(ultCopia())}.`:'Nenhuma cópia feita neste aparelho.'} É um arquivo com todos os seus dados, sem senha. Guarde fora do celular, em um lugar só seu.</p><div class="acts"><button type="button" class="btn" data-n="copia">Baixar cópia</button><button type="button" class="btn" data-n="volta">Restaurar cópia</button></div>${antes()?`<p class="cap">Você ${LS.get('antesT:'+user.uid)==='zero'?'apagou seus dados':'restaurou uma cópia'} em ${dia(antes())}.</p><div class="acts"><button type="button" class="btn" data-n="desvolta">${LS.get('antesT:'+user.uid)==='zero'?'Trazer meus dados de volta':'Desfazer a restauração'}</button></div>`:''}</section>`;
+// em Perfil, depois do nome
+window.contaBotoes=()=>`<p class="cap cte">${esc(user?.email)}</p><button type="button" class="btn lgo" data-n="sair">Sair da conta</button><button type="button" class="btn lgo per" data-n="zera">Apagar meus dados</button>`;
 const toast=(t)=>aviso(t,7000);
 const dia=ms=>new Date(+ms).toLocaleDateString('pt-BR');
 const ultCopia=()=>+LS.get('copia:'+user?.uid)||0;
@@ -117,7 +120,7 @@ export function planoCopia(p,atual,modo){
 
 /* Antes de restaurar, os dados atuais ficam guardados no aparelho por 7 dias, para desfazer, e também descem como arquivo. */
 const SEG='seguranca-planner',antes=()=>{const v=+LS.get('antes:'+user?.uid)||0;return Date.now()-v<7*864e5?v:0};
-const esquece=async()=>{if(user)LS.del('antes:'+user.uid);try{await caches.delete(SEG)}catch{}};
+const esquece=async()=>{if(user){LS.del('antes:'+user.uid);LS.del('antesT:'+user.uid)}try{await caches.delete(SEG)}catch{}};
 const lig=n=>`${n} ${n===1?'registro':'registros'}`;
 let resto=null;
 const folha=(t,h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class="dh"><h2 id="mst">${t}</h2><button type="button" class="ib" data-a="xmais" aria-label="Fechar">✕</button></div>${h}`;if(!d.open)d.showModal();d.scrollTop=0};
@@ -130,31 +133,42 @@ async function volta(){
     folha('Restaurar cópia',`<p class="hint">Cópia ${p.em?'de '+dia(p.em):'sem data'}, com ${lig(p.l.length)}.${p.ruins.length?` ${p.ruins.length===1?'Um registro está danificado e não será restaurado':p.ruins.length+' registros estão danificados e não serão restaurados'}.`:''}</p>${x.ops.length?`<div class="resto">
       <button type="button" class="btn" data-n="falta" ${y.ops.length?'':'disabled'}><strong>Trazer só o que falta</strong><small>${y.ops.length?`Volta o que foi apagado depois da cópia: ${lig(y.ops.length)}. O resto fica como está.`:'Não falta nada: tudo o que está na cópia ainda existe.'}</small></button>
       <button type="button" class="btn" data-n="exata"><strong>Voltar exatamente a esta cópia</strong><small>Tudo fica como estava naquele dia: ${x.traz.length} ${x.traz.length===1?'volta':'voltam'}, ${x.muda.length} ${x.muda.length===1?'muda':'mudam'} e ${x.sai.length} ${x.sai.length===1?'criado depois sai':'criados depois saem'}.</small></button></div>
-      <p class="hint">Antes, o Finvisto baixa um arquivo com os dados de agora. Você também pode desfazer em Ajustes por 7 dias.</p>`:'<p>Seus dados já estão iguais a esta cópia. Não há nada para restaurar.</p>'}`)};
+      <p class="hint">Antes, o Finvisto baixa um arquivo com os dados de agora. Você também pode desfazer em Dados e arquivos por 7 dias.</p>`:'<p>Seus dados já estão iguais a esta cópia. Não há nada para restaurar.</p>'}`)};
   i.click()}
 const envia=async ops=>{const e=[];for(let k=0;k<ops.length;k+=500)e.push(lote(ops.slice(k,k+500)));vigia();return Promise.race([Promise.all(e).then(()=>true),espera(20000).then(()=>false)])};
+const guarda=async agora=>{try{await(await caches.open(SEG)).put('./__antes',new Response(JSON.stringify({uid:user.uid,app:'planner',v:1,em:new Date().toISOString(),dados:agora})));return true}catch{toast('Não consegui guardar os dados atuais neste aparelho. Nada mudou.');return false}};
+// Começar do zero: a conta continua, os registros saem de todos os aparelhos. Dá para desfazer por 7 dias.
+async function zera(){
+  if(!podeVoltar())return;const agora=JSON.parse(JSON.stringify(last)),x=planoCopia({l:[],ruins:[]},agora,'exata');if(!x.ops.length)return toast('Não há nada para apagar.');
+  if(!confirm(`Apagar todos os seus dados?\n\n${x.ops.length===1?'1 registro sai':x.ops.length+' registros saem'} de todos os aparelhos. Sua conta continua. Antes, um arquivo com tudo é baixado, e dá para desfazer por 7 dias em Dados e arquivos.`))return;
+  if(!await guarda(agora))return;arquivo('finvisto-antes-de-apagar',agora);LS.set('antes:'+user.uid,Date.now());LS.set('antesT:'+user.uid,'zero');
+  try{const foi=await envia(x.ops);for(const k of['agentes','papos','avok'])LS.del(k);toast('Dados apagados.'+(foi?'':' Ainda não subiu para a nuvem.')+' Para desfazer, vá em Dados e arquivos.');if(foi)setTimeout(()=>location.reload(),1600);else redesenha()}
+  catch{redesenha();toast('A nuvem não aceitou apagar tudo. Confira a internet e tente de novo.')}}
 async function restaura(modo){
   const p=resto;if(!p||!podeVoltar())return;const agora=last&&JSON.parse(JSON.stringify(last)),x=planoCopia(p,agora,modo);
   if(modo==='exata'&&x.sai.length&&!confirm(`Voltar exatamente à cópia?\n\n${x.sai.length===1?'1 registro criado depois dela será apagado':x.sai.length+' registros criados depois dela serão apagados'}.`))return;
   resto=null;$('mais').close();
   // sem a cópia de volta guardada no aparelho, não começa
-  try{await(await caches.open(SEG)).put('./__antes',new Response(JSON.stringify({uid:user.uid,app:'planner',v:1,em:new Date().toISOString(),dados:agora})))}catch{return toast('Não consegui guardar os dados atuais neste aparelho. Nada mudou.')}
+  if(!await guarda(agora))return;LS.del('antesT:'+user.uid);
   arquivo('finvisto-antes-de-restaurar',agora);
-  try{const foi=await envia(x.ops);LS.set('antes:'+user.uid,Date.now());redesenha();toast(`Cópia restaurada: ${lig(x.ops.length)}.${foi?'':' Ainda não subiu para a nuvem.'} Para desfazer, vá em Ajustes.`)}
-  catch{LS.set('antes:'+user.uid,Date.now());redesenha();toast('A nuvem não aceitou a restauração inteira. Confira a internet e tente de novo, ou desfaça em Ajustes.')}}
+  try{const foi=await envia(x.ops);LS.set('antes:'+user.uid,Date.now());redesenha();toast(`Cópia restaurada: ${lig(x.ops.length)}.${foi?'':' Ainda não subiu para a nuvem.'} Para desfazer, vá em Dados e arquivos.`)}
+  catch{LS.set('antes:'+user.uid,Date.now());redesenha();toast('A nuvem não aceitou a restauração inteira. Confira a internet e tente de novo, ou desfaça em Dados e arquivos.')}}
 async function desvolta(){
   if(!podeVoltar())return;let j;try{const r=await(await caches.open(SEG)).match('./__antes'),s=await r.text();if(JSON.parse(s).uid!==user.uid)throw 0;j=JSON.parse(s)}catch{return toast('Os dados de antes não estão mais neste aparelho. Use o arquivo finvisto-antes-de-restaurar.')}
   // aqui os dados saíram do próprio app: voltam todos, sem conferência
   const l=COLS.flatMap(c=>Object.entries(j.dados[c]||{}).map(([id,d])=>[c,id,d])),x=planoCopia({l,ruins:[]},last,'exata');
-  if(!confirm(`Desfazer a restauração?\n\nTudo volta a ser como era antes dela. O que você lançou ou mudou depois da restauração se perde.`))return;
-  try{const foi=await envia(x.ops);await esquece();redesenha();toast('Restauração desfeita.'+(foi?'':' Ainda não subiu para a nuvem.'))}catch{toast('Não deu para desfazer agora. Confira a internet e tente de novo.')}}
-async function sair(){
-  if(!confirm('Sair do Finvisto neste aparelho?\n\nSeus dados continuam na nuvem.'))return;
+  const z=LS.get('antesT:'+user.uid)==='zero';if(!confirm(z?'Trazer seus dados de volta?\n\nTudo volta a ser como era antes de apagar. O que você lançou depois se perde.':`Desfazer a restauração?\n\nTudo volta a ser como era antes dela. O que você lançou ou mudou depois da restauração se perde.`))return;
+  try{const foi=await envia(x.ops);await esquece();redesenha();toast((z?'Seus dados voltaram.':'Restauração desfeita.')+(foi?'':' Ainda não subiu para a nuvem.'))}catch{toast('Não deu para desfazer agora. Confira a internet e tente de novo.')}}
+// devolve '' quando sai, ou o que impediu. O que é só deste aparelho (PIN, foto, conversas, widgets) sai junto
+async function saiJa(){
   const ok=await Promise.race([waitForPendingWrites(fs).then(()=>true,()=>false),espera(4000).then(()=>false)]);
-  if(!ok)return toast('Há alterações que ainda não subiram para a nuvem. Espere elas subirem e tente de novo.');
-  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await esquece();await signOut(auth);try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}addEventListener('pagehide',()=>{try{sessionStorage.removeItem('tela')}catch{}});location.reload()}
+  if(!ok)return'Há alterações que ainda não subiram para a nuvem. Espere elas subirem e tente de novo.';
+  COLS.forEach(c=>LS.del(chave(c)));await avDesliga();LS.del('ag');await esquece();await signOut(auth);for(const k of['seg','foto','papos','agentes','avok','quadros','grupos','folga','oferta'])LS.del(k);
+  try{await terminate(fs);await clearIndexedDbPersistence(fs)}catch{}addEventListener('pagehide',()=>{try{sessionStorage.removeItem('tela');sessionStorage.removeItem('segok')}catch{}});location.reload();return''}
+async function sair(){if(!confirm('Sair do Finvisto neste aparelho?\n\nSeus lançamentos continuam na nuvem. O PIN, a foto, as conversas e a arrumação dos widgets saem deste aparelho.'))return;const m=await saiJa();if(m)toast(m)}
+const tr=bloqueio(async()=>navigator.onLine?saiJa():'Sem internet não dá para entrar com a senha. Conecte e tente de novo.');
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;
-  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='exata'||n==='falta')restaura(n);else if(n==='desvolta')desvolta();else if(n==='depois'){LS.set('copiaDepois:'+user.uid,Date.now()+7*864e5);$('cpb')?.remove()}else if(n==='sair')sair();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='envia')envLiga();else if(n==='envcopia')envCopia();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
+  if(n==='troca'){novo=!novo;tela()}else if(n==='copia')copia();else if(n==='volta')volta();else if(n==='exata'||n==='falta')restaura(n);else if(n==='desvolta')desvolta();else if(n==='depois'){LS.set('copiaDepois:'+user.uid,Date.now()+7*864e5);$('cpb')?.remove()}else if(n==='sair')sair();else if(n==='zera')zera();else if(n==='avliga')avLiga();else if(n==='avdesliga')avDesliga().then(()=>toast('Avisos desativados.'));else if(n==='avteste')avTeste();else if(n==='avcal')avCal();else if(n==='envia')envLiga();else if(n==='envcopia')envCopia();else if(n==='agsync')agSync();else if(n==='agpara'){LS.del('ag');agTok='';agPinta('Sincronização desligada neste aparelho. A agenda continua na sua conta Google.')}
   else if(n==='senha'){const m=$('em').value.trim();if(!m)return diz('Escreva seu e-mail acima e toque de novo.');try{await sendPasswordResetEmail(auth,m);diz('Se houver uma conta com esse e-mail, o link para trocar a senha chega em instantes. Olhe também o spam.')}catch(x){erro(x)}}});
 
 /* ---------- avisos de vencimento ----------
@@ -263,14 +277,19 @@ if(matchMedia('(pointer:coarse)').matches)for(const t of['touchstart','touchmove
 /* ---------- abertura ----------
    Fica até os dados ou a tela de entrada aparecerem. O mínimo, contado desde o começo da página, só deixa o visto terminar.
    Ao recarregar não aparece: antes.js marca a página com .re. */
-{const re=document.documentElement.classList.contains('re');if(re)$('abre')?.remove();
-  const a=$('abre'),pronto=()=>$('msg')?.hidden||!$('entra').hidden;let foi=false;
-  const sai=()=>{if(foi)return;foi=true;ob.disconnect();a.classList.add('vai');setTimeout(()=>{a.remove();cor()},260)};
-  const olha=()=>{if(pronto())setTimeout(sai,Math.max(0,700-performance.now()))},ob=new MutationObserver(olha);
-  if(a){for(const i of['msg','entra'])if($(i))ob.observe($(i),{attributes:true,attributeFilter:['hidden']});setTimeout(sai,6000);queueMicrotask(olha)}}
+// o bloqueio entra antes de os dados aparecerem: com o logo na tela, quando ele sai; sem o logo, quando a conta é conhecida
+let coberta=!!$('abre')&&!document.documentElement.classList.contains('re');
+const prende=()=>{if(!user||coberta)return;if(entrou){entrou=false;tr.ok()}else tr.prende()};
+const respira=()=>{const l=document.querySelector('.luz');if(!l)return;l.classList.remove('resp');void l.offsetWidth;l.classList.add('resp')};
+{const a=$('abre'),pronto=()=>$('msg')?.hidden||!$('entra').hidden;let foi=false;if(!coberta)a?.remove();
+  const sai=()=>{if(foi)return;foi=true;ob.disconnect();coberta=false;prende();a.classList.add('vai');respira();setTimeout(()=>{a.remove();cor()},260)};
+  const olha=()=>{if(pronto())setTimeout(sai,Math.max(0,(matchMedia('(display-mode:standalone)').matches?1600:1180)-performance.now()))},ob=new MutationObserver(olha);
+  if(coberta){for(const i of['msg','entra'])if($(i))ob.observe($(i),{attributes:true,attributeFilter:['hidden']});setTimeout(sai,6000);queueMicrotask(olha)}}
+// quem volta ao app depois de um tempo fora vê a luz do topo respirar de novo
+let saiuEm=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>30000)respira()});
 
 /* ---------- início ---------- */
-const cor=()=>{if($('abre'))return;const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#ffffff':'#1c1f22'};
+const cor=()=>{if($('abre'))return;const l=document.documentElement.dataset.theme==='light';document.querySelector('meta[name=theme-color]').content=l?'#f4f4f6':'#0a0a0c'};
 new MutationObserver(cor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});cor();
 // Versão nova: baixa por trás e espera. Só troca quando a pessoa toca em Atualizar, ou quando o app é fechado de vez.
 if('serviceWorker'in navigator&&!cfg.semSW){let pediu=false,visto=0;const sw=navigator.serviceWorker;
@@ -281,7 +300,7 @@ if('serviceWorker'in navigator&&!cfg.semSW){let pediu=false,visto=0;const sw=nav
     reg.addEventListener('updatefound',()=>{const n=reg.installing;n?.addEventListener('statechange',()=>{if(n.state==='installed')mostra()})});
     mostra();visto=Date.now();document.addEventListener('visibilitychange',olha);addEventListener('online',olha);setInterval(olha,18e5);
     $('nova').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;if(v==='depois'){$('nova').hidden=true;return}
-      if(!reg.waiting)return location.reload();pediu=true;e.target.closest('button').disabled=true;reg.waiting.postMessage('atualiza')})}).catch(()=>{})}
+      if(!reg.waiting)return location.reload();pediu=true;e.target.closest('button').disabled=true;reg.waiting.postMessage('atualiza');setTimeout(()=>location.reload(),5000)})}).catch(()=>{})}
 if(!cfg.firebase?.apiKey)tela();else{
   /* Abrir sem esperar a internet: o Firebase confere a conta na nuvem antes de entregar o que já está no aparelho. Enquanto ele abre,
      esse pedido volta como "sem rede", o mesmo caminho de quem abre offline. Logo depois a conta é conferida de verdade (confere).
@@ -293,4 +312,4 @@ if(!cfg.firebase?.apiKey)tela();else{
   const app=initializeApp(cfg.firebase);auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});auth.languageCode='pt-BR';
   fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:CACHE_SIZE_UNLIMITED})});
   if(cfg.emulador&&location.hostname==='localhost'){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(fs,'127.0.0.1',8080)}
-  onAuthStateChanged(auth,u=>{const era=abrindo;pronta();if(!u){if(user)return;return tela()}if(user&&user.uid!==u.uid)return location.reload();user=u;$('entra').hidden=true;$('entra').innerHTML='';document.documentElement.classList.remove('fora');navigator.storage?.persist?.().catch(()=>{});rede();vigia();abre();if(era)setTimeout(()=>confere(u),1500)})}
+  onAuthStateChanged(auth,u=>{const era=abrindo;pronta();if(!u){if(user)return;return tela()}if(user&&user.uid!==u.uid)return location.reload();user=u;$('entra').hidden=true;$('entra').innerHTML='';document.documentElement.classList.remove('fora');navigator.storage?.persist?.().catch(()=>{});prende();rede();vigia();abre();if(era)setTimeout(()=>confere(u),1500)})}

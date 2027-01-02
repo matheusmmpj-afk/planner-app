@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Finvisto</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com/calendar/ https://raw.githubusercontent.com/matheusmmpj-afk/planner-app/ https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#073b32">
+<meta name="theme-color" content="#0a0a0c">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -19,12 +19,13 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<div id="abre" role="status" aria-label="Abrindo o Finvisto"><svg viewBox="7 4 86 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M74 16H21v68" stroke="#fff" stroke-width="16"/><path class="vt" pathLength="1" d="M37 54l14 14 29-29" stroke="#8df5b8" stroke-width="15"/></svg><b aria-hidden="true">Finvisto</b></div>
+<div id="abre" role="status" aria-label="Abrindo o Finvisto"><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M13 58C36 54 58 38 57 20C56 7 43 9 40 26C36 48 36 64 32 82C29 95 17 92 21 79C25 65 38 56 48 57C56 58 57 68 61 78C67 61 76 47 90 35" fill="none" stroke="currentColor" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b aria-hidden="true">Finvisto</b></div>
 <div id="net" role="status" hidden></div>
 <div id="nova" role="status" hidden><span><b>Nova versão</b><small>Seus dados não mudam.</small></span><button type="button" data-v="depois">Depois</button><button type="button" class="ja" data-v="ja">Atualizar</button></div>
 <div id="entra" hidden></div>
 <aside class="sb" id="side"></aside>
 <div class="pg">
+<div class="luz" aria-hidden="true"><div><i></i><i></i><i></i><i></i></div></div>
 <header class="hd" id="hd"></header>
 <div id="msg" class="big load" role="status"><p>Carregando seus dados…</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <main id="main"></main>
@@ -33,6 +34,7 @@
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <dialog id="mais" aria-labelledby="mst"></dialog>
 <dialog id="emj" aria-labelledby="emt"></dialog>
+<dialog id="cmp" aria-label="Pergunte ou lance um gasto"></dialog>
 <dialog id="smd" aria-labelledby="smt"></dialog>
 <div id="sai" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="sait" aria-describedby="saip"><h2 id="sait">Tem certeza que deseja sair?</h2><p id="saip"></p><div class="acts"><button type="button" class="btn" data-v="sair">Sair</button><button type="button" class="btn pri" data-v="ficar">Continuar</button></div></div></div>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>

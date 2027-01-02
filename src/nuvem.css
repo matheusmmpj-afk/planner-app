@@ -1,0 +1,15 @@
+
+/* ---------- só do Finvisto com nuvem: entrada, conta e avisos ---------- */
+#entra{padding:max(28px,env(safe-area-inset-top,0px)) 22px max(28px,env(safe-area-inset-bottom,0px));background:radial-gradient(120% 46% at 50% -8%,color-mix(in srgb,var(--men) 30%,transparent),transparent 72%) no-repeat,var(--bg)}
+.ent{gap:18px;padding:0;background:none;border:0;border-radius:0}
+.entl{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:10px}.entl svg{width:76px;height:76px;margin-left:-8px;color:var(--acc)}.entl b{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.ent h1{font-size:32px;letter-spacing:-.03em}.ent h1+p{margin:-10px 0 6px;line-height:1.45}
+.ent .flo{display:block;font-size:inherit}.ent .flo>span{background:var(--bg)}.ent .flo input{min-height:60px;border-radius:99px;background:none;padding:0 22px;font-size:16.5px;margin:0}
+.ent .btn{min-height:58px;border-radius:99px;font-size:16px}.ent .hint{margin:-6px 0 0;font-size:14px;line-height:1.45}.ent #lge:empty{display:none}.ent .lk{min-height:44px;color:var(--ink);font-weight:520}
+.entn{gap:10px}
+.cte{text-align:center;margin:6px 0 -6px;overflow-wrap:anywhere}
+.dpf .per{color:var(--red)}
+/* lembrete de cópia, no desenho dos widgets */
+#cpb{margin:0 0 12px;padding:18px 20px;border-radius:var(--r,22px);background:var(--card);color:var(--ink);font-size:16px;font-weight:430;display:grid;grid-template-columns:1.35fr 1fr;gap:10px}#cpb span{grid-column:1/-1;margin-bottom:4px}
+#cpb button{min-width:0;min-height:46px;padding:0 8px;text-align:center;white-space:nowrap;border-radius:99px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:15px;font-weight:570}#cpb button:first-of-type{background:var(--ink);color:var(--bg)}
+:root[data-theme=light] #cpb{border:1px solid var(--line)}
