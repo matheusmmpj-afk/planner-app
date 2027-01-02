@@ -13,4 +13,6 @@ As telas novas ficam em `src/telas.js` e `src/telas.css`: Início em quadros, La
 
 `src/marcas.js` tem os desenhos que identificam lojas, serviços, bancos e cartões. As marcas são dos seus donos e aparecem só para a pessoa reconhecer de quem é o gasto; antes de vender o app, vale conferir as regras de uso de cada uma.
 
-Origem dos desenhos: Simple Icons, CoreUI Brands e SVG Logos (CC0), Custom Brand Icons (MIT) e, para os bancos, o repositório Tgentil/Bancos-em-SVG, que não informa licença. Claro, 99, Mercado Livre, Magalu, Rappi, Shein, Booking, Oi, Smart Fit e Wellhub não estão nesses pacotes: aqui é só o nome escrito na cor da marca.
+Origem dos desenhos: Simple Icons, CoreUI Brands e SVG Logos (CC0); Custom Brand Icons e theSVG (MIT nos arquivos; as marcas continuam dos donos); para boa parte das lojas brasileiras, a coleção detain/svg-logos, cópia do WorldVectorLogo, que não informa licença; para os bancos, Tgentil/Bancos-em-SVG, que não informa licença, e logos-bancos-br (MIT no código, desenhos dos sites oficiais e do Open Finance).
+
+Algumas marcas não têm desenho aberto, como 99, Magalu, Rappi, Assaí, Atacadão, Drogasil, Ipiranga, Havan, Correios, Azul, Smart Fit, Wellhub, CPFL e Cemig: aqui é só o nome escrito numa cor parecida com a da marca, não o logo dela. São as linhas com tamanho 0 em `src/marcas.js`.
