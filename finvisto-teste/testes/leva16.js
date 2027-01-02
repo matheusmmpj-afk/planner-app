@@ -1,0 +1,45 @@
+// Assinaturas: lista, escolher um lançamento, linha dos meses, recado do ano, editar e ocultar do somatório.
+process.env.HOJE='2027-01-13T12:00:00-03:00';
+(async()=>{const tx={},T=(id,date,val,desc,o={})=>tx[id]={id,type:'d',date,val,desc,cat:'mercado',sub:'',acc:'a',paid:true,...o};
+T('nx','2026-10-09',4000,'Netflix',{rep:'m',cat:'assinaturas',paid:undefined,ov:{'2026-10':'p','2026-11':'p'}});
+T('sp','2026-11-20',2190,'Spotify',{rep:'m',cat:'assinaturas',paid:undefined,acc:undefined,card:'c',im:'2026-12',ov:{}});
+T('ac','2026-09-05',9900,'Academia <b>',{rep:'m',cat:'moradia',paid:undefined,ov:{'2026-09':'p','2026-10':'p','2026-11':'p','2026-12':'p','2027-01':'p'}});
+T('j1','2026-11-18',1500,'Jornal');T('j2','2026-12-18',1500,'Jornal');T('pd','2027-01-11',3000,'Padaria');T('ct','2027-01-08',20000,'Loja X',{acc:undefined,card:'c',im:'2027-02',paid:undefined,cat:'extras'});T('sl','2027-01-05',500000,'Salario',{type:'r',cat:'salario'});
+const S0={acc:{a:{id:'a',name:'Inter',ini:900000}},card:{c:{id:'c',name:'Nubank 8765',close:28,due:10,limit:500000}},inv:{},bud:{},goal:{},gmov:{},inve:{},tx};
+const{p,ok,fim}=await require('./base.js')(5164,S0,true),D=e=>p.evaluate(e=>__dentro(e),e),w=(n=180)=>p.waitForTimeout(n),t=async s=>(await p.innerText(s)).replace(/\s+/g,' ');p.setDefaultTimeout(3000);let x;
+await D("(modoFs='0',0)");await p.evaluate(()=>document.fullscreenElement&&document.exitFullscreen());await p.setViewportSize({width:390,height:844});await w(300);
+const vai=async v=>{await D(`(view='${v}',go(),0)`);await w()},abre=async id=>{await vai('assin');await p.click(`#main .ctx0 [data-a=xdet][data-id=${id}]`);await w()};
+await vai('assin');x=await t('#main');ok('lista com total e dia',/Compromisso mensal R\$ 61,90/.test(x)&&/2 assinaturas/.test(x)&&/Netflix Pago todo dia 9 R\$ 40,00/.test(x)&&/Spotify Pago todo dia 20/.test(x),x);
+ok('a lista vem antes do "ainda usa?"',!/Ainda usa/.test(x)||x.indexOf('Pago todo dia')<x.indexOf('Ainda usa'),x);
+await p.evaluate(()=>{document.querySelector('#main').style.minHeight='2000px';scrollTo(0,200)});await w(350);ok('ao rolar, o total sobe para o topo',await p.$eval('.rol1',e=>e.textContent.includes('61,90')&&getComputedStyle(e).opacity==='1'));await p.evaluate(()=>{document.querySelector('#main').style.minHeight='';scrollTo(0,0)});
+// detalhe
+await abre('nx');x=await t('#main');ok('detalhe de assinatura',/Assinatura paga todo dia 9/.test(x)&&/Forma de pagamento/.test(x)===false&&/Lançamento recorrente/.test(x),x);
+const L=await p.$$eval('.ltm li',l=>l.map(e=>[e.querySelector('b').textContent,e.className.trim()]));ok('linha dos meses',L.map(a=>a[0]).join()==='Nov,Dez,Jan,Fev,Mar'&&L[0][1]==='ok'&&/atr1/.test(L[1][1])&&/at$/.test(L[2][1])&&L[3][1]==='',JSON.stringify(L));
+ok('recado do último ano soma só o que foi pago',/gastou R\$ 80,00 com essa assinatura/.test(await t('.ria')),await t('.ria'));
+await abre('sp');x=await t('#main');ok('no cartão mostra conta e forma de pagamento',/Conta Nubank/.test(x)&&/Forma de pagamento Cartão de crédito •••• 8765/.test(x),x);ok('cartão: meses que passaram contam',/R\$ 43,80/.test(await t('.ria')),await t('.ria'));
+// editar: nome
+await p.click('.hd [data-a=xed]');await w();ok('abre em tela cheia, Salvar apagado',await p.$eval('#mais',e=>e.open&&e.classList.contains('tl'))&&await p.isDisabled('#edf .brc')&&await p.inputValue('#edn')==='Spotify');
+await p.fill('#edn','');ok('sem nome avisa',await p.isEnabled('#edf .brc'));await p.click('#edf .brc');ok('mensagem do nome',/Dê um nome/.test(await t('#ede')));
+await p.fill('#edn','Spotify <i>Duo</i>');await p.keyboard.press('Enter');await w(300);ok('salva o nome e volta ao detalhe',await D("S.tx.sp.desc==='Spotify <i>Duo</i>'&&view==='detalhe'")&&!await p.$('#main h2 i')&&!await p.$('#mais[open]'),await t('.dth'));
+// ocultar do somatório: assinatura
+const sal=await D('bal(S.acc.a)'),fat=await D("invTotal('c','2027-02')");await p.click('.hd [data-a=xed]');await w();await p.click('#mais [data-a=xedoc]');ok('chave liga e acende o Salvar',await p.getAttribute('#mais [data-a=xedoc]','aria-checked')==='true'&&await p.isEnabled('#edf .brc'));await p.click('#edf .brc');await w(300);
+ok('detalhe avisa',/Não conta nos totais/.test(await t('#main')));await vai('assin');x=await t('#main');ok('sai do compromisso mensal, continua na lista',/Compromisso mensal R\$ 40,00/.test(x)&&/fora do somatório/.test(x),x);ok('fatura e saldo iguais',await D('bal(S.acc.a)')===sal&&await D("invTotal('c','2027-02')")===fat);
+// formulário completo não perde a marca
+await p.click('#main .ctx0 [data-id=sp]');await w();await p.click('.hd [data-a=xed]');await w();await p.click('#mais .dts');await w(300);ok('Valor, conta e repetição abre o formulário',await p.inputValue('#v')==='21,90');await p.fill('#v','25,00');await p.evaluate(()=>document.querySelector('#dlg [name=sc][value="2"]')?.click());await p.click('#dlg .fa .pri');await w(400);ok('segue fora do somatório depois do formulário',await D("Object.values(S.tx).filter(t=>/Spotify/.test(t.desc)).every(t=>t.oc===1)")&&await D("Object.values(S.tx).some(t=>/Spotify/.test(t.desc)&&t.val===2500)"),await D("JSON.stringify(Object.values(S.tx).filter(t=>/Spotify/.test(t.desc)))"));
+// gasto avulso: data e somatório
+const g0=await D("sum(gastosDe('2027-01'),o=>o.val)"),f0=await D('fxMes().dp');await D("(det={id:'pd',m:'2027-01'},view='detalhe',go(),0)");await w();await p.click('.hd [data-a=xed]');await w();await p.fill('#edd','2027-01-10');await p.click('#mais [data-a=xedoc]');await p.click('#edf .brc');await w(300);
+ok('avulso: data nova e fora dos gastos e do fluxo',await D("S.tx.pd.date")==='2027-01-10'&&g0-await D("sum(gastosDe('2027-01'),o=>o.val)")===3000&&f0-await D('fxMes().dp')===3000&&await D('bal(S.acc.a)')===sal);
+await vai('lanc');ok('marca na lista de Lançamentos',/fora do somatório/.test(await t('#list')));
+await D("(det={id:'pd',m:'2027-01'},view='detalhe',go(),0)");await w();await p.click('.hd [data-a=xed]');await w();await p.fill('#edd','2026-12-30');await p.click('#mais [data-a=xedoc]');await p.click('#edf .brc');await w(300);ok('mudar de mês continua no detalhe e volta a contar',await D("view==='detalhe'&&!('oc' in S.tx.pd)&&S.tx.pd.date==='2026-12-30'")&&/30 de dezembro de 2026/.test(await t('.dth')));
+await D("(det={id:'ct',m:'2027-02'},view='detalhe',go(),0)");await w();await p.click('.hd [data-a=xed]');await w();await p.fill('#edd','2026-12-20');await p.click('#edf .brc');await w(300);ok('compra no cartão muda de fatura com a data',await D('S.tx.ct.im')==='2027-01',await D('JSON.stringify(S.tx.ct)'));
+// escolher assinatura
+await vai('assin');await p.click('[data-a=xpas]');await w();x=await t('#pal');ok('sugere o que se repete e não o que já é',/Academia <b>/.test(x)&&/Jornal Apareceu em 2 meses/.test(x)&&!/Netflix|Spotify|Salario|Padaria/.test(x),x);ok('botão espera a escolha',await p.isDisabled('[data-a=xpaok]'));
+await p.fill('#paq','pada');ok('busca acha os outros',/Padaria/.test(await t('#pal')));await p.fill('#paq','zzz');ok('busca vazia',/Nada encontrado/.test(await t('#pal')));await p.fill('#paq','');
+await p.click('#pal [data-id=ac]');await p.click('[data-a=xpaok]');await w(300);x=await t('#main');ok('o que já repetia vira assinatura',/Academia/.test(x)&&await D("Object.values(S.tx).filter(t=>/Academia/.test(t.desc)).length")===1,x);
+await p.click('[data-a=xpas]');await w();await p.click('#pal [role=radio]:has-text("Jornal")');await p.click('[data-a=xpaok]');await w(300);ok('o avulso passa a repetir, sem contar duas vezes',await D("asL().some(x=>x.o.desc==='Jornal'&&x.o.date==='2027-01-18')")&&await D("Object.values(S.tx).filter(t=>t.desc==='Jornal').length")===3,await D("JSON.stringify(Object.values(S.tx).filter(t=>t.desc==='Jornal'))"));
+await p.click('[data-a=xpas]');await w();await p.click('[data-a=xpan]');await w(300);ok('criar do zero continua',await p.isVisible('#dlg #ada'));await p.click('#dlg [data-a=close]');await w();
+// larguras, valores ocultos e estado vazio
+const ruim=[];for(const W of[320,390,820,1440]){await p.setViewportSize({width:W,height:740});for(const s of["(view='assin',go(),0)","(det={id:'nx',m:'2027-01'},view='detalhe',go(),0)","(editaL(),0)","($('mais').close(),pegaAs(),0)"]){await D(s);await w(60);if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.querySelector('#mais').scrollWidth>document.querySelector('#mais').clientWidth+1))ruim.push([W,s])}await D("($('mais').close(),0)")}ok('cabe em todas as larguras',!ruim.length,JSON.stringify(ruim));
+await D("(hidden=true,det={id:'nx',m:'2027-01'},view='detalhe',render(),0)");ok('valores ocultos no detalhe',!/\d,\d\d/.test(await t('#main')));await D("(pegaAs(),0)");ok('e na escolha',!/\d,\d\d/.test(await t('#mais')));
+await D("(hidden=false,$('mais').close(),S.tx={},view='assin',go(),pegaAs(),0)");ok('sem lançamentos, explica',/Busque pelo nome/.test(await t('#pal')));
+ok('sem erros',!p.errs.length,p.errs);await fim()})().catch(e=>{console.log('FALHA',e.message);process.exit(1)});

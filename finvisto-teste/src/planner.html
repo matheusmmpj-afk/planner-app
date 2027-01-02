@@ -1205,7 +1205,7 @@ const per=()=>isY()?yr():[ym], mY=m=>cap1(monthYear(m)), pname=()=>isY()?'Ano de
    trazer a parcela 4/6 com a data original: a distância normal entre a compra e a fatura diz em que mês cada uma conta. */
 function gastosDe(m){
   const out=[];
-  for(const t of Object.values(S.tx)){if(t.type!=='d')continue;const c=S.card[t.card];let o,dc;
+  for(const t of Object.values(S.tx)){if(t.type!=='d'||t.oc)continue;const c=S.card[t.card];let o,dc;
     if(!t.card){o=occ(t,m);dc=o?.date}
     else if(!t.rep){if(ymOf(t.date)!==m)continue;o=occ(t,t.im);dc=t.date}
     else{const L=c&&(t.k0||1)>1?num(invMonth(t.date,c))-num(ymOf(t.date)):num(t.im)-num(ymOf(t.date));o=occ(t,addM(m,L));dc=dateIn(m,t.dd||+t.date.slice(8))}
@@ -1337,7 +1337,7 @@ function hist(id,m){
   janela('Preço de '+esc(t.desc),L.length?`<p class="mut">De ${monthYear(L[0][0])} a ${monthYear(L.at(-1)[0])}.${up.some(Boolean)?' As barras amarelas marcam aumento de 3% ou mais.':''}</p><div class="hb" role="img" aria-label="De ${fmt(f)} a ${fmt(z)}">${L.map(([x,v],i)=>`<div class="${up[i]?'u':''}" title="${mY(x)}: ${fmt(v)}"><i style="height:${Math.max(0,v)/mx*82}%"></i>${mShort(x)[0].toUpperCase()}</div>`).join('')}</div>${bx([['Começo',f],['Agora',z],['Mudou',d?signed(d):fmt(0),d>0?'ora':d<0?'grn':'']])}
     <p>${L.length<2?'Ainda só há um mês registrado.':u?`Subiu ${fmt(u)} em ${mLow(m)}, ${hidden?'••':Math.round(u/(z-u)*100)}% a mais. Se continuar assim, são ${fmt(u*(t.cad?1:12))} a mais em um ano.`:'Não houve aumento de 3% ou mais neste mês.'}</p>`:'<p class="empty">Nenhuma cobrança nos últimos 12 meses.</p>',`<p class="hint mt">Quando o valor mudar, edite o gasto e escolha “Este e os próximos”. O preço antigo continua no histórico.</p>`)}
 const copiaB=()=>window.copiaBanda?.(Object.keys(S.tx).length)||'';
-const janela=(t,...h)=>{const d=$('mais');d.className='';d.innerHTML=`<div class="dh"><h2 id="mst">${t}</h2>${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>`+h.join('');if(!d.open)d.showModal();d.scrollTop=0};
+const janela=(t,...h)=>{const d=$('mais');d.className='';d.dataset.n=d.open?'':'1';d.innerHTML=`<div class="dh"><h2 id="mst">${t}</h2>${btn('xmais',ic('x'),'ib','aria-label="Fechar"')}</div>`+h.join('');if(!d.open)d.showModal();d.scrollTop=0};
 // linhas de gastos fixos do mês, mais as de meses anteriores ainda em aberto
 const fixRows=()=>{const all=month(ym).filter(fixo).sort((a,b)=>a.date<b.date?-1:1),old=pend(ym).filter(o=>!o.inv&&fixo(o)&&o.m<ym);return{all,old,rows:[...old,...all]}};
 function tabela(l,fx){
@@ -2144,7 +2144,7 @@ const asRaiz=t=>{const vi=[t.id];while(t.prev&&S.tx[t.prev]&&!vi.includes(t.prev
 const asProx=t=>{const td=today(),cur=ymOf(td);for(let k=-1;k<15;k++){const o=occ(t,addM(cur,k),1);if(o&&o.date>=td)return o}return null}; // próxima cobrança, de hoje em diante
 function asL(){ // as que continuam, uma por assinatura, da que mais pesa por mês para a menor
   const Q={},D=asD().l||{};for(const t of Object.values(S.tx)){if(t.rep!=='m')continue;const z=asRaiz(t);if(!asEh(t)&&!D[z.id])continue;const o=asProx(t);if(!o||Q[z.id]&&Q[z.id].o.date<=o.date)continue;
-    const cad=t.cad||1;Q[z.id]={r:z.id,o,cad,z,x:D[z.id]||{},mes:Math.round(o.val/cad),ano:Math.round(o.val*12/cad)}}
+    const cad=t.cad||1;Q[z.id]={r:z.id,o,cad,z,x:D[z.id]||{},mes:o.oc?0:Math.round(o.val/cad),ano:o.oc?0:Math.round(o.val*12/cad)}}
   return Object.values(Q).sort((a,b)=>b.mes-a.mes)}
 function asSoltas(){ // cobranças avulsas dos últimos 35 dias que parecem assinatura; a mais nova de cada nome
   const td=today(),cur=ymOf(td),Q={};for(const m of[addM(cur,1),cur,addM(cur,-1)])for(const o of month(m)){if(o.rep||o.lbl||parcDe(o.desc)||!asEh(o)||o.date>td||days(o.date,td)>35)continue;const n=soLetra(o.desc);if(!Q[n]||Q[n].date<o.date)Q[n]=o}
@@ -3369,6 +3369,7 @@ async function save(){
         if(est&&t.est&&x.val===o.val-o.extra)nx.val=planV(t,o.key);else if(est&&x.val!==o.val-o.extra)nx.mb=true;if(est&&paid)vs[ymOf(date)]??=x.val;if(Object.keys(vs).length)nx.vs=vs;if(t.rep==='m'){if(D===undefined&&t.dec)nx.dec={v:t.dec.v,a:ymOf(date),z:addM(t.dec.z,sh)};poeFim(nx)}
         const ac={};for(const k in t.ac||{})if(k>o.key)ac[addM(k,sh)]=t.ac[k];if(jur)ac[ymOf(date)]=jur;if(Object.keys(ac).length)nx.ac=ac;
         const old=split(t,o.i);nx.id=old?uid():t.id;if(!old&&est&&t.mb)nx.mb=true;if(t.dd&&!du&&date===o.date)nx.dd=t.dd;if(t.rep==='m'){if(old)nx.prev=t.id;else if(t.prev)nx.prev=t.prev}ops=old?[['tx',nx.id,nx],['tx',t.id,old]]:[['tx',nx.id,nx]]}}
+    if(t?.oc&&type!=='t')ops=ops.map(([k,i,z])=>[k,i,z&&{...z,oc:1}]); // continua fora do somatório
     txt=paid&&!x.card&&!x.acc&&type!=='t'?'Salvo, mas sem conta.':t?'Lançamento atualizado.':'Lançamento salvo.'}
   if(kind==='acc'){if(isNaN(v))return fail('Informe o saldo.','v');ops=[['acc',id,{...S.acc[id],id,name:g('name'),ini:v-moves(id)}]]}
   if(kind==='card'){const cl=+g('close'),du=+g('due');if(!(cl>=1&&cl<=31&&du>=1&&du<=31))return fail('Dias de 1 a 31.','close');const o=S.card[id],sk=rad('skin'),x={...o,id,name:g('name'),close:cl,due:du,limit:v>0?v:0};if(sk&&(!o||o.skin||sk!==(skinOf(o)||'liso')))x.skin=sk;if($('fav').checked)x.fav=true;else delete x.fav;ops=[['card',id,x],...(x.fav?semFav(id):[])]}
