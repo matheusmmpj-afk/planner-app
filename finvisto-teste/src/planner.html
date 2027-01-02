@@ -1845,7 +1845,7 @@ function render(an){
   const op=[...document.querySelectorAll('#main details[open]')].map(d=>d.dataset.k),px=document.querySelector('#main .car')?.scrollLeft;
   shell();
   if(loaded){
-    undock();const h=V[view]();$('main').innerHTML=`<div class="vw v-${view} ${an?'an':''}">${h}</div>`;dock();marca();
+    undock();const h=V[view]();$('main').innerHTML=`<div class="vw v-${view} ${an?'an':''}">${h}</div>`;dock();marca();pixVivo();
     {const c=document.querySelector('#main .rol'),b=c?.querySelector('[aria-pressed=true]');if(b)c.scrollLeft=b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2}
     if(px){const c=document.querySelector('#main .car');if(c)c.scrollLeft=px}
     document.querySelectorAll('#main details').forEach(d=>{if(op.includes(d.dataset.k))d.open=true});

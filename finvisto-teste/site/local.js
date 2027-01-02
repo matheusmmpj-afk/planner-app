@@ -1,6 +1,6 @@
 // FinvistoTeste: no lugar da nuvem, um banco pequeno só neste navegador. Não há login, Firebase nem caminho até os dados do Finvisto.
 (()=>{'use strict';
-const VERSAO=26,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
+const VERSAO=27,K='ft:dados',$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copia=x=>JSON.parse(JSON.stringify(x));
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 // Os exemplos foram escritos para dezembro de 2026. Aqui eles andam junto com o calendário, para o mês atual sempre ter movimento.
 function exemplos(){
@@ -82,7 +82,7 @@ function desenha(){const{t,s,p,msg,esq,ocup}=pede,n=[1,2,3,4,5,6,7,8,9],b=(v,x,a
   <div class="trp ${msg?'nao':''}" role="img" aria-label="${p.length} de 6 números">${[0,1,2,3,4,5].map(i=>`<i class="${i<p.length?'on':''}"></i>`).join('')}</div><div class="trn" ${ocup?'aria-busy="true"':''}>${n.map(x=>b(x,x)).join('')}${presa&&sg()?.bio?b('bio','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 19c1-2 1.500-4.500 1.500-7a3 3 0 0 1 6 0c0 2.800-.4 5.400-1.200 8M12 12c0 3-.5 5.800-1.600 8.500M5 16c.6-1.200 1-2.600 1-4a6 6 0 0 1 12 0c0 2-.2 4-.6 6M4 9a9 9 0 0 1 16 0"/></svg>','Usar a digital'):'<span></span>'}${b(0,0)}${b('tira','<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-5-6zM12 9.500l5 5M17 9.500l-5 5"/></svg>','Apagar número')}</div>${presa?'<button type="button" class="tro" data-n="esq">Esqueci o PIN</button>':''}</div>`}
 async function tecla(v){const q=pede;if(!q||q.ocup)return;
   if(v==='sair')return q.sair();if(v==='esq'||v==='volta'){q.esq=v==='esq';q.p='';return pinta()}if(v==='bio')return digital();
-  if(v==='apaga'){LS.set(K,JSON.stringify(exemplos()));try{for(const k of['ft:meus','ft:nome','agentes','foto','folga','oferta','avok','seg'])localStorage.removeItem(k)}catch{}return location.reload()}
+  if(v==='apaga'){LS.set(K,JSON.stringify(exemplos()));try{for(const k of['ft:meus','ft:nome','agentes','foto','folga','oferta','avok','papos','seg'])localStorage.removeItem(k)}catch{}return location.reload()}
   if(q.esq)return;if(v==='tira'){q.p=q.p.slice(0,-1);q.msg='';return pinta()}
   if(q.p.length>=6)return;if(presa&&espera(sg()||{})>0)return conta();q.p+=v;q.msg='';pinta();if(q.p.length<6)return;
   q.ocup=true;let m;try{m=await q.ok(q.p)}catch{m='Este navegador não conseguiu conferir o PIN.'}if(pede!==q)return;q.ocup=false;q.p='';q.msg=m||'';pinta();if(m&&espera(sg()||{})>0)conta()}
